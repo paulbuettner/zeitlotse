@@ -36,6 +36,14 @@ describe("password login", () => {
   });
 });
 
+describe("parallel logins", () => {
+  it("cannot exceed the limit", async () => {
+    const user = await createUser();
+    const answers = await Promise.all(Array.from({ length: 30 }, () => signIn(user.email, "falsches-passwort-123")));
+    expect(answers.filter(({ status }) => status === 401)).toHaveLength(20);
+  });
+});
+
 describe("password checks of a signed-in session", () => {
   it("cannot be used to guess the password", async () => {
     const user = await createUser();

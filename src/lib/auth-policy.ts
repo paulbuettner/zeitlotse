@@ -40,9 +40,12 @@ export function authPolicy() {
           matcher: (ctx) => ctx.path === "/sign-in/email",
           handler: createAuthMiddleware(async (ctx) => {
             const key = accountKey(ctx.body);
-            if (key && passwordFailures.isBlocked(key)) {
+            if (!key) return;
+            if (passwordFailures.isBlocked(key)) {
               throw new APIError("TOO_MANY_REQUESTS", { message: "Zu viele fehlgeschlagene Anmeldungen für dieses Konto. Versuche es in 15 Minuten erneut oder nutze einen Passkey." });
             }
+            // Counted before the slow check, so that parallel guesses cannot all slip through.
+            passwordFailures.record(key);
           }),
         },
         {
@@ -122,11 +125,10 @@ export function authPolicy() {
           handler: createAuthMiddleware(async (ctx) => {
             const key = accountKey(ctx.body);
             const returned = ctx.context.returned as { twoFactorRedirect?: boolean; twoFactorMethods?: string[] } | APIError | undefined;
-            if (returned instanceof APIError) {
-              if (key && returned.statusCode === 401) passwordFailures.record(key);
-              return;
-            }
-            if (key) passwordFailures.clear(key);
+            const failed = returned instanceof APIError;
+            // 403 comes after the right password, e.g. for an unconfirmed address.
+            if (key && (!failed || returned.statusCode === 403)) passwordFailures.clear(key);
+            if (failed) return;
             if (returned?.twoFactorRedirect && returned.twoFactorMethods?.includes("totp")) {
               return ctx.json({ ...returned, twoFactorMethods: returned.twoFactorMethods.filter((method) => method !== "otp") });
             }
