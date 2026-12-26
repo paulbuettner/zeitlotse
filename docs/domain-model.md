@@ -61,6 +61,7 @@ Protokolliert relevante Änderungen mit Akteur, Aktion, Objekt, Zeitpunkt und Ä
 - `app_users.entry_kinds` bestimmt nur, welche Arten der Kalender anbietet; leer (`NULL`) bedeutet alle. Die API nimmt weiterhin jede Art an, und Berechnungen berücksichtigen alle Einträge.
 - Der Einrichtungsassistent (`POST /api/v1/onboarding`) speichert alle Angaben in einer Transaktion und ist über seinen Idempotency Key wiederholbar. Den Startsaldo bucht er nur, solange das Gleitzeitkonto leer ist. `app_users.onboarded_at` merkt sich, dass er abgeschlossen oder übersprungen wurde.
 - Tagesabschluss muss transaktional und idempotent sein.
+- Kalenderdaten sind nur von 1900 bis 2199 zulässig, damit kein Konto den Server mit endlosen Zeiträumen beschäftigt.
 - Wiederholte Requests (Doppeltippen oder Offline-Synchronisation) dürfen keine doppelten Einträge oder Ledger-Buchungen erzeugen.
 
 ## Vor Produktivsetzung zu spezifizieren

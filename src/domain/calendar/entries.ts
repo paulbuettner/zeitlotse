@@ -1,4 +1,4 @@
-import { addDays } from "@/domain/time/calendar";
+import { addDays, daysBetween } from "@/domain/time/calendar";
 
 export const absenceKinds = ["vacation", "sickness", "public_holiday", "day_off", "flex_day", "leave_paid", "leave_unpaid"] as const;
 export type AbsenceKind = (typeof absenceKinds)[number];
@@ -18,7 +18,8 @@ export const isoWeekday = (date: string): number => new Date(date + "T00:00:00Z"
 
 export function eachDay(from: string, to: string): string[] {
   const dates: string[] = [];
-  for (let date = from; date <= to; date = addDays(date, 1)) dates.push(date);
+  // Counted, because a comparison never ends on 9999-12-31: the text of the next day sorts before it.
+  for (let day = 0, days = daysBetween(from, to); day <= days; day++) dates.push(addDays(from, day));
   return dates;
 }
 

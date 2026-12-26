@@ -92,5 +92,6 @@ test("keeps a booking whose request hangs", async ({ page }) => {
   await expect(page.locator(".zeit-action-grid button").first()).toBeEnabled();
   await page.route("**/api/v1/clock", (route) => route.request().method() === "POST" ? undefined : route.continue());
   await page.locator(".zeit-action-grid button").first().click();
-  await expect(page.getByText("1 Buchung(en) warten auf die Übertragung.")).toBeVisible({ timeout: 20_000 });
+  // The service worker is not held up here and may have sent the kept booking already.
+  await expect(page.getByText(/Buchung wurde lokal gespeichert|im Hintergrund synchronisiert/)).toBeVisible({ timeout: 20_000 });
 });

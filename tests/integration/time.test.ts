@@ -323,6 +323,11 @@ describe("journal and reports", () => {
     expect((await call(adjustments.GET, user, "GET")).body).toMatchObject([{ amount_minutes: 120, reason: "Übertrag Vorjahr" }]);
   });
 
+  it("refuses dates far away, which would keep the server busy for all accounts", async () => {
+    expect((await addAbsence(0, 0, { startsOn: "9999-12-31", endsOn: "9999-12-31" })).status).toBe(400);
+    expect((await call(summary.GET, user, "GET", undefined, "?from=9999-12-31&to=9999-12-31")).status).toBe(400);
+  });
+
   it("accepts only time zone names", async () => {
     expect((await call(profile.PATCH, user, "PATCH", { timezone: "+02:00" })).status).toBe(400);
     expect((await call(profile.PATCH, user, "PATCH", { timezone: "Europe/Vienna" })).status).toBe(200);

@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, freePeriods, isoWeekday, monthWeeks } from "./entries";
+import { addMonths, eachDay, freePeriods, isoWeekday, monthWeeks } from "./entries";
 
 describe("calendar entries", () => {
+  it("lists the days of a period and ends on the last date there is", () => {
+    expect(eachDay("2028-02-28", "2028-03-01")).toEqual(["2028-02-28", "2028-02-29", "2028-03-01"]);
+    expect(eachDay("2026-01-02", "2026-01-01")).toEqual([]);
+    expect(eachDay("9999-12-30", "9999-12-31")).toEqual(["9999-12-30", "9999-12-31"]);
+  });
+
   it("leaves occupied days out of a period", () => {
     expect(freePeriods("2026-12-23", "2026-12-31", new Set(["2026-12-25", "2026-12-26"]))).toEqual([
       { startsOn: "2026-12-23", endsOn: "2026-12-24" },
