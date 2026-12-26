@@ -1,8 +1,29 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error Plain JavaScript module used by the container entry point.
-import { resolveStartSettings } from "../../scripts/start-settings.mjs";
+import { connectPatiently, resolveStartSettings } from "../../scripts/start-settings.mjs";
 
 const env = { BETTER_AUTH_URL: "https://neu.example", WEBAUTHN_RP_ID: "neu.example", TRUSTED_ORIGINS: "" };
+
+describe("connectPatiently", () => {
+  const database = (errors: Array<{ code: string }>) => {
+    let attempts = 0;
+    const create = () => ({ on() {}, async end() {}, async connect() { const error = errors[attempts++]; if (error) throw error; } });
+    return { create, attempts: () => attempts };
+  };
+
+  it("waits for a database that starts later than the app", async () => {
+    const { create, attempts } = database([{ code: "ECONNREFUSED" }, { code: "57P03" }]);
+    await connectPatiently(create, { pauseMs: 1 });
+    expect(attempts()).toBe(3);
+  });
+
+  it("gives up at once with wrong credentials and after the waiting time", async () => {
+    const wrong = database([{ code: "28P01" }]);
+    await expect(connectPatiently(wrong.create, { pauseMs: 1 })).rejects.toMatchObject({ code: "28P01" });
+    expect(wrong.attempts()).toBe(1);
+    await expect(connectPatiently(database([{ code: "ECONNREFUSED" }]).create, { waitMs: 0 })).rejects.toMatchObject({ code: "ECONNREFUSED" });
+  });
+});
 
 describe("resolveStartSettings", () => {
   it("uses .env when nothing is stored", () => {

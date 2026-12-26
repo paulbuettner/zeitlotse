@@ -1,17 +1,15 @@
 import { spawn } from "node:child_process";
 import pg from "pg";
-import { resolveStartSettings } from "./start-settings.mjs";
+import { connectPatiently, resolveStartSettings } from "./start-settings.mjs";
 
 if (!process.env.DATABASE_URL || !process.env.AUTH_SECRET) {
   throw new Error("DATABASE_URL und AUTH_SECRET müssen für den App-Start gesetzt sein.");
 }
 
 // SMTP settings are read at runtime. Only URL, RP-ID and origins matter here, and they belong to .env.
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10_000 });
-// Without a listener, a lost connection would end the process instead of reaching the catch below.
-client.on("error", () => {});
+let client;
 try {
-  await client.connect();
+  client = await connectPatiently(() => new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10_000 }));
   const { rows } = await client.query("SELECT key, value FROM app_settings");
   const { environment, store, remove, warnings } = resolveStartSettings(process.env, new Map(rows.map((row) => [row.key, row.value])));
   Object.assign(process.env, environment);
@@ -24,7 +22,7 @@ try {
   // The settings only refine .env, so a problem here must not keep the app from starting.
   console.error("[Zeitlotse] Gespeicherte Starteinstellungen konnten nicht gelesen werden:", error instanceof Error ? error.message : error);
 } finally {
-  await client.end().catch(() => {});
+  await client?.end().catch(() => {});
 }
 
 const child = spawn(process.execPath, ["server.js"], {

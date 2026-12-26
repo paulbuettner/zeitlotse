@@ -9,6 +9,28 @@ const KEYS = {
   TRUSTED_ORIGINS: "trusted_origins",
 };
 
+/**
+ * After a server restart the database may take longer than the app. Starting without the stored values would
+ * then silently switch the login address, so the app waits. Wrong credentials do not get better by waiting.
+ */
+export async function connectPatiently(createClient, { waitMs = 60_000, pauseMs = 2_000 } = {}) {
+  const deadline = Date.now() + waitMs;
+  for (;;) {
+    // A client cannot connect a second time.
+    const client = createClient();
+    // Without a listener, a lost connection would end the process instead of reaching the caller.
+    client.on("error", () => {});
+    try {
+      await client.connect();
+      return client;
+    } catch (error) {
+      await client.end().catch(() => {});
+      if (/^(28|3D)/.test(error?.code ?? "") || Date.now() + pauseMs > deadline) throw error;
+      await new Promise((resolve) => setTimeout(resolve, pauseMs));
+    }
+  }
+}
+
 export function resolveStartSettings(env, stored) {
   const result = { environment: {}, store: {}, remove: [], warnings: [] };
   for (const [name, key] of Object.entries(KEYS)) {
