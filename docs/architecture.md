@@ -64,7 +64,7 @@ Versionierter Präfix: /api/v1. Schreiboperationen erhalten Idempotency Keys, we
 - Die Anwendung besitzt Audit-Ereignisse für fachliche Datenänderungen. Eine vollständige Auditierung sämtlicher Better-Auth-MFA-Faktoränderungen ist derzeit noch nicht durchgängig implementiert und bleibt eine offene Härtungsaufgabe.
 - Sichere HttpOnly-, Secure- und SameSite-Cookies für Sessions.
 - CSRF-Schutz für cookie-authentifizierte schreibende Requests über Origin-Prüfung; Anfragen ohne Origin werden nur bei explizitem `Sec-Fetch-Site: same-origin` akzeptiert.
-- Rate-Limits pro Client-IP und zusätzlich pro Konto für Login, E-Mail-Codes und Passwortbestätigung. Die Kontolimits liegen im Arbeitsspeicher und gelten für genau einen App-Prozess.
+- Rate-Limits pro Client-IP und zusätzlich pro Konto für Login, E-Mail-Codes und Passwortbestätigung. Beim Login zählen 20 Fehlversuche in 15 Minuten je Konto und Client-IP und 100 je Konto, damit Fremde ein Konto nicht leicht aussperren. Die Kontolimits liegen im Arbeitsspeicher und gelten für genau einen App-Prozess.
 - Content Security Policy mit Nonce je Seitenaufruf (`src/proxy.ts`).
 - Eigene Datenbankrolle ohne Eigentümerrechte für die App; Journal und Audit-Ereignisse sind für sie nur anfügbar.
 - Gesperrte Konten (`locked_at`) erhalten über keinen Anmeldeweg eine Sitzung; der Hook sitzt auf der Sitzungserstellung, ein Datenbank-Trigger schließt die Lücke bei gleichzeitiger Sperre und Anmeldung.

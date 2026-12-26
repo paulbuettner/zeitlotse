@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { auth } from "@/lib/auth";
 import { POST as confirmPasskey } from "@/app/api/v1/passkey-confirm/route";
 import { authRequest, call, configureSmtp, createUser, mails, ORIGIN, PASSWORD, pool, signIn } from "./helpers";
@@ -27,20 +27,30 @@ beforeAll(async () => {
 });
 
 describe("password login", () => {
+  it("throttles failed logins per client without locking out the owner", async () => {
+    const user = await createUser();
+    const ip = "10.9.8.7";
+    vi.useFakeTimers({ toFake: ["Date"] });
+    for (let count = 0; count < 20; count++) {
+      // Better Auth allows five a minute per IP and forgets them after a minute without a request.
+      if (count % 5 === 0) vi.setSystemTime(Date.now() + 61_000);
+      expect((await signIn(user.email, "falsches-passwort-123", ip)).status).toBe(401);
+    }
+    vi.setSystemTime(Date.now() + 61_000);
+    const blocked = await signIn(user.email, PASSWORD, ip);
+    vi.useRealTimers();
+    expect(blocked.status).toBe(429);
+    expect((await signIn(user.email)).status).toBe(200);
+  });
+
   it("throttles failed logins per account even when every request uses another IP", async () => {
     const user = await createUser();
     const other = await createUser();
-    for (let attempt = 0; attempt < 20; attempt++) expect((await signIn(user.email, "falsches-passwort-123")).status).toBe(401);
+    // In parallel, so that counting after the slow check would let more of them through.
+    const answers = await Promise.all(Array.from({ length: 120 }, () => signIn(user.email, "falsches-passwort-123")));
+    expect(answers.filter(({ status }) => status === 401)).toHaveLength(100);
     expect((await signIn(user.email)).status).toBe(429);
     expect((await signIn(other.email)).status).toBe(200);
-  });
-});
-
-describe("parallel logins", () => {
-  it("cannot exceed the limit", async () => {
-    const user = await createUser();
-    const answers = await Promise.all(Array.from({ length: 30 }, () => signIn(user.email, "falsches-passwort-123")));
-    expect(answers.filter(({ status }) => status === 401)).toHaveLength(20);
   });
 });
 

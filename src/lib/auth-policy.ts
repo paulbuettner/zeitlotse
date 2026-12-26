@@ -1,5 +1,5 @@
 import type { BetterAuthPlugin } from "better-auth";
-import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { APIError, createAuthMiddleware, getIP, getSessionFromCtx } from "better-auth/api";
 import { pool } from "@/lib/db-pool";
 import { getRuntimeSmtpConfig } from "@/server/admin-settings";
 import { AttemptLimiter } from "@/server/attempt-limiter";
@@ -8,8 +8,10 @@ import { hasRecentConfirmation } from "@/server/confirmation";
 import { passwordChecks } from "@/server/reauth";
 
 const FIFTEEN_MINUTES = 15 * 60_000;
-/** Failed password logins per account, independent of the client IP. Passkeys stay available. */
+/** Failed password logins per account and client IP, so that a stranger who knows the address cannot lock out its owner. */
 const passwordFailures = new AttemptLimiter(20, FIFTEEN_MINUTES);
+/** The same for the account as a whole, against guessing from many addresses. Passkeys stay available. */
+const accountFailures = new AttemptLimiter(100, FIFTEEN_MINUTES);
 /** E-mail codes per account. Each code allows five guesses, so this also bounds OTP guessing. */
 const emailCodes = new AttemptLimiter(5, FIFTEEN_MINUTES);
 
@@ -32,6 +34,8 @@ function accountKey(body: unknown): string | null {
   return typeof email === "string" ? email.trim().toLowerCase().slice(0, 320) : null;
 }
 
+const clientKey = (key: string, ctx: Parameters<typeof getSessionFromCtx>[0]) => key + "|" + (ctx.headers && getIP(ctx.headers, ctx.context.options) || "");
+
 /** Must be registered after the two-factor plugin, because it narrows that plugin's response. */
 export function authPolicy() {
   return {
@@ -43,11 +47,13 @@ export function authPolicy() {
           handler: createAuthMiddleware(async (ctx) => {
             const key = accountKey(ctx.body);
             if (!key) return;
-            if (passwordFailures.isBlocked(key)) {
+            const client = clientKey(key, ctx);
+            if (passwordFailures.isBlocked(client) || accountFailures.isBlocked(key)) {
               throw new APIError("TOO_MANY_REQUESTS", { message: "Zu viele fehlgeschlagene Anmeldungen für dieses Konto. Versuche es in 15 Minuten erneut oder nutze einen Passkey." });
             }
             // Counted before the slow check, so that parallel guesses cannot all slip through.
-            passwordFailures.record(key);
+            passwordFailures.record(client);
+            accountFailures.record(key);
           }),
         },
         {
@@ -143,7 +149,10 @@ export function authPolicy() {
             const returned = ctx.context.returned as { twoFactorRedirect?: boolean; twoFactorMethods?: string[] } | APIError | undefined;
             const failed = returned instanceof APIError;
             // 403 comes after the right password, e.g. for an unconfirmed address.
-            if (key && (!failed || returned.statusCode === 403)) passwordFailures.clear(key);
+            if (key && (!failed || returned.statusCode === 403)) {
+              passwordFailures.clear(clientKey(key, ctx));
+              accountFailures.clear(key);
+            }
             if (failed) return;
             if (returned?.twoFactorRedirect && returned.twoFactorMethods?.includes("totp")) {
               return ctx.json({ ...returned, twoFactorMethods: returned.twoFactorMethods.filter((method) => method !== "otp") });
