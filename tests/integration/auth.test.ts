@@ -149,12 +149,14 @@ describe("passkeys", () => {
   it("offers registration of a second passkey and excludes the existing one", async () => {
     const user = await createUser();
     await pool.query("INSERT INTO passkey (id, public_key, user_id, credential_id, device_type) VALUES ($1, 'cHVibGlj', $2, 'Y3JlZGVudGlhbA', 'singleDevice')", [user.id, user.id]);
+    expect((await authRequest("/passkey/delete-passkey", { id: user.id }, { cookie: user.cookie })).status).toBe(403);
     expect((await call(confirmPasskey, user, "POST", { currentPassword: PASSWORD })).status).toBe(200);
     const options = await authRequest("/passkey/generate-register-options", undefined, { cookie: user.cookie, method: "GET" });
     expect(options.status).toBe(200);
     expect(options.body.excludeCredentials).toMatchObject([{ id: "Y3JlZGVudGlhbA" }]);
     const login = await authRequest("/passkey/generate-authenticate-options", undefined, { cookie: user.cookie, method: "GET" });
     expect(login.status).toBe(200);
+    expect((await authRequest("/passkey/delete-passkey", { id: user.id }, { cookie: user.cookie })).status).toBe(200);
   });
 });
 

@@ -59,7 +59,10 @@ export function SecuritySettings({ email, timezone }: { email: string; timezone:
   }
 
   async function deletePasskey(id: string) {
+    if (!password) { setMessage("Gib oben zuerst dein aktuelles Passwort ein."); return; }
     setBusy(true); setMessage("");
+    try { await apiFetch("/api/v1/passkey-confirm", { method: "POST", body: { currentPassword: password } }); }
+    catch (error) { setBusy(false); setMessage(errorText(error)); return; }
     const result = await authRequest(() => authClient.passkey.deletePasskey({ id }), "Passkey konnte nicht entfernt werden.");
     setBusy(false);
     setMessage(result.error ?? "Passkey entfernt.");
@@ -80,7 +83,7 @@ export function SecuritySettings({ email, timezone }: { email: string; timezone:
       <label className="mt-6 block text-sm font-medium">Aktuelles Passwort<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-[var(--line)] bg-white px-3 py-3"/></label>
       <section className="mt-4 rounded-2xl border border-[var(--line)] bg-white p-5">
         <h2 className="text-lg font-bold">Passkeys</h2>
-        <p className="mt-2 text-sm text-[var(--muted)]">Anmeldung mit Face ID, Touch ID, Windows Hello oder einem FIDO2-Sicherheitsschlüssel. Gib zum Hinzufügen oben dein aktuelles Passwort ein.</p>
+        <p className="mt-2 text-sm text-[var(--muted)]">Anmeldung mit Face ID, Touch ID, Windows Hello oder einem FIDO2-Sicherheitsschlüssel. Gib zum Hinzufügen und Entfernen oben dein aktuelles Passwort ein.</p>
         <button onClick={addPasskey} disabled={busy || password.length < 12} className="mt-4 rounded-xl bg-[var(--action)] px-4 py-3 font-semibold text-white disabled:opacity-50">Passkey hinzufügen</button>
         <ul className="mt-4 divide-y divide-[var(--line)]">{passkeys.map((item)=><li key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span>{item.name || "Passkey"}{item.createdAt ? " · " + new Date(item.createdAt).toLocaleDateString("de-DE", { timeZone: timezone }) : ""}</span><button disabled={busy} onClick={()=>void deletePasskey(item.id)} className="text-red-700 underline">Entfernen</button></li>)}</ul>
       </section>

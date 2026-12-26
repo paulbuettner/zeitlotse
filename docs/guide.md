@@ -437,7 +437,7 @@ Unter **Sicherheit** findest du folgende Möglichkeiten:
 
 ### Passkeys
 
-Passkeys ermöglichen eine Anmeldung beispielsweise mit Face ID, Touch ID, Windows Hello oder einem FIDO2-Sicherheitsschlüssel. Du kannst registrierte Passkeys hinzufügen und einzeln entfernen. Zum Hinzufügen gibst du oben auf der Seite dein aktuelles Passwort ein.
+Passkeys ermöglichen eine Anmeldung beispielsweise mit Face ID, Touch ID, Windows Hello oder einem FIDO2-Sicherheitsschlüssel. Du kannst registrierte Passkeys hinzufügen und einzeln entfernen. Zum Hinzufügen und Entfernen gibst du oben auf der Seite dein aktuelles Passwort ein.
 
 Passkeys benötigen einen geeigneten Browser und einen sicheren Ursprung (HTTPS). Für lokale Tests ist `localhost` eine Browser-Ausnahme.
 

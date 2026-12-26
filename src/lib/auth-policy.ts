@@ -22,7 +22,7 @@ const MFA_CHANGE_PATHS = new Set(["/two-factor/enable", "/two-factor/verify-totp
 /** Better Auth checks the current password here. They share the limit of `confirmPassword`. */
 const PASSWORD_CHECK_PATHS = new Set(["/change-password", "/two-factor/enable", "/two-factor/disable", "/two-factor/generate-backup-codes", "/two-factor/get-totp-uri"]);
 
-const PASSKEY_REGISTRATION_PATHS = new Set(["/passkey/generate-register-options", "/passkey/verify-registration"]);
+const PASSKEY_CHANGE_PATHS = new Set(["/passkey/generate-register-options", "/passkey/verify-registration", "/passkey/delete-passkey"]);
 
 export async function hasVerifiedTotp(userId: string): Promise<boolean> {
   const result = await pool.query("SELECT 1 FROM two_factor WHERE user_id = $1 AND verified", [userId]);
@@ -99,8 +99,8 @@ export function authPolicy() {
           }),
         },
         {
-          // A passkey outlives a password change, so a stolen session alone must not be able to add one.
-          matcher: (ctx) => PASSKEY_REGISTRATION_PATHS.has(ctx.path ?? ""),
+          // A passkey outlives a password change, so a stolen session alone must not be able to add one, nor to remove the owner's.
+          matcher: (ctx) => PASSKEY_CHANGE_PATHS.has(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
             const session = await getSessionFromCtx(ctx);
             if (session && !hasRecentConfirmation(session.session.id)) throw new APIError("FORBIDDEN", { message: "Bitte bestätige zuerst dein aktuelles Passwort." });
