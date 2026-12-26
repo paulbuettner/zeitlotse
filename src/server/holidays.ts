@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { selectPublicHolidays, type PublicHoliday } from "@/domain/holiday/public-holidays";
 import { readLimitedBody } from "@/server/request-body";
-import { ensureWorkday } from "@/server/workdays";
+import { ensureWorkday, reopenWorkdays } from "@/server/workdays";
 
 /** Asks the holiday service. Never call this inside a transaction: no connection may wait for it. */
 export async function loadPublicHolidays(year: number, federalState: string): Promise<PublicHoliday[]> {
@@ -27,11 +27,12 @@ export async function insertPublicHolidays(client: PoolClient, userId: string, h
        SELECT $1, 'public_holiday', $2::date, $2::date, $3, 'confirmed', $4
        WHERE NOT EXISTS (SELECT 1 FROM absences WHERE user_id = $1 AND status = 'confirmed' AND starts_on <= $2::date AND ends_on >= $2::date)
          AND NOT EXISTS (SELECT 1 FROM school_days WHERE user_id = $1 AND local_date = $2::date AND status <> 'cancelled')
-         AND NOT EXISTS (SELECT 1 FROM workdays WHERE user_id = $1 AND local_date = $2::date AND status = 'closed')`,
+         AND NOT EXISTS (SELECT 1 FROM workdays WHERE user_id = $1 AND local_date = $2::date AND status = 'closed' AND NOT closed_automatically)`,
       [userId, holiday.date, holiday.name, randomUUID()],
     );
     if (!inserted.rowCount) continue;
     dates.push(holiday.date);
+    await reopenWorkdays(client, userId, holiday.date, holiday.date, "Feiertag eingetragen");
     await ensureWorkday(client, userId, holiday.date);
   }
   return dates;

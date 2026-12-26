@@ -16,6 +16,7 @@ import * as schedules from "@/app/api/v1/work-schedules/route";
 import * as workdays from "@/app/api/v1/workdays/route";
 import { POST as close } from "@/app/api/v1/workdays/close/route";
 import { zonedDateTimeToIso } from "@/domain/time/zoned-date-time";
+import { closeDueDays } from "@/server/close-workday";
 import { call, createUser, day, pool, type TestUser } from "./helpers";
 
 let user: TestUser;
@@ -227,6 +228,58 @@ describe("work time", () => {
     const running = (await call(entries.GET, user, "GET")).body.find((item: { entry_type: string }) => item.entry_type === "work");
     expect((await call(entries.DELETE, user, "DELETE", { id: running.id })).body.removedEntries).toBe(2);
     expect((await call(clock.GET, user, "GET")).body).toMatchObject({ open_work: null, open_break: null });
+  });
+});
+
+describe("automatic closing", () => {
+  const morning = (time = "09:00") => closeDueDays(new Date(at(0, time)));
+  const states = async (from: number, to: number) => (await report(from, to)).days.map((item: Record<string, unknown>) => [item.local_date, item.status]);
+
+  it("closes recorded days once a morning and leaves days without a booking or with running work open", async () => {
+    await pool.query("UPDATE app_users SET created_at = now() - interval '4 days' WHERE id = $1", [user.id]);
+    await addEntry(at(-4, "08:00"), at(-4, "18:00"));
+    await addAbsence(-3, -3);
+    await addEntry(at(-1, "08:00"), at(-1, "16:00"));
+    await pool.query("UPDATE time_entries SET ends_at = NULL WHERE user_id = $1 AND starts_at = $2", [user.id, at(-1, "08:00")]);
+    await morning("07:59");
+    expect(await states(-4, -1)).toEqual([[day(-4), "open"], [day(-3), "open"], [day(-2), "missing"], [day(-1), "open"]]);
+    expect(await morning()).toEqual([]);
+    expect(await states(-4, -1)).toEqual([[day(-4), "closed"], [day(-3), "closed"], [day(-2), "missing"], [day(-1), "open"]]);
+    expect(await balance()).toBe(120);
+
+    // Reopened by a deletion: untouched for the rest of the day, closed again the next morning.
+    await addEntry(at(-2, "08:00"), at(-2, "17:00"));
+    await morning("12:00");
+    expect(await states(-2, -2)).toEqual([[day(-2), "open"]]);
+    await pool.query("UPDATE app_users SET days_closed_on = days_closed_on - 1 WHERE id = $1", [user.id]);
+    await Promise.all([morning(), morning()]);
+    expect(await balance()).toBe(180);
+  });
+
+  it("reopens an automatically closed day for a late change, but not one a person closed or corrected", async () => {
+    await addEntry(at(-2, "08:00"), at(-2, "16:00"));
+    await addEntry(at(-3, "08:00"), at(-3, "16:00"));
+    await addEntry(at(-4, "08:00"), at(-4, "16:00"));
+    await closeDay(-3);
+    await morning();
+    expect((await call(corrections.POST, user, "POST", { localDate: day(-4), correctedBalanceMinutes: 30, reason: "Pause vergessen" })).status).toBe(200);
+    expect((await addEntry(at(-2, "17:00"), at(-2, "18:00"))).status).toBe(201);
+    expect((await addEntry(at(-3, "17:00"), at(-3, "18:00"))).status).toBe(409);
+    expect((await addEntry(at(-4, "17:00"), at(-4, "18:00"))).status).toBe(409);
+    expect((await addAbsence(-4, -2)).body.dates).toEqual([day(-2)]);
+    expect(await states(-4, -2)).toEqual([[day(-4), "closed"], [day(-3), "closed"], [day(-2), "open"]]);
+    expect(await balance()).toBe(30);
+  });
+
+  it("keeps days off out of the list, even within a vacation, unless something was worked or noted", async () => {
+    const weekday = new Date(day(-3) + "T00:00:00Z").getUTCDay();
+    const column = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][weekday] + "_minutes";
+    await pool.query("UPDATE work_schedules SET " + column + " = 0 WHERE user_id = $1", [user.id]);
+    await addAbsence(-4, -2);
+    await morning();
+    expect(await states(-4, -2)).toEqual([[day(-4), "closed"], [day(-2), "closed"]]);
+    await addEntry(at(-3, "08:00"), at(-3, "10:00"));
+    expect(await states(-3, -3)).toEqual([[day(-3), "open"]]);
   });
 });
 

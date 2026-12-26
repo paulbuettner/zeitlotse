@@ -136,13 +136,20 @@ Zeitpunkte werden auf volle Minuten erfasst. Mit Verbindung zählt die Uhr des S
 
 ### Arbeitstag abschließen
 
-Ein abgeschlossener Arbeitstag wird in das Gleitzeitjournal übernommen. Der Abschluss ist möglich, wenn keine Arbeits- oder Pausenbuchung mehr offen ist.
+Zeitlotse schließt vergangene Tage automatisch ab: einmal täglich ab 8 Uhr morgens in der Zeitzone deines Kontos. Abgeschlossen werden alle Tage, an denen etwas erfasst ist, also Arbeitszeit, eine Abwesenheit, Berufsschule oder angerechnete Bereitschaft. Offen bleiben:
+
+- Arbeitstage ohne jede Erfassung. Sie erscheinen als **Ohne Buchung**, damit ein vergessener Eintrag nicht unbemerkt zu Minusstunden wird. Trage die Zeit oder Abwesenheit nach oder schließe den Tag von Hand ab.
+- Tage mit laufender Arbeitszeit oder Pause und Tage ohne Arbeitszeitmodell.
+
+Einen automatisch abgeschlossenen Tag kannst du weiter ändern. Trägst du etwas nach, öffnet Zeitlotse ihn wieder und schließt ihn am nächsten Morgen neu ab. Das gilt auch für Buchungen, die dein Gerät erst später überträgt. Endgültig ist ein Tag erst, wenn du ihn von Hand abschließt oder seinen Saldo korrigierst.
+
+Ein abgeschlossener Arbeitstag wird in das Gleitzeitjournal übernommen. Der Abschluss von Hand ist möglich, wenn keine Arbeits- oder Pausenbuchung mehr offen ist.
 
 Für den laufenden Tag mit positiver Sollzeit muss zusätzlich mindestens eine abgeschlossene Arbeitszeit oder eine gültige Abwesenheits-/Berufsschulgutschrift vorhanden sein. So kann ein Arbeitstag nicht versehentlich schon morgens ohne Erfassung mit dem kompletten Soll als Minusstunden abgeschlossen werden. Tage mit 0 Minuten Sollzeit (z. B. ein arbeitsfreier Samstag) sowie vergangene Tage können auch ohne Buchungen abgeschlossen werden. Gilt für einen Tag kein Arbeitszeitmodell, lehnt Zeitlotse den Abschluss ab, weil die Sollzeit unbekannt ist.
 
-Du kannst den Abschluss im Dashboard ausführen, wenn du nicht mehr eingestempelt bist, oder in **Auswertungen** beim jeweiligen offenen Tag. Vor dem Abschluss prüft Zeitlotse die erfasste Arbeitszeit, Pausen, Sollzeit und vorhandene Zeitgutschriften.
+Willst du nicht bis zum nächsten Morgen warten, kannst du den Abschluss im Dashboard ausführen, wenn du nicht mehr eingestempelt bist, oder in **Auswertungen** beim jeweiligen offenen Tag. Vor dem Abschluss prüft Zeitlotse die erfasste Arbeitszeit, Pausen, Sollzeit und vorhandene Zeitgutschriften.
 
-**Wichtig:** Ein abgeschlossener Tag nimmt keine neuen Buchungen und Änderungen mehr an. Ist nur der Saldo falsch, verwende **Korrigieren** in den Auswertungen. Sind die erfassten Daten falsch, lösche die betreffende Buchung, Abwesenheit oder den Berufsschultag: Der Tag wird dadurch wieder geöffnet, und du kannst ihn nach der Berichtigung erneut abschließen. Vorhandene Journalbuchungen werden dabei nie überschrieben, sondern durch Gegenbuchungen ausgeglichen.
+**Wichtig:** Ein von Hand abgeschlossener Tag nimmt keine neuen Buchungen und Änderungen mehr an. Ist nur der Saldo falsch, verwende **Korrigieren** in den Auswertungen. Sind die erfassten Daten falsch, lösche die betreffende Buchung, Abwesenheit oder den Berufsschultag: Der Tag wird dadurch wieder geöffnet, und du kannst ihn nach der Berichtigung erneut abschließen. Vorhandene Journalbuchungen werden dabei nie überschrieben, sondern durch Gegenbuchungen ausgeglichen.
 
 ## Arbeitszeit richtig einrichten
 
@@ -179,7 +186,7 @@ Erforderlich sind:
 
 Das Ende muss nach dem Beginn liegen und darf nicht in der Zukunft liegen. Eine einzelne manuelle Buchung darf höchstens sieben Tage dauern. Arbeitszeitintervalle dürfen sich nicht überschneiden. Eine manuelle Pause muss vollständig innerhalb eines vorhandenen Arbeitszeitintervalls liegen.
 
-Manuelle Nachträge sind nur für noch offene Arbeitstage möglich. Für bereits abgeschlossene Tage gibt es stattdessen die Gleitzeitkorrektur im Journal.
+Manuelle Nachträge sind nur für noch offene Arbeitstage möglich. Automatisch abgeschlossene Tage öffnen sich dafür wieder. Für von Hand abgeschlossene Tage gibt es stattdessen die Gleitzeitkorrektur im Journal.
 
 ## Kalender
 
@@ -201,7 +208,7 @@ Unter **Kalender** trägst du alles ein, was kein normaler Arbeitstag ist:
 2. Wähle die Art und bei Bedarf eine Bezeichnung.
 3. Tippe auf **… eintragen**. Daneben steht, wie viele Arbeitstage der Eintrag umfasst.
 
-Bereits belegte oder abgeschlossene Tage innerhalb des Zeitraums bleiben unverändert und werden nach dem Speichern genannt. Ein Feiertag mitten im Urlaub zählt deshalb nicht als Urlaubstag. An Tagen ohne Sollzeit entsteht keine Gutschrift. Ein Eintrag darf höchstens 367 Kalendertage umfassen.
+Bereits belegte oder von Hand abgeschlossene Tage innerhalb des Zeitraums bleiben unverändert und werden nach dem Speichern genannt. Ein Feiertag mitten im Urlaub zählt deshalb nicht als Urlaubstag. An Tagen ohne Sollzeit entsteht keine Gutschrift. Ein Eintrag darf höchstens 367 Kalendertage umfassen.
 
 ### Vorlagen auswählen
 
@@ -219,7 +226,7 @@ Unter **Dein Urlaub** trägst du deinen Jahresanspruch ein und siehst Anspruch, 
 
 ### Ändern und löschen
 
-Tippe auf einen belegten Tag oder nutze die Liste unter dem Kalender. Bearbeiten ist möglich, solange keiner der betroffenen Tage abgeschlossen ist. Löschen öffnet abgeschlossene Tage wieder.
+Tippe auf einen belegten Tag oder nutze die Liste unter dem Kalender. Bearbeiten ist möglich, solange keiner der betroffenen Tage von Hand abgeschlossen ist. Löschen öffnet abgeschlossene Tage wieder.
 
 **Dein Jahr** zählt die Tage je Art. Gezählt werden Tage mit Sollzeit, ohne Arbeitszeitmodell Montag bis Freitag.
 
@@ -261,6 +268,7 @@ Unter dem Kalender kannst du die gesetzlichen Feiertage deines Bundeslands für 
 - Die Seite zeigt Ist-Zeit, Soll-Zeit, Tageswerte und den fortlaufenden Gesamtsaldo.
 - Der Auswertungszeitraum darf höchstens 366 Kalendertage umfassen.
 - Vergangene Arbeitstage ohne jede Erfassung erscheinen als **Ohne Buchung**. Sie belasten das Gleitzeitkonto erst, wenn du sie abschließt.
+- Tage, an denen du laut Arbeitszeitmodell frei hast, stehen nicht in der Liste, auch nicht innerhalb eines Urlaubs. Sie erscheinen nur, wenn du an ihnen gearbeitet hast, eine Gutschrift zählt oder eine Notiz eingetragen ist.
 - Offene Tage zeigen den bisher erfassten Stand, der Tagessaldo wird erst mit dem Abschluss gebucht.
 - **Dieser Monat** und **Letzter Monat** setzen den Zeitraum mit einem Klick.
 - Über **PDF zum Ausdrucken** lädst du einen Arbeitszeitnachweis im Format A4 herunter, siehe unten.
@@ -299,7 +307,7 @@ Im Kopf stehen dein Name, der Arbeitgeber, die Personalnummer und die Zeitauswei
 
 ### Tagesabschluss aus dem Journal
 
-Offene Tage können direkt aus der Tabelle abgeschlossen werden. Nach erfolgreichem Abschluss wird der Tag als abgeschlossen markiert. Normale Zeitbuchungen und nachträgliche Änderungen sind danach gesperrt.
+Offene Tage schließt Zeitlotse am nächsten Morgen selbst ab. Du kannst sie auch direkt in der Tabelle abschließen. Nach erfolgreichem Abschluss wird der Tag als abgeschlossen markiert. Normale Zeitbuchungen und nachträgliche Änderungen sind danach gesperrt.
 
 ### Arbeitstag löschen
 
@@ -328,7 +336,7 @@ Laufende Intervalle werden auf dem Dashboard live dargestellt. Sie werden erst b
 
 ### Benachrichtigungen
 
-Unter **Einstellungen → Benachrichtigungen** schaltest du Hinweise einzeln ein: für Tage ohne Erfassung, eine sehr lange laufende Arbeitszeit, Grenzwerte beim Gleitzeitkonto, das erreichte Tagessoll (Feierabend) und jeden Tagesabschluss. Anfangs ist alles aus. Sie kommen per E-Mail und als Push-Nachricht auf jedes Gerät, auf dem du Push einschaltest. Auf dem iPhone geht das nur in der App auf dem Home-Bildschirm. Die Nachrichten enthalten keine Zeiten oder Salden. [Mehr dazu](notifications.md)
+Unter **Einstellungen → Benachrichtigungen** schaltest du Hinweise einzeln ein: für Tage ohne Erfassung, eine sehr lange laufende Arbeitszeit, Grenzwerte beim Gleitzeitkonto, das erreichte Tagessoll (Feierabend) und jeden Tagesabschluss von Hand. Anfangs ist alles aus. Sie kommen per E-Mail und als Push-Nachricht auf jedes Gerät, auf dem du Push einschaltest. Auf dem iPhone geht das nur in der App auf dem Home-Bildschirm. Die Nachrichten enthalten keine Zeiten oder Salden. [Mehr dazu](notifications.md)
 
 ### Darstellung
 
@@ -404,7 +412,7 @@ Weitere Administratoren, zum Beispiel aus der Personalabteilung, ernennst du in 
 
 ### Zeiten ansehen und ändern
 
-Für den Zugriff brauchst du einen zweiten Faktor (Authenticator-App oder E-Mail-Code). Ein Passkey allein genügt nicht, weil die Anmeldung nur mit Passwort dann weiter möglich ist. Unter **Mitarbeitende** siehst du für einen Zeitraum Ist, Soll, Kontostand und offene Tage aller Personen und schließt mit **Zeitraum für alle abschließen** die Tage bis gestern gesammelt ab. Der heutige Tag bleibt offen, damit alle weiter stempeln können. Tage, die sich noch nicht abschließen lassen, werden genannt. Bei Arbeitstagen ohne Buchung zieht der Abschluss die volle Sollzeit ab.
+Für den Zugriff brauchst du einen zweiten Faktor (Authenticator-App oder E-Mail-Code). Ein Passkey allein genügt nicht, weil die Anmeldung nur mit Passwort dann weiter möglich ist. Unter **Mitarbeitende** siehst du für einen Zeitraum Ist, Soll, Kontostand und offene Tage aller Personen und schließt mit **Zeitraum für alle abschließen** die Tage bis gestern gesammelt ab. Der heutige Tag bleibt offen, damit alle weiter stempeln können. Tage mit Erfassung schließt Zeitlotse schon vorher jeden Morgen selbst ab; der gesammelte Abschluss macht sie endgültig und bucht auch Arbeitstage ohne Erfassung. Tage, die sich noch nicht abschließen lassen, werden genannt. Bei Arbeitstagen ohne Buchung zieht der Abschluss die volle Sollzeit ab.
 
 Ein Klick auf den Namen öffnet Auswertung mit PDF und CSV, Jahresübersicht, Kalender, Buchungen und Angaben zur Person samt Arbeitszeitmodell. Änderungen bestätigst du einmal je geöffneter Seite mit deinem Passwort. Beim Nachtragen und Löschen von Zeiten und bei Korrekturen ist eine Begründung nötig. Der Kontostand zählt erst ab der Zuordnung; ein früheres Guthaben trägst du als Anpassung mit Begründung ein.
 
@@ -542,7 +550,7 @@ Prüfe:
 
 ### Berufsschul- oder Abwesenheitseintrag wird abgelehnt
 
-Prüfe, ob für dasselbe Datum bereits eine kollidierende Abwesenheit oder Berufsschule erfasst ist. Ein Zeitraum muss chronologisch korrekt sein. Einträge an bereits abgeschlossenen Tagen lassen sich nicht bearbeiten. Lösche den Eintrag, um den Tag wieder zu öffnen, oder verwende eine Journal-Korrektur.
+Prüfe, ob für dasselbe Datum bereits eine kollidierende Abwesenheit oder Berufsschule erfasst ist. Ein Zeitraum muss chronologisch korrekt sein. Einträge an von Hand abgeschlossenen Tagen lassen sich nicht bearbeiten. Lösche den Eintrag, um den Tag wieder zu öffnen, oder verwende eine Journal-Korrektur.
 
 ### Gleitzeitsaldo weicht von deiner Erwartung ab
 
@@ -565,7 +573,7 @@ Prüfe, ob die richtige `BACKUP_ENCRYPTION_PASSPHRASE` aus der gesicherten `.env
 ## Bekannte Grenzen und nicht implementierte Funktionen
 
 - iCal-Links werden nicht automatisch abgeglichen, und Zeitlotse stellt selbst keinen iCal-Kalender bereit.
-- Nach dem Tagesabschluss sind neue Buchungen und Änderungen gesperrt. Möglich sind dann eine Journal-Korrektur oder das Löschen eines Eintrags, das den Tag wieder öffnet.
+- Nach dem Tagesabschluss von Hand sind neue Buchungen und Änderungen gesperrt. Möglich sind dann eine Journal-Korrektur oder das Löschen eines Eintrags, das den Tag wieder öffnet.
 - Offline werden Zeitaktionen gepuffert, nicht sämtliche Bereiche der Anwendung.
 - Der JSON-Export ist kein vollständiges Datenbank- oder Server-Backup.
 - Verschlüsselte Datenbank-Backups schützen nicht automatisch die aktive Datenbank auf dem Server. Für Verschlüsselung ruhender Daten ist zusätzlich ein geeignet verschlüsseltes Host-Dateisystem erforderlich.

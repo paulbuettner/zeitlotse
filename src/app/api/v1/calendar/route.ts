@@ -29,7 +29,7 @@ export const GET = readRoute("Kalender konnte nicht geladen werden.", async ({ u
        ORDER BY 3, 2`,
       [userId, from, to, Boolean(employer)],
     ),
-    pool.query("SELECT local_date FROM workdays WHERE user_id = $1 AND status = 'closed' AND local_date BETWEEN $2::date AND $3::date", [userId, from, to]),
+    pool.query("SELECT local_date FROM workdays WHERE user_id = $1 AND status = 'closed' AND NOT closed_automatically AND local_date BETWEEN $2::date AND $3::date", [userId, from, to]),
     calculateDays(pool, userId, from, to),
   ]);
   const closedDates = new Set(closed.rows.map((row) => row.local_date as string));

@@ -20,7 +20,7 @@ Die Nachrichten laufen über den Push-Dienst des Browserherstellers (Apple, Goog
 | Laufende Arbeitszeit | Seit dem Einstempeln ist mindestens die eingestellte Zeit vergangen. Pausen zählen mit | Tag des Einstempelns | 1 bis 48 Stunden, Standard 10 |
 | Gleitzeitkonto | Der gebuchte Saldo überschreitet den oberen oder unterschreitet den unteren Grenzwert. Der Grenzwert selbst löst nicht aus | Tag der Feststellung | je Richtung, leer für aus; Standard +20 und −10 Stunden |
 | Feierabend | Während der Arbeit ist die Sollzeit für heute erreicht, Gutschriften eingerechnet. Nicht während einer Pause | der heutige Tag | – |
-| Tagesabschluss | Der heutige oder gestrige Tag wurde abgeschlossen; ältere Tage lösen keine E-Mail aus | der abgeschlossene Tag | – |
+| Tagesabschluss | Der heutige oder gestrige Tag wurde von Hand abgeschlossen; der automatische Abschluss und ältere Tage lösen keine E-Mail aus | der abgeschlossene Tag | – |
 
 - Alle Tage richten sich nach der Zeitzone des Kontos. Die laufende Zeit wird aus Zeitpunkten berechnet und stimmt deshalb auch über Mitternacht und bei der Zeitumstellung.
 - Je Ereignis und Tag gibt es höchstens eine E-Mail und eine Push-Nachricht je Gerät. Ein später hinzugefügtes Gerät meldet Vergangenes nicht nach. Wird ein Tag wieder geöffnet und erneut abgeschlossen, folgt keine zweite Bestätigung.
@@ -41,7 +41,7 @@ Jede E-Mail enthält einen Abmeldelink, der ohne Anmeldung funktioniert. Er ist 
 
 ## Technik
 
-1. Der Worker läuft im App-Prozess (`src/instrumentation.ts`, nur im Produktionsbetrieb) und prüft jede Minute alle Konten mit eingeschalteten Ereignissen. Der Tagesabschluss legt seinen Eintrag in derselben Transaktion ab. Anfragen verschicken nie selbst eine E-Mail.
+1. Der Worker läuft im App-Prozess (`src/instrumentation.ts`, nur im Produktionsbetrieb) und prüft jede Minute alle Konten mit eingeschalteten Ereignissen. Davor schließt er einmal täglich je Konto die erfassten Tage ab. Der Abschluss von Hand legt seinen Eintrag in derselben Transaktion ab. Anfragen verschicken nie selbst eine E-Mail.
 2. Einträge stehen in `notification_outbox`, eindeutig über Konto, Ereignis, lokales Datum und Empfänger (E-Mail oder Gerät). Adresse und Text werden erst beim Versand ermittelt und nicht gespeichert.
 3. Der Versand holt jeden Eintrag einzeln mit `FOR UPDATE SKIP LOCKED` und reserviert ihn für 10 Minuten. Mehrere Prozesse stören sich deshalb nicht.
 4. Nach einem Fehler folgen Versuche nach 5 Minuten, 15 Minuten, 1 Stunde und 4 Stunden. Nach dem fünften Fehlversuch ist der Status `failed`.

@@ -151,12 +151,14 @@ export async function localDateSpan(client: PoolClient, userId: string, startsAt
   return { from: result.rows[0].from_date, to: result.rows[0].to_date };
 }
 
+/** Refuses days a person closed. Those closed by the server are reopened, and closed again the next morning. */
 export async function assertDaysOpen(client: PoolClient, userId: string, from: string, to: string, message: string) {
   const closed = await client.query(
-    "SELECT 1 FROM workdays WHERE user_id = $1 AND status = 'closed' AND local_date BETWEEN $2::date AND $3::date LIMIT 1",
+    "SELECT 1 FROM workdays WHERE user_id = $1 AND status = 'closed' AND NOT closed_automatically AND local_date BETWEEN $2::date AND $3::date LIMIT 1",
     [userId, from, to],
   );
   if (closed.rowCount) throw new ApiError(message);
+  await reopenWorkdays(client, userId, from, to, "Automatisch abgeschlossener Tag geändert");
 }
 
 /**
@@ -179,7 +181,7 @@ export async function reopenWorkdays(client: PoolClient, userId: string, from: s
       [userId, day.id, reason],
     );
     await client.query(
-      "UPDATE workdays SET status = 'open', closed_at = NULL, actual_minutes = 0, balance_minutes = 0, updated_at = now() WHERE id = $1 AND user_id = $2",
+      "UPDATE workdays SET status = 'open', closed_at = NULL, closed_automatically = false, actual_minutes = 0, balance_minutes = 0, updated_at = now() WHERE id = $1 AND user_id = $2",
       [day.id, userId],
     );
     await audit(client, userId, { action: "workday.reopened", entityType: "workday", entityId: day.id, reason, details: {

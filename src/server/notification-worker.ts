@@ -2,6 +2,7 @@ import { MAX_AGE_HOURS, MAX_ATTEMPTS, retryDelay, type NotificationEvent } from 
 import { notificationMail, notificationPush } from "@/domain/notification/texts";
 import { pool } from "@/lib/db-pool";
 import { getRuntimeSmtpConfig } from "@/server/admin-settings";
+import { closeDueDays } from "@/server/close-workday";
 import { errorCode, sendMail } from "@/server/mail";
 import { planAccount, stillApplies } from "@/server/notifications";
 import { sendPush } from "@/server/push";
@@ -104,11 +105,16 @@ export function startNotificationWorker(): void {
   root.__zeitlotseNotificationWorker = true;
   let lastError = "";
   const run = async () => {
-    try { await runNotifications(); lastError = ""; }
+    try {
+      // First, so that a reminder about the balance already knows the new days.
+      for (const { userId, error } of await closeDueDays()) log("Tage konnten nicht automatisch abgeschlossen werden, neuer Versuch morgen.", { userId, error: errorCode(error) });
+      await runNotifications();
+      lastError = "";
+    }
     catch (error) {
       const code = errorCode(error);
       // A lasting problem, e.g. an unreachable database, is logged once instead of every minute.
-      if (code !== lastError) log("Benachrichtigungen sind gestört.", { error: code });
+      if (code !== lastError) log("Tagesabschluss oder Benachrichtigungen sind gestört.", { error: code });
       lastError = code;
     }
     setTimeout(run, INTERVAL_MS).unref();

@@ -346,7 +346,7 @@ Zu jeder Frage steht mein Vorschlag. „Alles wie vorgeschlagen“ genügt als A
 3. **Krankheit:** Wo ist die Art „Krankheit“ sichtbar? *Vorschlag: in der Einzelansicht, in Übersichten nur „abwesend“.*
 4. **Bestehende Konten:** Erst nach Annahme durch die Person und nur ab diesem Tag einsehbar? *Vorschlag: ja.*
 5. **Stempeln:** Stempeln Mitarbeitende Kommen, Gehen und Pause weiterhin selbst, auch ohne Netz? *Vorschlag: ja, offline gestempelte Zeiten werden gekennzeichnet.*
-6. **Tagesabschluss:** Wer schließt Tage ab? *Vorschlag: der Administrator, gesammelt für einen Zeitraum. Ein automatischer Abschluss könnte später folgen.*
+6. **Tagesabschluss:** Wer schließt Tage ab? *Vorschlag: der Administrator, gesammelt für einen Zeitraum. Ein automatischer Abschluss könnte später folgen.* Umgesetzt: Erfasste Tage schließt die Anwendung jeden Morgen selbst ab, der gesammelte Abschluss durch den Administrator macht sie endgültig.
 7. **Konten ohne E-Mail:** Müssen Mitarbeitende ohne E-Mail-Adresse oder Installationen ohne Mailserver unterstützt werden? *Vorschlag: nein, Einladung nur per E-Mail.*
 8. **Export durch den Arbeitgeber:** Soll er neben dem PDF einen vollständigen Export für Auskunftsersuchen erhalten, auch mit privaten Notizen? *Vorschlag: vorerst nur das PDF ohne Notizen.*
 9. **Protokoll:** Sollen Mitarbeitende den Namen der zugreifenden Person sehen? *Vorschlag: ja.*

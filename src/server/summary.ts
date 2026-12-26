@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Day, Summary } from "@/app/reports/types";
 import { daysBetween } from "@/domain/time/calendar";
+import { isFreeDay } from "@/domain/workday/guards";
 import { pool } from "@/lib/auth";
 import { calendarDateSchema } from "@/lib/date-validation";
 import { ApiError, type EmployerView } from "@/server/api";
@@ -44,6 +45,8 @@ export async function loadSummary(userId: string, from: string, to: string, empl
 
   const days = figures.flatMap((day): Day[] => {
     const row = byDate.get(day.localDate);
+    // Days off stay out of the list, even within a vacation, unless something was booked or noted.
+    if (isFreeDay(day) && !row?.ledger_minutes && !noteOf.has(day.localDate)) return [];
     if (row?.status === "closed") {
       return [{ local_date: day.localDate, status: "closed", targetMinutes: row.target_minutes, scheduledMinutes: day.scheduledMinutes, actualMinutes: row.actual_minutes, balanceMinutes: row.balance_minutes, ledgerMinutes: row.ledger_minutes, note: noteOf.get(day.localDate) ?? null }];
     }

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { daysBetween } from "@/domain/time/calendar";
 import { calendarDateSchema } from "@/lib/date-validation";
 import { ApiError, audit } from "@/server/api";
-import { ensureWorkday } from "@/server/workdays";
+import { ensureWorkday, reopenWorkdays } from "@/server/workdays";
 
 export const templateFields = z.object({
   weekday: z.number().int().min(1).max(7),
@@ -48,13 +48,16 @@ export async function generateSchoolDays(client: PoolClient, userId: string, val
          AND a.starts_on <= days.day::date AND a.ends_on >= days.day::date
      )
      AND NOT EXISTS (
-       SELECT 1 FROM workdays w WHERE w.user_id = $1 AND w.local_date = days.day::date AND w.status = 'closed'
+       SELECT 1 FROM workdays w WHERE w.user_id = $1 AND w.local_date = days.day::date AND w.status = 'closed' AND NOT w.closed_automatically
      )
      ON CONFLICT (user_id, local_date) DO NOTHING
      RETURNING local_date`,
     [userId, value.startsOn, value.endsOn],
   );
-  for (const row of result.rows) await ensureWorkday(client, userId, row.local_date);
+  for (const row of result.rows) {
+    await reopenWorkdays(client, userId, row.local_date, row.local_date, "Berufsschultag angelegt");
+    await ensureWorkday(client, userId, row.local_date);
+  }
   await audit(client, userId, { action: "school_days.generated", entityType: "school_day", details: { ...value, created: result.rowCount } });
   return result.rowCount ?? 0;
 }

@@ -44,7 +44,7 @@ export function Disclosure({ title, children }: { title: string; children: React
 }
 
 export const reopenedText = (dates: string[]) => dates.length
-  ? " Wieder geöffnet und erneut abzuschließen: " + dates.map(formatCalendarDate).join(", ") + "."
+  ? " Wieder geöffnet: " + dates.map(formatCalendarDate).join(", ") + ". Ist an einem Tag noch etwas erfasst, schließt Zeitlotse ihn am nächsten Morgen wieder ab."
   : "";
 
 /** Loads a list and shows a failed request instead of passing an error body on as a list. Without a path it stays empty. */

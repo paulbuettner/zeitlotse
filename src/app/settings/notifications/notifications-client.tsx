@@ -145,7 +145,7 @@ function NotificationsForm({ settings, timeFormat, email, mailConfigured }: Answ
         </div>
       </Switch>
       <Switch title="Feierabend" description="Sobald du beim Arbeiten deine Sollzeit für heute erreicht hast." checked={value.targetReached} onChange={(targetReached) => change({ targetReached })} />
-      <Switch title="Tagesabschluss" description="Bestätigung, sobald der heutige oder gestrige Arbeitstag abgeschlossen wurde." checked={value.dayClosed} onChange={(dayClosed) => change({ dayClosed })} />
+      <Switch title="Tagesabschluss" description="Bestätigung, sobald der heutige oder gestrige Arbeitstag von Hand abgeschlossen wurde. Der automatische Abschluss meldet sich nicht." checked={value.dayClosed} onChange={(dayClosed) => change({ dayClosed })} />
       <Switch title="Auch per E-Mail" description={"An " + email + ". Jede E-Mail hat einen Link zum Abbestellen."} checked={value.email} onChange={(checked) => change({ email: checked })}>
         {!mailConfigured && <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">Auf diesem Server ist der E-Mail-Versand noch nicht eingerichtet. E-Mails kommen erst danach.</p>}
       </Switch>

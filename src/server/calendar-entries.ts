@@ -5,7 +5,7 @@ import { eachDay, entryKinds, freePeriods, isoWeekday } from "@/domain/calendar/
 import { daysBetween } from "@/domain/time/calendar";
 import { calendarDateSchema } from "@/lib/date-validation";
 import { ApiError } from "@/server/api";
-import { ensureWorkday } from "@/server/workdays";
+import { ensureWorkday, reopenWorkdays } from "@/server/workdays";
 
 export const calendarEntrySchema = z.object({
   kind: z.enum(entryKinds),
@@ -30,7 +30,7 @@ async function occupiedDays(client: PoolClient, userId: string, entry: NewEntry)
       `SELECT day::date AS date, CASE WHEN s.id IS NOT NULL THEN 'standby' ELSE 'closed' END AS reason
        FROM generate_series($2::date, $3::date, interval '1 day') AS day
        LEFT JOIN standby_days s ON s.user_id = $1 AND s.local_date = day::date
-       LEFT JOIN workdays w ON w.user_id = $1 AND w.local_date = day::date AND w.status = 'closed' AND $4::integer > 0
+       LEFT JOIN workdays w ON w.user_id = $1 AND w.local_date = day::date AND w.status = 'closed' AND NOT w.closed_automatically AND $4::integer > 0
        WHERE s.id IS NOT NULL OR w.id IS NOT NULL ORDER BY day`,
       [userId, entry.startsOn, entry.endsOn, entry.creditMinutes ?? 0],
     )).rows;
@@ -39,7 +39,7 @@ async function occupiedDays(client: PoolClient, userId: string, entry: NewEntry)
     `SELECT day::date AS date,
        CASE WHEN w.id IS NOT NULL THEN 'closed' WHEN s.id IS NOT NULL THEN 'school' ELSE a.absence_type END AS reason
      FROM generate_series($2::date, $3::date, interval '1 day') AS day
-     LEFT JOIN workdays w ON w.user_id = $1 AND w.local_date = day::date AND w.status = 'closed'
+     LEFT JOIN workdays w ON w.user_id = $1 AND w.local_date = day::date AND w.status = 'closed' AND NOT w.closed_automatically
      -- A cancelled school day only blocks another school day, because there is one record per date.
      LEFT JOIN school_days s ON s.user_id = $1 AND s.local_date = day::date AND (s.status <> 'cancelled' OR $4 = 'school')
      LEFT JOIN LATERAL (
@@ -107,6 +107,9 @@ export async function addCalendarEntry(client: PoolClient, userId: string, entry
     }
   }
   // Standby without credit is only a note and must not leave a day that has to be closed.
-  if (kind !== "standby" || credit > 0) for (const date of dates) await ensureWorkday(client, userId, date);
+  if (kind !== "standby" || credit > 0) for (const date of dates) {
+    await reopenWorkdays(client, userId, date, date, "Kalendereintrag angelegt");
+    await ensureWorkday(client, userId, date);
+  }
   return { repeated: false, dates, skipped };
 }

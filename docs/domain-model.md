@@ -44,12 +44,14 @@ Protokolliert relevante Änderungen mit Akteur, Aktion, Objekt, Zeitpunkt und Ä
 ## Tagesabschluss und Korrekturen
 - Vor Tagesabschluss gelten reguläre Bearbeitungs- und Validierungsregeln.
 - Ohne gültiges Arbeitszeitmodell ist die Sollzeit unbekannt (nicht 0) und der Abschluss nicht möglich.
-- Nach Tagesabschluss sind neue Buchungen und Bearbeitungen gesperrt. Der Saldo lässt sich mit Grund und Auditspur korrigieren.
+- Der Worker schließt erfasste vergangene Tage einmal täglich ab 8 Uhr Kontozeit ab (`closeDueDays`, `app_users.days_closed_on`). Arbeitstage ohne Erfassung, Tage mit offenem Intervall und Tage ohne Arbeitszeitmodell bleiben offen.
+- Automatisch abgeschlossene Tage (`workdays.closed_automatically`) sind nicht gesperrt: Eine Änderung öffnet sie wieder. Der Abschluss von Hand, auch gesammelt, und eine Saldokorrektur machen sie endgültig. Ihre Sollzeit bleibt auch bei einem später geänderten Arbeitszeitmodell stehen.
+- Nach dem Abschluss von Hand sind neue Buchungen und Bearbeitungen gesperrt. Der Saldo lässt sich mit Grund und Auditspur korrigieren.
 - Das Löschen einer Buchung, Abwesenheit, eines Berufsschultags oder Arbeitstags öffnet jeden davon berührten abgeschlossenen Tag wieder. Alle Ledger-Buchungen des Tages, auch Korrekturen, erhalten dabei Gegenbuchungen (`reversal`). Der nächste Abschluss bucht neu.
 - Bereitschaft (`standby_days`) hat höchstens einen Eintrag je Datum und schließt andere Einträge nicht aus. `duration_minutes` dokumentiert die Stunden, nur `credit_minutes` zählt zur Ist-Zeit. Ohne Anrechnung verändert sie keinen Tag und ist deshalb auch an abgeschlossenen Tagen möglich.
-- Kalendereinträge über mehrere Tage lassen belegte und abgeschlossene Tage aus. Der Zeitraum wird dafür in Teilzeiträume zerlegt.
+- Kalendereinträge über mehrere Tage lassen belegte und von Hand abgeschlossene Tage aus. Der Zeitraum wird dafür in Teilzeiträume zerlegt.
 - Wird ein Tag aus einer mehrtägigen Abwesenheit gelöscht, bleibt der übrige Zeitraum erhalten.
-- Vergangene Tage mit Sollzeit, aber ohne Erfassung, werden ausgewiesen und erst durch den Abschluss gebucht.
+- Vergangene Tage mit Sollzeit, aber ohne Erfassung, werden ausgewiesen und erst durch den Abschluss von Hand gebucht. Tage mit 0 Minuten Sollzeit ohne Arbeit, Gutschrift, Ledger-Betrag oder Notiz fehlen in der Auswertung (`isFreeDay`).
 - Ein halber Urlaubstag (`absences.half_day`) gilt nur für einen einzelnen Tag und schreibt die halbe Sollzeit gut, bei ungeraden Minuten aufgerundet.
 - Urlaubsanspruch (`vacation_entitlements`): Ohne eigene Zeile gelten die Tage des letzten Jahres davor. Ist `carried_days` leer, ist der Übertrag der Rest des Vorjahrs, der auch negativ sein kann. Gezählt werden bestätigte Urlaubstage mit Sollzeit. An abgeschlossenen Tagen entscheidet die gespeicherte Sollzeit, ein später geändertes Arbeitszeitmodell ändert die Zählung nicht.
 - Hinweise zum Arbeitszeitgesetz (`src/domain/workday/labour-law.ts`) werden nur angezeigt und nie gespeichert. Sie prüfen Schichten statt Kalendertage: Eine Unterbrechung unter drei Stunden oder am selben Kalendertag gehört zur Schicht.

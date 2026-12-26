@@ -67,6 +67,7 @@
 - [x] Offline-Warteschlange für Zeitaktionen mit stabilen Idempotency Keys und serverseitiger Wiederholung.
 - [x] Offline-Aktionen an Benutzerkonten binden; Background Sync überträgt ausschließlich Aktionen der aktiven Sitzung.
 - [x] Zeitzonenfeste manuelle Zeitbuchungen mit DST-Prüfung; historische Profilzeitzone nach vorhandenen Zeitdaten gesperrt.
+- [x] Erfasste Tage werden jeden Morgen automatisch abgeschlossen und bleiben änderbar.
 - [x] Tagesabschluss verhindert zukünftige Tage und verfrühte Abschlüsse von Tagen mit positiver Sollzeit.
 - [x] Background Sync API für unterstützte Browser; Online-Event als Fallback.
 - [x] Statusanzeige für wartende und Verwerfen abgelehnter Offline-Buchungen.
