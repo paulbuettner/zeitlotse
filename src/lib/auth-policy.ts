@@ -13,6 +13,7 @@ const passwordFailures = new AttemptLimiter(20, FIFTEEN_MINUTES);
 const emailCodes = new AttemptLimiter(5, FIFTEEN_MINUTES);
 
 const EMAIL_CODE_PATHS = new Set(["/two-factor/send-otp", "/two-factor/verify-otp"]);
+const CODE_PATHS = new Set(["/two-factor/send-otp", "/two-factor/verify-otp", "/two-factor/verify-totp", "/two-factor/verify-backup-code"]);
 const MFA_CHANGE_PATHS = new Set(["/two-factor/enable", "/two-factor/verify-totp", "/two-factor/verify-otp", "/two-factor/disable"]);
 
 /** Better Auth checks the current password here. They share the limit of `confirmPassword`. */
@@ -92,6 +93,13 @@ export function authPolicy() {
           }),
         },
         {
+          // The app never offers it. A trusted device would skip the second factor for 30 days without appearing anywhere.
+          matcher: (ctx) => CODE_PATHS.has(ctx.path ?? ""),
+          handler: createAuthMiddleware(async (ctx) => {
+            if ((ctx.body as { trustDevice?: unknown } | undefined)?.trustDevice) throw new APIError("BAD_REQUEST", { message: "Geräte lassen sich nicht vom zweiten Faktor ausnehmen." });
+          }),
+        },
+        {
           // An authenticator app must not be bypassable with mailbox access alone.
           matcher: (ctx) => EMAIL_CODE_PATHS.has(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
@@ -146,6 +154,8 @@ export function authPolicy() {
             const current = ctx.context.newSession ?? (ctx.path === "/two-factor/enable" ? null : await getSessionFromCtx(ctx));
             if (!current) return;
             await pool.query("DELETE FROM session WHERE user_id = $1 AND token <> $2", [current.user.id, current.session.token]);
+            // Also ends devices trusted before this was refused, and logins still waiting for their code.
+            await pool.query("DELETE FROM verification WHERE value = $1", [current.user.id]);
           }),
         },
       ],

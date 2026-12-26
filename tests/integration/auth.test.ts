@@ -85,6 +85,7 @@ describe("two-factor authentication", () => {
     expect((await authRequest("/two-factor/verify-otp", { code: "000000" }, { cookie: login.cookie })).status).toBe(403);
     await flush();
     expect(mails).toHaveLength(0);
+    expect((await authRequest("/two-factor/verify-totp", { code: totp(setup.body.totpURI), trustDevice: true }, { cookie: login.cookie })).status).toBe(400);
     const done = await authRequest("/two-factor/verify-totp", { code: totp(setup.body.totpURI) }, { cookie: login.cookie });
     expect(done.status).toBe(200);
     // Completing a login must not sign out other devices.
@@ -99,11 +100,13 @@ describe("two-factor authentication", () => {
     const other = await signIn(user.email);
     // As if both sessions came from a login with an e-mail code.
     await pool.query("UPDATE app_users SET two_factor_enabled = true WHERE id = $1", [user.id]);
+    await pool.query("INSERT INTO verification (id, identifier, value, expires_at) VALUES ($1, 'altes-geraet', $1, now() + interval '30 days')", [user.id]);
     const setup = await authRequest("/two-factor/enable", { password: PASSWORD, method: "totp" }, { cookie: user.cookie });
     expect((await authRequest("/get-session", undefined, { cookie: other.cookie, method: "GET" })).body.user.id).toBe(user.id);
     expect((await authRequest("/two-factor/verify-totp", { code: totp(setup.body.totpURI) }, { cookie: setup.cookie })).status).toBe(200);
     expect((await authRequest("/get-session", undefined, { cookie: other.cookie, method: "GET" })).body).toBeNull();
     expect((await authRequest("/get-session", undefined, { cookie: setup.cookie, method: "GET" })).body.user.id).toBe(user.id);
+    expect((await pool.query("SELECT 1 FROM verification WHERE identifier = 'altes-geraet' AND value = $1", [user.id])).rowCount).toBe(0);
   });
 
   it("still supports e-mail codes for accounts without an authenticator app and limits requests", async () => {
