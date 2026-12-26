@@ -4,6 +4,7 @@ import { pool } from "@/lib/db-pool";
 import { AttemptLimiter } from "@/server/attempt-limiter";
 import { getEmployerStatus, isManaged } from "@/server/employer";
 import { hasRecentConfirmation } from "@/server/confirmation";
+import { passwordChecks } from "@/server/reauth";
 
 const FIFTEEN_MINUTES = 15 * 60_000;
 /** Failed password logins per account, independent of the client IP. Passkeys stay available. */
@@ -13,6 +14,9 @@ const emailCodes = new AttemptLimiter(5, FIFTEEN_MINUTES);
 
 const EMAIL_CODE_PATHS = new Set(["/two-factor/send-otp", "/two-factor/verify-otp"]);
 const MFA_CHANGE_PATHS = new Set(["/two-factor/enable", "/two-factor/verify-totp", "/two-factor/verify-otp", "/two-factor/disable"]);
+
+/** Better Auth checks the current password here. They share the limit of `confirmPassword`. */
+const PASSWORD_CHECK_PATHS = new Set(["/change-password", "/two-factor/enable", "/two-factor/disable", "/two-factor/generate-backup-codes", "/two-factor/get-totp-uri"]);
 
 const PASSKEY_REGISTRATION_PATHS = new Set(["/passkey/generate-register-options", "/passkey/verify-registration"]);
 
@@ -67,6 +71,16 @@ export function authPolicy() {
           }),
         },
         {
+          // Otherwise a stolen session could guess the password.
+          matcher: (ctx) => PASSWORD_CHECK_PATHS.has(ctx.path ?? ""),
+          handler: createAuthMiddleware(async (ctx) => {
+            const session = await getSessionFromCtx(ctx);
+            if (!session) return;
+            if (passwordChecks.isBlocked(session.user.id)) throw new APIError("TOO_MANY_REQUESTS", { message: "Zu viele falsche Passworteingaben. Versuche es in 15 Minuten erneut." });
+            passwordChecks.record(session.user.id);
+          }),
+        },
+        {
           // A passkey outlives a password change, so a stolen session alone must not be able to add one.
           matcher: (ctx) => PASSKEY_REGISTRATION_PATHS.has(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
@@ -95,6 +109,14 @@ export function authPolicy() {
         },
       ],
       after: [
+        {
+          matcher: (ctx) => PASSWORD_CHECK_PATHS.has(ctx.path ?? ""),
+          handler: createAuthMiddleware(async (ctx) => {
+            if (ctx.context.returned instanceof APIError) return;
+            const session = ctx.context.session ?? await getSessionFromCtx(ctx);
+            if (session) passwordChecks.clear(session.user.id);
+          }),
+        },
         {
           matcher: (ctx) => ctx.path === "/sign-in/email",
           handler: createAuthMiddleware(async (ctx) => {

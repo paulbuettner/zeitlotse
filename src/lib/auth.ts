@@ -58,8 +58,9 @@ export const auth = betterAuth({
     // Do not reveal through response times whether an account exists.
     backgroundTasks: { handler: (task) => { void task; } },
   },
-  // It returns session tokens to scripts; the app uses /api/v1/sessions, which does not.
-  disabledPaths: ["/list-sessions"],
+  // The first returns session tokens to scripts; the app uses /api/v1/sessions, which does not.
+  // The second would let a stolen session guess the password without our limit.
+  disabledPaths: ["/list-sessions", "/verify-password"],
   user: { modelName: "app_users" },
   emailAndPassword: {
     enabled: true,

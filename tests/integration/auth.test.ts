@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { auth } from "@/lib/auth";
 import { POST as confirmPasskey } from "@/app/api/v1/passkey-confirm/route";
-import { authRequest, call, configureSmtp, createUser, mails, PASSWORD, pool, signIn } from "./helpers";
+import { authRequest, call, configureSmtp, createUser, mails, ORIGIN, PASSWORD, pool, signIn } from "./helpers";
 
 function base32Decode(value: string): Buffer {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -33,6 +33,27 @@ describe("password login", () => {
     for (let attempt = 0; attempt < 20; attempt++) expect((await signIn(user.email, "falsches-passwort-123")).status).toBe(401);
     expect((await signIn(user.email)).status).toBe(429);
     expect((await signIn(other.email)).status).toBe(200);
+  });
+});
+
+describe("password checks of a signed-in session", () => {
+  it("cannot be used to guess the password", async () => {
+    const user = await createUser();
+    const open = new Request(ORIGIN + "/api/auth/verify-password", { method: "POST", headers: { "Content-Type": "application/json", Origin: ORIGIN, Cookie: user.cookie }, body: JSON.stringify({ password: PASSWORD }) });
+    expect((await auth.handler(open)).status).toBe(404);
+    const wrong = { password: "falsches-passwort-123" };
+    for (const [path, body] of [
+      ["/two-factor/enable", { ...wrong, method: "totp" }], ["/two-factor/disable", wrong], ["/two-factor/generate-backup-codes", wrong],
+      ["/change-password", { currentPassword: wrong.password, newPassword: PASSWORD + "2" }], ["/two-factor/enable", { ...wrong, method: "totp" }],
+    ] as const) expect((await authRequest(path, body, { cookie: user.cookie })).status).toBe(400);
+    expect((await authRequest("/two-factor/enable", { password: PASSWORD, method: "totp" }, { cookie: user.cookie })).status).toBe(429);
+    // One limit for all ways of asking.
+    expect((await call(confirmPasskey, user, "POST", { currentPassword: PASSWORD })).status).toBe(429);
+  });
+
+  it("does not count right passwords", async () => {
+    const user = await createUser();
+    for (let attempt = 0; attempt < 7; attempt++) expect((await authRequest("/two-factor/enable", { password: PASSWORD, method: "totp" }, { cookie: user.cookie })).status).toBe(200);
   });
 });
 
