@@ -12,6 +12,14 @@ describe("AttemptLimiter", () => {
     expect(limiter.isBlocked("a", 1_001)).toBe(false);
   });
 
+  it("keeps a block when many other keys arrive", () => {
+    const limiter = new AttemptLimiter(2, 1_000);
+    limiter.record("a", 0);
+    limiter.record("a", 0);
+    for (let index = 0; index < 25_000; index++) limiter.record("fremd" + index, 0);
+    expect(limiter.isBlocked("a", 1)).toBe(true);
+  });
+
   it("forgets failures after a success", () => {
     const limiter = new AttemptLimiter(1, 1_000);
     limiter.record("a", 0);

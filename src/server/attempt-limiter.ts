@@ -38,10 +38,13 @@ export class AttemptLimiter {
 
   private prune(now: number): void {
     for (const [key, entry] of this.entries) if (entry.resetAt <= now) this.entries.delete(key);
-    // Under a flood of unique keys drop the oldest entries instead of growing without bound.
-    for (const key of this.entries.keys()) {
-      if (this.entries.size < MAX_KEYS) break;
-      this.entries.delete(key);
+    // Under a flood of unique keys drop the oldest entries instead of growing without bound. Blocked ones go last,
+    // otherwise the flood would lift the block.
+    for (const blocked of [false, true]) {
+      for (const [key, entry] of this.entries) {
+        if (this.entries.size < MAX_KEYS) return;
+        if (entry.count >= this.maxAttempts === blocked) this.entries.delete(key);
+      }
     }
   }
 }
