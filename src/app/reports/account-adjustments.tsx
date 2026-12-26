@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { parseSignedHours } from "@/lib/format";
 import { useHours } from "@/components/time-format";
 import { useAccount } from "@/components/account";
-import { errorText } from "@/lib/api-client";
+import { errorText, refreshed } from "@/lib/api-client";
 
 type Adjustment = { id: string; amount_minutes: number; reason: string | null; created_at: string };
 
@@ -36,7 +36,7 @@ export function AccountAdjustments({ timezone, onChanged, onMessage }: { timezon
       setReason("");
       setIdempotencyKey(null);
       onMessage("Gleitzeitkonto wurde geändert.");
-      await Promise.all([load(), onChanged()]);
+      onMessage("Gleitzeitkonto wurde geändert." + await refreshed(Promise.all([load(), onChanged()])));
     } catch (error) {
       onMessage(errorText(error));
     } finally {

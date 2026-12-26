@@ -2,6 +2,7 @@ const CACHE_NAME = "zeitlotse-shell-v3";
 const OFFLINE_URL = "/offline.html";
 const DB_NAME = "zeitlotse-offline";
 const STORE_NAME = "pending-clock-actions";
+const CLOCK_TIMEOUT_MS = 15_000;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -85,6 +86,7 @@ async function getSignedInUserId() {
       method: "GET",
       credentials: "same-origin",
       cache: "no-store",
+      signal: AbortSignal.timeout(CLOCK_TIMEOUT_MS),
     });
     if (!response.ok) return null;
     const profile = await response.json();
@@ -112,6 +114,7 @@ async function syncClockQueue() {
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: action.action, idempotencyKey: action.idempotencyKey, occurredAt: action.occurredAt, accountId: ownerUserId }),
+        signal: AbortSignal.timeout(CLOCK_TIMEOUT_MS),
       });
     } catch (error) {
       failure = error;

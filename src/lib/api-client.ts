@@ -20,6 +20,9 @@ export async function apiFetch<T>(path: string, options: { method?: "GET" | "POS
 
 export const errorText = (error: unknown, fallback = "Unbekannter Fehler.") => error instanceof Error ? error.message : fallback;
 
+/** Reloads after a change was saved. A failure here must not look as if the change itself had failed. */
+export const refreshed = (reload: Promise<unknown>) => reload.then(() => "", () => " Die Anzeige konnte aber nicht aktualisiert werden. Bitte lade die Seite neu.");
+
 export function saveFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");

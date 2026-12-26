@@ -85,3 +85,12 @@ test("correcting a day starts with its balance, and a captive portal loses no bo
   await page.locator(".zeit-action-grid button").first().click();
   await expect(page.getByText("1 Buchung(en) warten auf die Übertragung.")).toBeVisible();
 });
+
+test("keeps a booking whose request hangs", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/");
+  await expect(page.locator(".zeit-action-grid button").first()).toBeEnabled();
+  await page.route("**/api/v1/clock", (route) => route.request().method() === "POST" ? undefined : route.continue());
+  await page.locator(".zeit-action-grid button").first().click();
+  await expect(page.getByText("1 Buchung(en) warten auf die Übertragung.")).toBeVisible({ timeout: 20_000 });
+});

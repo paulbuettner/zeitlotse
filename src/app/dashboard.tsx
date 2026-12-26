@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useHours, useTimeFormat } from "@/components/time-format";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { applyPendingClockActions, discardClockAction, enqueueClockAction, listPendingClockActions, syncPendingClockActions, type PendingClockAction, readClockAnswer } from "@/lib/offline-queue";
+import { applyPendingClockActions, CLOCK_TIMEOUT_MS, discardClockAction, enqueueClockAction, listPendingClockActions, syncPendingClockActions, type PendingClockAction, readClockAnswer } from "@/lib/offline-queue";
 import { useAccount } from "@/components/account";
 import { DayNote } from "@/components/day-note";
 import { InstallHint } from "@/components/install-hint";
@@ -142,7 +142,7 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
       }
       let response: Response;
       try {
-        response = await fetch("/api/v1/clock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        response = await fetch("/api/v1/clock", { method: "POST", signal: AbortSignal.timeout(CLOCK_TIMEOUT_MS), headers: { "Content-Type": "application/json" }, body: JSON.stringify({
           // Online the server's clock counts, so a wrong clock on the device does no harm.
           action, idempotencyKey: event.idempotencyKey, accountId: userId,
         }) });

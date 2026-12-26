@@ -461,6 +461,7 @@ Zeitlotse bringt ein Web-App-Manifest und einen Service Worker mit. Nach Bereits
 
 Die Offline-Funktion ist gezielt begrenzt:
 - Kommen, Gehen und Pausenaktionen können bei fehlender Verbindung lokal im Browser vorgemerkt werden.
+- Antwortet der Server 15 Sekunden lang nicht, zum Beispiel im Funkloch, gilt das als fehlende Verbindung. Die Buchung wird dann ebenfalls vorgemerkt.
 - Jede Aktion besitzt einen eindeutigen Schlüssel, damit eine erneute Übertragung nicht versehentlich dieselbe Buchung doppelt anlegt.
 - Sobald die Verbindung zurückkehrt, versucht Zeitlotse die Warteschlange zu synchronisieren.
 - Unterstützt der Browser Background Sync, kann die Synchronisierung im Hintergrund angestoßen werden. Andernfalls erfolgt sie beim erneuten Öffnen der App bzw. bei wiederhergestellter Verbindung.

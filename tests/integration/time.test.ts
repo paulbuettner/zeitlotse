@@ -271,6 +271,29 @@ describe("automatic closing", () => {
     expect(await balance()).toBe(30);
   });
 
+  it("closes the hours after midnight although an entry of that day was deleted", async () => {
+    await addEntry(at(-2, "22:00"), at(-1, "06:00"));
+    await closeDueDays(new Date(at(-1, "09:00")));
+    expect(await states(-2, -1)).toEqual([[day(-2), "closed"], [day(-1), "open"]]);
+    await addAbsence(-1, -1, { kind: "standby", durationMinutes: 60, creditMinutes: 0 });
+    const duty = (await pool.query("SELECT id FROM standby_days WHERE user_id = $1", [user.id])).rows[0];
+    expect((await call(standbyDays.DELETE, user, "DELETE", { id: duty.id })).status).toBe(200);
+    expect((await pool.query("SELECT 1 FROM workdays WHERE user_id = $1 AND local_date = $2", [user.id, day(-1)])).rowCount).toBe(0);
+    expect(await morning()).toEqual([]);
+    expect(await states(-2, -1)).toEqual([[day(-2), "closed"], [day(-1), "closed"]]);
+  });
+
+  it("keeps a closed vacation day in the report when its weekday later becomes a day off", async () => {
+    await addAbsence(-1, -1);
+    await morning();
+    const before = await report(-1, -1);
+    expect(before.totals.targetMinutes).toBeGreaterThan(0);
+    await pool.query("UPDATE work_schedules SET monday_minutes = 0, tuesday_minutes = 0, wednesday_minutes = 0, thursday_minutes = 0, friday_minutes = 0, saturday_minutes = 0, sunday_minutes = 0 WHERE user_id = $1", [user.id]);
+    const after = await report(-1, -1);
+    expect(after.totals).toEqual(before.totals);
+    expect(after.days).toHaveLength(1);
+  });
+
   it("keeps days off out of the list, even within a vacation, unless something was worked or noted", async () => {
     const weekday = new Date(day(-3) + "T00:00:00Z").getUTCDay();
     const column = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][weekday] + "_minutes";

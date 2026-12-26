@@ -75,8 +75,19 @@ export async function closeDueDays(now = new Date()): Promise<Array<{ userId: st
   for (const { id: userId, days_closed_on: today } of due.rows) {
     try {
       await withUserTransaction(userId, async (client) => {
-        // Every booking and entry creates its day, so nothing recorded is older than the first open one.
-        const { first } = (await client.query("SELECT MIN(local_date) AS first FROM workdays WHERE user_id = $1 AND status = 'open' AND local_date < $2::date", [userId, today])).rows[0];
+        // Work past midnight can reach into a day without a row of its own, e.g. after an entry there was deleted.
+        const { first } = (await client.query(
+          `SELECT MIN(local_date) AS first FROM (
+             SELECT local_date FROM workdays WHERE user_id = $1 AND status = 'open'
+             UNION ALL
+             SELECT s.first_day + g.n FROM (
+               SELECT (e.starts_at AT TIME ZONE u.timezone)::date AS first_day, ((e.ends_at - interval '1 microsecond') AT TIME ZONE u.timezone)::date AS last_day
+               FROM time_entries e JOIN app_users u ON u.id = e.user_id WHERE e.user_id = $1 AND e.entry_type = 'work'
+             ) s CROSS JOIN LATERAL generate_series(1, s.last_day - s.first_day) AS g(n)
+             WHERE NOT EXISTS (SELECT 1 FROM workdays w WHERE w.user_id = $1 AND w.local_date = s.first_day + g.n)
+           ) days WHERE local_date < $2::date`,
+          [userId, today],
+        )).rows[0];
         if (first) await closeWorkdays(client, userId, first, addDays(today, -1), true);
       });
     } catch (error) { failed.push({ userId, error }); }

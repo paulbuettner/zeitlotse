@@ -11,6 +11,9 @@ export type PendingClockAction = {
   rejection?: string;
 };
 
+/** A request that hangs, e.g. in a dead zone, counts as no connection, so that the booking is kept. */
+export const CLOCK_TIMEOUT_MS = 15_000;
+
 export type SyncResult = { synced: number; rejected: number; error?: string };
 
 const DATABASE = "zeitlotse-offline";
@@ -142,6 +145,7 @@ export function syncPendingClockActions(ownerUserId: string): Promise<SyncResult
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: action.action, idempotencyKey: action.idempotencyKey, occurredAt: action.occurredAt, accountId: ownerUserId }),
+          signal: AbortSignal.timeout(CLOCK_TIMEOUT_MS),
         });
       } catch {
         return { ...result, error: "Keine Verbindung. Buchungen bleiben lokal gespeichert." };

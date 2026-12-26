@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { errorText, saveFile } from "@/lib/api-client";
+import { errorText, refreshed, saveFile } from "@/lib/api-client";
 import { addMonths } from "@/domain/calendar/entries";
 import { addDays } from "@/domain/time/calendar";
 import { formatCalendarDate, parseSignedHours, todayIn } from "@/lib/format";
@@ -59,8 +59,9 @@ export function ReportsClient({ timezone }: { timezone: string }) {
     setBusy(true);
     setMessage("");
     try {
-      setMessage(await task());
-      await load();
+      const text = await task();
+      setMessage(text);
+      setMessage(text + await refreshed(load()));
     } catch (error) {
       setMessage(errorText(error));
     } finally {
