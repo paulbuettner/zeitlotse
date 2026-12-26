@@ -94,6 +94,18 @@ describe("two-factor authentication", () => {
     expect((await authRequest("/two-factor/verify-backup-code", { code: setup.body.backupCodes[0] }, { cookie: recovery.cookie })).status).toBe(200);
   });
 
+  it("signs out other devices when an app is added to e-mail codes", async () => {
+    const user = await createUser();
+    const other = await signIn(user.email);
+    // As if both sessions came from a login with an e-mail code.
+    await pool.query("UPDATE app_users SET two_factor_enabled = true WHERE id = $1", [user.id]);
+    const setup = await authRequest("/two-factor/enable", { password: PASSWORD, method: "totp" }, { cookie: user.cookie });
+    expect((await authRequest("/get-session", undefined, { cookie: other.cookie, method: "GET" })).body.user.id).toBe(user.id);
+    expect((await authRequest("/two-factor/verify-totp", { code: totp(setup.body.totpURI) }, { cookie: setup.cookie })).status).toBe(200);
+    expect((await authRequest("/get-session", undefined, { cookie: other.cookie, method: "GET" })).body).toBeNull();
+    expect((await authRequest("/get-session", undefined, { cookie: setup.cookie, method: "GET" })).body.user.id).toBe(user.id);
+  });
+
   it("still supports e-mail codes for accounts without an authenticator app and limits requests", async () => {
     const user = await createUser();
     expect((await authRequest("/two-factor/enable", { password: PASSWORD, method: "otp" }, { cookie: user.cookie })).status).toBe(200);

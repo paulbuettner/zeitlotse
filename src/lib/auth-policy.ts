@@ -139,10 +139,12 @@ export function authPolicy() {
           matcher: (ctx) => MFA_CHANGE_PATHS.has(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
             if (ctx.context.returned instanceof APIError) return;
-            const current = ctx.context.newSession;
             // Without a previous session cookie this is a login challenge, not a settings change.
             const previous = await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret);
-            if (!current || !previous) return;
+            if (!previous) return;
+            // An app added to e-mail codes keeps the session. Asking for its QR code changes nothing yet.
+            const current = ctx.context.newSession ?? (ctx.path === "/two-factor/enable" ? null : await getSessionFromCtx(ctx));
+            if (!current) return;
             await pool.query("DELETE FROM session WHERE user_id = $1 AND token <> $2", [current.user.id, current.session.token]);
           }),
         },
