@@ -121,7 +121,7 @@ Unter **Einstellungen → Schnell stempeln** erzeugst du einen QR-Code zum Ausdr
 
 Ist Zeitlotse als App installiert, öffnet langes Drücken auf das Symbol (am Computer ein Rechtsklick) die Einträge **Kommen** und **Gehen**. Zeitlotse fragt dann **Jetzt einstempeln?** oder **Jetzt ausstempeln?** und bucht erst, wenn du bestätigst. Mit **Nicht buchen** verwirfst du die Aktion. Bist du nicht angemeldet, meldest du dich zuerst an und siehst danach dieselbe Rückfrage.
 
-Shortcuts gibt es auf Android sowie in Chrome und Edge am Computer. Nach einem Update kann es etwas dauern, bis sie erscheinen. **iPhone und iPad** unterstützen sie für Web-Apps nicht, ebenso wenig Widgets auf dem Home- oder Sperrbildschirm. Lege dort stattdessen in der Apple-App **Kurzbefehle** einen Kurzbefehl **URL öffnen** mit `https://deine-adresse/?stempeln=kommen` oder `?stempeln=gehen` an und füge ihn zum Home-Bildschirm hinzu. Er öffnet Safari, dort meldest du dich einmal an.
+Shortcuts gibt es auf Android sowie in Chrome und Edge am Computer. Nach einem Update kann es etwas dauern, bis sie erscheinen. **iPhone und iPad** unterstützen sie für Web-Apps nicht, ebenso wenig Widgets auf dem Home- oder Sperrbildschirm. Lege dort stattdessen in der Apple-App **Kurzbefehle** einen Kurzbefehl **URL öffnen** mit `https://deine-adresse/?stempeln=kommen` oder `?stempeln=gehen` an und füge ihn zum Home-Bildschirm hinzu. Mit dem Widget der App **Kurzbefehle** liegen beide als Knöpfe nebeneinander. Ein Tipp darauf öffnet Safari, dort meldest du dich einmal an.
 
 ### Kommen, Gehen und Pausen
 
@@ -477,7 +477,7 @@ Unter **Einstellungen → Zeitlotse als App** tippst du auf **Zum Startbildschir
 
 Von Hand geht es so:
 
-- **iPhone/iPad:** Zeitlotse in Safari über eine HTTPS-Adresse öffnen → Teilen → **Zum Home-Bildschirm**. **Abmelden** steht dort oben rechts. Zeigt eine ältere Installation noch ein falsches Symbol, entferne sie vom Home-Bildschirm und füge sie neu hinzu.
+- **iPhone/iPad:** Zeitlotse in Safari über eine HTTPS-Adresse öffnen → Teilen (ab iOS 26 meist erst über die drei Punkte neben der Adresse) → **Zum Home-Bildschirm**. Apple erlaubt Webseiten nicht, diesen Dialog selbst zu öffnen. **Abmelden** steht dort oben rechts. Zeigt eine ältere Installation noch ein falsches Symbol, entferne sie vom Home-Bildschirm und füge sie neu hinzu.
 - **Android:** Browsermenü öffnen → **App installieren** bzw. **Zum Startbildschirm hinzufügen**.
 - **Desktop:** Installationssymbol in der Adressleiste oder das Browsermenü verwenden, sofern der Browser die Installation anbietet.
 
