@@ -119,17 +119,18 @@ export function authPolicy() {
           handler: createAuthMiddleware(async (ctx) => {
             const cookie = ctx.context.createAuthCookie("two_factor");
             const challenge = await ctx.getSignedCookie(cookie.name, ctx.context.secret);
-            if (!challenge) return;
-            const verification = await ctx.context.internalAdapter.findVerificationValue(challenge);
-            if (!verification) return;
-            if (await hasVerifiedTotp(verification.value)) {
+            const verification = challenge ? await ctx.context.internalAdapter.findVerificationValue(challenge) : null;
+            // Without a login challenge a signed-in session may ask for codes too.
+            const userId = verification?.value ?? (await getSessionFromCtx(ctx))?.user.id;
+            if (!userId) return;
+            if (verification && await hasVerifiedTotp(userId)) {
               throw new APIError("FORBIDDEN", { message: "Für dieses Konto ist eine Authenticator-App eingerichtet. Verwende deren Code oder einen Recovery-Code." });
             }
             if (ctx.path !== "/two-factor/send-otp") return;
-            if (emailCodes.isBlocked(verification.value)) {
+            if (emailCodes.isBlocked(userId)) {
               throw new APIError("TOO_MANY_REQUESTS", { message: "Zu viele E-Mail-Codes angefordert. Versuche es in 15 Minuten erneut." });
             }
-            emailCodes.record(verification.value);
+            emailCodes.record(userId);
           }),
         },
       ],

@@ -11,6 +11,7 @@ import { applyAccountDefaults } from "@/server/account-defaults";
 import { getAdminSettings, getRuntimeSmtpConfig } from "@/server/admin-settings";
 import { renderMail } from "@/lib/mail-layout";
 import { sendMail } from "@/server/mail";
+import { AttemptLimiter } from "@/server/attempt-limiter";
 import { authPolicy } from "@/lib/auth-policy";
 
 const connectionString = process.env.DATABASE_URL;
@@ -20,6 +21,15 @@ if (!process.env.AUTH_SECRET || process.env.AUTH_SECRET.length < 32) {
 }
 
 export { pool };
+
+/** Links by e-mail per recipient, so that strangers cannot flood a mailbox. More requests are dropped without an answer that would reveal the account. */
+const linkMails = new AttemptLimiter(5, 15 * 60_000);
+function mayMail(kind: "reset" | "verify", email: string): boolean {
+  const key = kind + "|" + email.toLowerCase();
+  if (linkMails.isBlocked(key)) return false;
+  linkMails.record(key);
+  return true;
+}
 
 const kysely = new Kysely({
   dialect: new PostgresDialect({ pool }),
@@ -72,6 +82,7 @@ export const auth = betterAuth({
     // Shown to employees at the next sign-in: someone else could have intercepted the mail.
     onPasswordReset: async ({ user }) => { await pool.query("UPDATE app_users SET password_reset_at = now() WHERE id = $1 AND employer_from IS NOT NULL", [user.id]); },
     sendResetPassword: async ({ user, url }) => {
+      if (!mayMail("reset", user.email)) return;
       await sendMail(user.email, renderMail({
         subject: "Passwort zurücksetzen", title: "Passwort zurücksetzen",
         text: ["Du möchtest ein neues Passwort für dein Zeitlotse-Konto festlegen. Der Link ist nur kurz gültig."],
@@ -89,7 +100,7 @@ export const auth = betterAuth({
     sendVerificationEmail: async ({ user, url }) => {
       // The first admin proves host possession with the one-time setup key.
       // SMTP can be configured later through the admin web interface.
-      if (!(await getRuntimeSmtpConfig())) return;
+      if (!(await getRuntimeSmtpConfig()) || !mayMail("verify", user.email)) return;
       const link = new URL(url);
       link.searchParams.set("callbackURL", "/email-confirmed");
       await sendMail(user.email, renderMail({

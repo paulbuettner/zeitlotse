@@ -189,6 +189,18 @@ describe("registration and password reset", () => {
     await pool.query("UPDATE app_settings SET value = 'false' WHERE key = 'registration_enabled'");
   });
 
+  it("does not let anybody flood a mailbox", async () => {
+    const user = await createUser();
+    mails.length = 0;
+    for (let request = 0; request < 8; request++) {
+      expect((await authRequest("/request-password-reset", { email: user.email, redirectTo: "/reset-password" })).status).toBe(200);
+      await authRequest("/two-factor/send-otp", {}, { cookie: user.cookie });
+    }
+    await flush();
+    expect(mails.filter(({ text }) => text.includes("Passwort zurücksetzen") || text.includes("neues Passwort"))).toHaveLength(5);
+    expect(mails).toHaveLength(10);
+  });
+
   it("answers identically for known and unknown accounts and still sends the mail", async () => {
     const user = await createUser();
     mails.length = 0;
