@@ -4,7 +4,10 @@ import { eachDay } from "@/domain/calendar/entries";
 import { vacationYear, type Entitlement } from "@/domain/calendar/vacation";
 import { calculateDays } from "@/server/workdays";
 
-export type VacationAccount = { year: number; days: number; carried: number; automatic: boolean; taken: number; planned: number; remaining: number };
+export type VacationAccount = { year: number; days: number; carried: number; automatic: boolean; taken: number; planned: number; remaining: number;
+  /** Set for the employer when days before the assignment are missing in the numbers. */
+  since?: string;
+};
 
 /** Entitlement and use of one year; null while no entitlement is known. With `since`, nothing before that day counts or shows. */
 export async function loadVacation(db: Pool | PoolClient, userId: string, year: number, since = "2000-01-01"): Promise<VacationAccount | null> {
@@ -30,5 +33,5 @@ export async function loadVacation(db: Pool | PoolClient, userId: string, year: 
   }
   const account = vacationYear(entitlements, (own) => used.get(own) ?? 0, year)!;
   const total = used.get(year) ?? 0;
-  return { year, ...account, taken, planned: total - taken, remaining: account.days + account.carried - total };
+  return { year, ...account, taken, planned: total - taken, remaining: account.days + account.carried - total, ...(from === since ? { since } : {}) };
 }

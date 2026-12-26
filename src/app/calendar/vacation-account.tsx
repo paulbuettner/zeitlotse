@@ -3,7 +3,7 @@ import type { Run } from "@/app/settings/types";
 import { editLink, Field, Hint, primaryButton, secondaryButton, Section } from "@/app/settings/ui";
 import { useAccount } from "@/components/account";
 import { errorText } from "@/lib/api-client";
-import { formatDays } from "@/lib/format";
+import { formatCalendarDate, formatDays } from "@/lib/format";
 import type { VacationAccount as Account } from "@/server/vacation";
 import type { CalendarData } from "./types";
 
@@ -39,6 +39,7 @@ export function VacationAccount({ year, data, busy, run }: { year: string; data:
         <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           {([["Anspruch", account.days], ["Übertrag", account.carried], ["Genommen", account.taken], ["Geplant", account.planned]] as const).map(([name, value]) => <div key={name}><dt className="text-[var(--muted)]">{name}</dt><dd className="font-semibold tabular-nums">{formatDays(value)}</dd></div>)}
         </dl>
+        {account.since && <p className="mt-3 text-sm text-[var(--muted)]">Gezählt ab {formatCalendarDate(account.since)}, dem Tag der Zuordnung. Urlaub davor und ein Übertrag aus dieser Zeit sind privat und fehlen hier. Die Person sieht deshalb eine andere Resttagezahl, wenn sie vorher schon Urlaub hatte.</p>}
       </> : <Hint>{managedBy ? "Dein Arbeitgeber hat noch keinen Urlaubsanspruch eingetragen." : "Trage ein, wie viele Urlaubstage " + (employer ? "die Person" : "du") + " im Jahr " + (employer ? "hat" : "hast") + ". Dann steht hier, wie viele noch übrig sind."}</Hint>}
       {!managedBy && !form && !error && account !== undefined && <button type="button" onClick={() => setForm({ days: account ? formatDays(account.days) : "", carried: account && !account.automatic ? formatDays(account.carried) : "" })} className={"mt-4 text-sm " + (account ? editLink : secondaryButton)}>{account ? "Anspruch ändern" : "Urlaubsanspruch eintragen"}</button>}
       {form && (

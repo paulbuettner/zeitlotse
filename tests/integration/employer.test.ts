@@ -17,6 +17,7 @@ import { GET as overview } from "@/app/api/v1/employer/overview/route";
 import { GET as exportData } from "@/app/api/v1/privacy/export/route";
 import { PATCH as profile } from "@/app/api/v1/profile/route";
 import { GET as ownSummary } from "@/app/api/v1/summary/route";
+import { GET as vacation } from "@/app/api/v1/vacation/route";
 import { POST as redeem } from "@/app/api/invitation/route";
 import { accountCode } from "@/lib/account-code";
 import { loadDayDetails } from "@/server/report-details";
@@ -154,6 +155,15 @@ describe("what the employer sees", () => {
     expect(body.days.map((row: { local_date: string }) => row.local_date).sort()[0] >= day(-10)).toBe(true);
     expect((await employer("summary?from=" + day(-30) + "&to=" + day(-11))).status).toBe(403);
     expect((await call(ownSummary, person, "GET", undefined, "?from=" + day(-30) + "&to=" + day(0))).body.lifetimeBalanceMinutes).toBe(120);
+  });
+
+  it("says from which day the vacation counts", async () => {
+    const year = Number(day(0).slice(0, 4));
+    // The assignment ten days ago may fall into the previous year.
+    await pool.query("INSERT INTO vacation_entitlements (user_id, year, days) SELECT $1, y, 30 FROM generate_series($2::int - 1, $2::int) y ON CONFLICT DO NOTHING", [person.id, year]);
+    expect((await employer("vacation?year=" + year)).body.account.since).toBe(day(-10));
+    expect((await call(vacation, person, "GET", undefined, "?year=" + year)).body.account.since).toBeUndefined();
+    await pool.query("DELETE FROM vacation_entitlements WHERE user_id = $1", [person.id]);
   });
 
   it("contains only listed fields, never notes or texts from before", async () => {

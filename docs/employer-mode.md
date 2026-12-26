@@ -106,7 +106,7 @@ Empfohlen ist eine feste Positivliste. Alles, was nicht darauf steht, ist gesper
 | Tagesstatus, Soll, Ist, Saldo | Ja | Ausdrücklich gewünscht |
 | Arbeitszeitmodell | Ja | Ohne Sollzeit ist der Saldo nicht nachvollziehbar |
 | Saldokorrekturen mit Betrag, Zeitpunkt und Begründung | Ja | Bucht der Administrator. Die betroffene Person sieht sie ebenfalls |
-| Urlaub, Anspruch, Rest | Ja | Ausdrücklich gewünscht |
+| Urlaub, Anspruch, Rest | Ja | Ausdrücklich gewünscht. Tage vor der Zuordnung fehlen, die Ansicht nennt deshalb den Tag, ab dem sie zählt |
 | Freie Tage, Gleittage, Freistellungen, Berufsschule, Bereitschaft (Stunden) | Ja | Beeinflussen Soll und Saldo |
 | Krankheit als Art der Abwesenheit | **Entscheidung** | Der Arbeitgeber braucht sie meist für die Entgeltfortzahlung, sie ist aber ein Gesundheitsdatum (Art. 9 DSGVO). Vorschlag: in der Einzelansicht sichtbar, in Übersichten nur „abwesend“ |
 | Beschreibungen von Abwesenheiten und Bereitschaft | Nur vom Administrator eingetragene | Vor der Zuordnung selbst geschriebene Texte bleiben privat. Beim Eintragen weist die App darauf hin, keine Diagnosen zu notieren |
