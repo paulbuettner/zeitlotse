@@ -109,6 +109,14 @@ describe("two-factor authentication", () => {
     expect((await pool.query("SELECT 1 FROM verification WHERE identifier = 'altes-geraet' AND value = $1", [user.id])).rowCount).toBe(0);
   });
 
+  it("refuses e-mail codes without mail delivery", async () => {
+    const user = await createUser();
+    await pool.query("DELETE FROM app_settings WHERE key = 'smtp_host'");
+    expect((await authRequest("/two-factor/enable", { password: PASSWORD, method: "otp" }, { cookie: user.cookie })).status).toBe(400);
+    await configureSmtp();
+    expect((await pool.query("SELECT two_factor_enabled FROM app_users WHERE id = $1", [user.id])).rows[0].two_factor_enabled).toBe(false);
+  });
+
   it("still supports e-mail codes for accounts without an authenticator app and limits requests", async () => {
     const user = await createUser();
     expect((await authRequest("/two-factor/enable", { password: PASSWORD, method: "otp" }, { cookie: user.cookie })).status).toBe(200);

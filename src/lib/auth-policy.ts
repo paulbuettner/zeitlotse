@@ -1,6 +1,7 @@
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { pool } from "@/lib/db-pool";
+import { getRuntimeSmtpConfig } from "@/server/admin-settings";
 import { AttemptLimiter } from "@/server/attempt-limiter";
 import { getEmployerStatus, isManaged } from "@/server/employer";
 import { hasRecentConfirmation } from "@/server/confirmation";
@@ -72,6 +73,13 @@ export function authPolicy() {
             const session = await getSessionFromCtx(ctx);
             const status = session && await getEmployerStatus(session.user.id);
             if (status?.admin && status.mode === "employer") throw new APIError("FORBIDDEN", { message: "Im Arbeitgebermodus brauchen Administratoren einen zweiten Faktor. Er lässt sich deshalb nicht abschalten." });
+          }),
+        },
+        {
+          // Without mail delivery the codes never arrive and the account is locked out.
+          matcher: (ctx) => ctx.path === "/two-factor/enable",
+          handler: createAuthMiddleware(async (ctx) => {
+            if ((ctx.body as { method?: unknown } | undefined)?.method === "otp" && !(await getRuntimeSmtpConfig())) throw new APIError("BAD_REQUEST", { message: "E-Mail-Codes sind nicht möglich, weil kein E-Mail-Versand eingerichtet ist." });
           }),
         },
         {
