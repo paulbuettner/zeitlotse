@@ -1,4 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
+import { isAppleMobile, isInstalled } from "@/lib/install";
 import type { SectionProps } from "../types";
 import { Hint, primaryButton, Section } from "../ui";
 
@@ -6,13 +7,10 @@ import { Hint, primaryButton, Section } from "../ui";
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 const store = () => window as typeof window & { zeitlotseInstall?: InstallEvent };
 
-const isInstalled = () => window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-
 /** What to tap where the browser offers no dialog of its own. */
 function manualSteps(): string {
   if (!window.isSecureContext) return "Installieren geht nur über eine sichere Adresse, die mit https:// beginnt.";
-  // iPads pretend to be Macs, but no Mac has a touch screen.
-  if (/iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) return "Apple lässt Webseiten hier kein eigenes Fenster öffnen, deshalb geht es nur von Hand: Tippe in Safari auf „Teilen“ (Quadrat mit Pfeil nach oben) und dann auf „Zum Home-Bildschirm“. Siehst du „Teilen“ nicht, tippe zuerst auf die drei Punkte neben der Adresse. Fehlt „Zum Home-Bildschirm“, scrolle in der Liste nach unten.";
+  if (isAppleMobile()) return "Apple lässt Webseiten hier kein eigenes Fenster öffnen, deshalb geht es nur von Hand: Tippe in Safari auf „Teilen“ (Quadrat mit Pfeil nach oben) und dann auf „Zum Home-Bildschirm“. Siehst du „Teilen“ nicht, tippe zuerst auf die drei Punkte neben der Adresse. Fehlt „Zum Home-Bildschirm“, scrolle in der Liste nach unten.";
   if (/Android/.test(navigator.userAgent)) return "Öffne das Menü des Browsers (drei Punkte) und tippe auf „App installieren“ oder „Zum Startbildschirm hinzufügen“. Fehlt der Eintrag, ist Zeitlotse vielleicht schon installiert.";
   return "Klicke auf das Installationssymbol in der Adressleiste oder wähle „App installieren“ im Menü des Browsers. Nicht jeder Browser am Computer bietet das an, Chrome und Edge schon.";
 }

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { applyPendingClockActions, discardClockAction, enqueueClockAction, listPendingClockActions, syncPendingClockActions, type PendingClockAction, readClockAnswer } from "@/lib/offline-queue";
 import { useAccount } from "@/components/account";
 import { DayNote } from "@/components/day-note";
+import { InstallHint } from "@/components/install-hint";
 import { LabourHints } from "@/components/labour-hints";
 import type { DayForecast } from "@/domain/workday/forecast";
 import type { LabourHint } from "@/domain/workday/labour-law";
@@ -233,6 +234,7 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
       </section>
       {managedBy && <p className="mb-4 text-sm text-[var(--muted)]">{managedBy.name} verwaltet dieses Konto. <Link href="/settings#access-log" className="underline">Zugriffe auf meine Daten</Link></p>}
 
+      <InstallHint />
       <section className="zeit-stat-grid" aria-label="Kennzahlen">
         <article className="zeit-stat-card zeit-stat-primary"><div className="zeit-stat-top"><span>Arbeitszeit heute</span><span className="zeit-stat-icon"><Icon name="clock" size={17} /></span></div><strong>{hours(snapshot?.live_work_minutes || 0)}<small> h</small></strong><p>{onBreak ? "Pause läuft gerade" : clockedIn ? "Deine Zeit läuft" : "Noch nicht eingestempelt"}</p><div className="zeit-stat-foot"><span className={"zeit-pill " + (onBreak ? "pause" : clockedIn ? "working" : "idle")}><i />{onBreak ? "In der Pause" : clockedIn ? "Eingestempelt" : "Nicht aktiv"}</span></div></article>
         <article className="zeit-stat-card"><div className="zeit-stat-top"><span>Gleitzeitkonto</span><span className="zeit-stat-icon"><Icon name="chart" size={17} /></span></div><strong className={(summary?.lifetimeBalanceMinutes ?? snapshot?.balance_minutes ?? 0) < 0 ? "negative" : ""}>{hours(summary?.lifetimeBalanceMinutes ?? snapshot?.balance_minutes ?? 0)}<small> h</small></strong><p>Dein gesamter Saldo</p><div className="zeit-stat-foot"><span className="zeit-stat-detail">Fortlaufend berechnet</span></div></article>
