@@ -201,6 +201,18 @@ describe("what the employer sees", () => {
     expect((await call(exportData, person, "GET")).body.auditEvents[0]).toMatchObject({ actor: "Test Person" });
   });
 
+  it("names the account behind a changed name, and never loses a change among many views", async () => {
+    await employer("vacation?year=" + day(0).slice(0, 4));
+    await employer("profile", "PATCH", { personnelNumber: "4711" });
+    await pool.query("INSERT INTO audit_events (user_id, actor_user_id, action, entity_type, details, created_at) SELECT $1, $2, 'employer.viewed', 'summary', jsonb_build_object('actorName', 'Jemand anderes', 'from', n), now() + interval '1 minute' FROM generate_series(1, 400) n", [person.id, admin.id]);
+    const { body } = await call(accessLog, person, "GET");
+    expect(body).toHaveLength(301);
+    expect(body[0]).toMatchObject({ actor: "Jemand anderes", actorCode: accountCode(admin.id) });
+    expect(body.at(-1).action).toBe("profile.updated");
+    await pool.query("DELETE FROM audit_events WHERE user_id = $1 AND entity_type = 'summary'", [person.id]);
+    expect((await call(accessLog, person, "GET")).body).toContainEqual(expect.objectContaining({ area: "vacation", year: day(0).slice(0, 4) }));
+  });
+
   it("answers nothing when the log cannot be written", async () => {
     await pool.query("ALTER TABLE audit_events ADD CONSTRAINT test_no_log CHECK (action <> 'employer.viewed') NOT VALID");
     try { expect((await employer("summary?from=" + day(-5) + "&to=" + day(0))).status).toBe(500); }

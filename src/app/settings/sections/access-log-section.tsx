@@ -2,7 +2,7 @@ import { useAccount } from "@/components/account";
 import { formatCalendarDate } from "@/lib/format";
 import { Hint, listClass, Section, useList } from "../ui";
 
-type Access = { action: string; area: string; actor: string; day: string | null; from: string | null; to: string | null; reason: string | null; count: number; at: string };
+type Access = { action: string; area: string; actor: string; actorCode: string | null; year: string | null; day: string | null; from: string | null; to: string | null; reason: string | null; count: number; at: string };
 
 const areas: Record<string, string> = {
   overview: "Übersicht aller Mitarbeitenden", summary: "Auswertung", year: "Jahresübersicht", pdf: "Arbeitszeitnachweis (PDF)", calendar: "Kalender mit Abwesenheiten",
@@ -30,16 +30,16 @@ export function AccessLogSection({ timezone }: { timezone: string }) {
   const { items, error } = useList<Access>("/api/v1/access-log");
   // Stays readable after the mode was switched off, but does not concern everyone.
   if (!managedBy && !items.length) return null;
-  const period = ({ day, from, to }: Access) => day ? formatCalendarDate(day) : from ? formatCalendarDate(from) + (to && to !== from ? " – " + formatCalendarDate(to) : "") : "";
+  const period = ({ day, from, to, year }: Access) => day ? formatCalendarDate(day) : from ? formatCalendarDate(from) + (to && to !== from ? " – " + formatCalendarDate(to) : "") : year ?? "";
   return (
     <Section title="Zugriffe auf meine Daten" id="access-log">
-      <Hint>Wer deine Daten in Zeitlotse geöffnet oder geändert hat, die letzten 300 Einträge. Zugriffe direkt auf dem Server, in der Datenbank oder in Backups stehen hier nicht. Der Datenexport enthält alle Einträge mit alten und neuen Werten.</Hint>
+      <Hint>Wer deine Daten in Zeitlotse geöffnet oder geändert hat, je die letzten 300 Zugriffe und Änderungen. Die Kennung hinter dem Namen gehört fest zum Konto, auch wenn der Name sich ändert. Zugriffe direkt auf dem Server, in der Datenbank oder in Backups stehen hier nicht. Der Datenexport enthält alle Einträge mit alten und neuen Werten.</Hint>
       {error}
       <ul className={listClass + " max-h-96 overflow-y-auto"}>
         {items.map((item, index) => (
           <li key={index} className="py-2">
             <strong>{title(item)}</strong>{period(item) && " · " + period(item)}{item.count > 1 && " · " + item.count + "-mal an diesem Tag"}
-            <span className="block text-xs text-[var(--muted)]">{item.actor} · {new Date(item.at).toLocaleString("de-DE", { timeZone: timezone, dateStyle: "short", timeStyle: "short" })}{item.reason && " · Grund: " + item.reason}</span>
+            <span className="block text-xs text-[var(--muted)]">{item.actor}{item.actorCode && " (" + item.actorCode + ")"} · {new Date(item.at).toLocaleString("de-DE", { timeZone: timezone, dateStyle: "short", timeStyle: "short" })}{item.reason && " · Grund: " + item.reason}</span>
           </li>
         ))}
         {!items.length && !error && <li className="py-2 text-[var(--muted)]">Bisher keine Zugriffe.</li>}
