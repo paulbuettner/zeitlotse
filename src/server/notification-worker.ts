@@ -13,6 +13,8 @@ const SMTP_TIMEOUT_MS = 20_000;
 /** Longer than sending can take. After a crash another worker takes over the mail when it ends. */
 const LEASE_MINUTES = 10;
 const MAX_PER_RUN = 50;
+/** An account whose devices do not answer must not use up the time of all others. The rest waits for the next run. */
+const MAX_FAILED_PUSHES = 2;
 const KEEP_DAYS = 90;
 
 type Sender = typeof sendMail;
@@ -38,12 +40,12 @@ export async function planNotifications(now = new Date(), mail = true): Promise<
 }
 
 /** Takes the next due message, e-mails only with a mail server. SKIP LOCKED and the lease keep parallel workers from getting the same one. */
-async function claim(mail: boolean): Promise<{ id: string; user_id: string; subscription_id: string | null; event: NotificationEvent; local_date: string; attempts: number } | undefined> {
+async function claim(mail: boolean, withoutPush: string[]): Promise<{ id: string; user_id: string; subscription_id: string | null; event: NotificationEvent; local_date: string; attempts: number } | undefined> {
   return (await pool.query(
     `UPDATE notification_outbox SET attempts = attempts + 1, next_attempt_at = now() + make_interval(mins => $1)
-     WHERE id = (SELECT id FROM notification_outbox WHERE status = 'pending' AND next_attempt_at <= now() AND (subscription_id IS NOT NULL OR $2) ORDER BY next_attempt_at, id LIMIT 1 FOR UPDATE SKIP LOCKED)
+     WHERE id = (SELECT id FROM notification_outbox WHERE status = 'pending' AND next_attempt_at <= now() AND CASE WHEN subscription_id IS NULL THEN $2 ELSE user_id <> ALL($3::uuid[]) END ORDER BY next_attempt_at, id LIMIT 1 FOR UPDATE SKIP LOCKED)
      RETURNING id, user_id, subscription_id, event, local_date, attempts`,
-    [LEASE_MINUTES, mail],
+    [LEASE_MINUTES, mail, withoutPush],
   )).rows[0];
 }
 
@@ -53,8 +55,9 @@ export async function deliverNotifications(send: Sender = sendMail, push: typeof
   await pool.query("UPDATE notification_outbox SET status = 'failed', finished_at = now(), last_error = COALESCE(last_error, 'INTERRUPTED') WHERE status = 'pending' AND next_attempt_at <= now() AND attempts >= $1", [MAX_ATTEMPTS]);
   const mailReady = await mailConfigured();
   const baseUrl = process.env.BETTER_AUTH_URL || "http://localhost:3180";
+  const failedPushes = new Map<string, number>();
   for (let count = 0; count < MAX_PER_RUN; count++) {
-    const mail = await claim(mailReady);
+    const mail = await claim(mailReady, [...failedPushes].filter(([, failed]) => failed >= MAX_FAILED_PUSHES).map(([userId]) => userId));
     if (!mail) return;
     // The number of attempts identifies this claim: a worker that lost its lease changes nothing.
     const finish = (status: "sent" | "failed" | "cancelled", error: string | null = null) =>
@@ -77,6 +80,7 @@ export async function deliverNotifications(send: Sender = sendMail, push: typeof
       // The same Message-ID for every attempt lets mail programs recognise a repetition after a crash.
       await send(user.email, content, { timeoutMs: SMTP_TIMEOUT_MS, messageId: "<" + mail.id + "@" + new URL(baseUrl).hostname + ">" });
     } catch (error) {
+      if (mail.subscription_id) failedPushes.set(mail.user_id, (failedPushes.get(mail.user_id) ?? 0) + 1);
       const delay = retryDelay(mail.attempts);
       const code = errorCode(error);
       if (delay === null) await finish("failed", code);

@@ -149,6 +149,28 @@ describe("sending", () => {
     } finally { output.mockRestore(); }
   });
 
+  it("does not let the silent devices of one account hold up everybody else", async () => {
+    const silent = Array.from({ length: 5 }, () => device().data);
+    for (const data of silent) await add(user, data);
+    await enqueue(user);
+    const other = await createUser();
+    await call(notifications.PATCH, other, "PATCH", settings);
+    const { data } = device();
+    await add(other, data);
+    await enqueue(other);
+    const output = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const { sent, push } = recorder((endpoint) => endpoint === data.endpoint ? 201 : 503);
+      await deliverNotifications(undefined, push);
+      expect(sent.map((item) => item.endpoint)).toEqual([data.endpoint]);
+      expect((await rows(user)).map((row) => row.attempts).sort()).toEqual([0, 0, 0, 1, 1]);
+      // The others get their turn in the next runs.
+      await deliverNotifications(undefined, push);
+      await deliverNotifications(undefined, push);
+      expect((await rows(user)).map((row) => row.attempts)).toEqual([1, 1, 1, 1, 1]);
+    } finally { output.mockRestore(); }
+  });
+
   it("plans reminders for push without a mail server, but no mails", async () => {
     expect((await call(notifications.PATCH, user, "PATCH", { ...settings, email: true, missingDay: true })).status).toBe(200);
     await pool.query("UPDATE notification_settings SET missing_day_since = $2 WHERE user_id = $1", [user.id, day(-2)]);
