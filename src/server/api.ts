@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import type { PoolClient } from "pg";
 import type { z } from "zod";
 import { auth, pool } from "@/lib/auth";
+import { AttemptLimiter } from "@/server/attempt-limiter";
 import { getEmployerStatus, isManaged } from "@/server/employer";
 import { recordServerDiagnostic } from "@/server/diagnostics";
 import { readJson } from "@/server/request-body";
@@ -73,6 +74,10 @@ export async function takeTurn<T>(userId: string, work: () => Promise<T>): Promi
   }
 }
 
+// Far more than anyone enters by hand or a phone sends after a week offline, but a script cannot fill the disk.
+// Global for the same reason as above.
+const writes = ((globalThis as { __zeitlotseWrites?: AttemptLimiter }).__zeitlotseWrites ??= new AttemptLimiter(600, 15 * 60_000));
+
 type WriteOptions<S> = {
   schema: S; invalid: string; failed: string; maxBytes?: number;
   /** Released for employees in employer mode, for all values or some. Without it they are refused. */
@@ -98,6 +103,9 @@ export function postRoute<S extends z.ZodType>(options: WriteOptions<S>, handler
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
     const userId = session.user.id;
+    // 429 keeps a waiting offline booking in its queue.
+    if (writes.isBlocked(userId)) return NextResponse.json({ error: "Zu viele Änderungen in kurzer Zeit. Versuche es in 15 Minuten erneut." }, { status: 429, headers: NO_STORE });
+    writes.record(userId);
     // A route nobody released is refused before it looks at the request.
     if (!options.employees && await isManaged(userId)) return managedAccount();
     const parsed = options.schema.safeParse(await readJson(request, options.maxBytes));

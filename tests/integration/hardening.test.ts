@@ -61,6 +61,17 @@ describe("load of one account", () => {
   });
 });
 
+describe("a script that writes without end", () => {
+  it("is stopped without affecting other accounts", async () => {
+    const [flooding, other] = [await createUser(), await createUser()];
+    // Refused by the validation, so this test writes nothing.
+    const write = async (user: TestUser) => (await call(notes.POST, user, "POST", {})).status;
+    for (let count = 0; count < 600; count++) if (await write(flooding) !== 400) throw new Error("Refused after " + count);
+    expect(await write(flooding)).toBe(429);
+    expect(await write(other)).toBe(400);
+  });
+});
+
 describe("accounts", () => {
   it("get a passkey only after the password was confirmed in the same session", async () => {
     const register = (cookie: string) => authRequest("/passkey/generate-register-options", undefined, { cookie, method: "GET" });
