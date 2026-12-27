@@ -15,7 +15,7 @@ export async function updateProfile(client: PoolClient, userId: string, value: z
   const user = (await client.query("SELECT timezone, federal_state, employer, personnel_number, time_card_number, time_format, labour_hints, minor_until, entry_kinds, EXISTS (SELECT 1 FROM workdays WHERE user_id = $1) AS has_workdays FROM app_users WHERE id = $1", [userId])).rows[0];
   const timezone = value.timezone ?? user.timezone;
   const federalState = value.federalState === undefined ? user.federal_state : value.federalState;
-  if (timezone !== user.timezone && !await isKnownTimezone(timezone)) throw new ApiError("Diese IANA-Zeitzone ist nicht gültig.", 400);
+  if (timezone !== user.timezone && !await isKnownTimezone(timezone, client)) throw new ApiError("Diese IANA-Zeitzone ist nicht gültig.", 400);
   if (!isTimezoneChangeAllowed(user.timezone, timezone, user.has_workdays)) {
     throw new ApiError("Die Zeitzone kann nach der ersten erfassten Zeit oder angelegten Abwesenheit bzw. Berufsschule nicht mehr geändert werden, weil dies historische Tageszuordnungen verändern würde.");
   }

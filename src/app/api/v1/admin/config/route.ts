@@ -24,7 +24,7 @@ const schema = z.object({
   smtpPassword: z.string().max(500).optional(),
   smtpFrom: z.string().trim().max(255),
   allowRegistration: z.boolean(),
-  defaultTimezone: z.string().max(100).refine(isKnownTimezone),
+  defaultTimezone: z.string().max(100).refine((name) => isKnownTimezone(name)),
   defaultEmployer: z.string().trim().max(120).optional(),
   defaultFederalState: z.enum(["", ...states]).optional(),
   defaultWeekMinutes: z.number().int().min(60).max(7200).optional(),
