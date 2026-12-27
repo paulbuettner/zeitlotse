@@ -22,7 +22,7 @@ export async function loadSummary(userId: string, from: string, to: string, empl
   const [figures, stored, account, notes, hints] = await Promise.all([
     calculateDays(pool, userId, from, to),
     pool.query(
-      `SELECT w.local_date, w.target_minutes, w.actual_minutes, w.balance_minutes, w.status,
+      `SELECT w.local_date, w.target_minutes, w.actual_minutes, w.balance_minutes, w.status, w.closed_automatically,
          COALESCE((SELECT SUM(l.amount_minutes) FROM ledger_entries l WHERE l.user_id = w.user_id AND l.workday_id = w.id), 0)::int AS ledger_minutes
        FROM workdays w WHERE w.user_id = $1 AND w.local_date BETWEEN $2::date AND $3::date`,
       [userId, from, to],
@@ -49,7 +49,7 @@ export async function loadSummary(userId: string, from: string, to: string, empl
     // A closed day keeps its stored target, so a later change of the schedule cannot turn it into one.
     if (isFreeDay(day) && !(row?.status === "closed" && row.target_minutes) && !row?.ledger_minutes && !noteOf.has(day.localDate)) return [];
     if (row?.status === "closed") {
-      return [{ local_date: day.localDate, status: "closed", targetMinutes: row.target_minutes, scheduledMinutes: day.scheduledMinutes, actualMinutes: row.actual_minutes, balanceMinutes: row.balance_minutes, ledgerMinutes: row.ledger_minutes, note: noteOf.get(day.localDate) ?? null }];
+      return [{ local_date: day.localDate, status: "closed", ...(row.closed_automatically && { automatic: true as const }), targetMinutes: row.target_minutes, scheduledMinutes: day.scheduledMinutes, actualMinutes: row.actual_minutes, balanceMinutes: row.balance_minutes, ledgerMinutes: row.ledger_minutes, note: noteOf.get(day.localDate) ?? null }];
     }
     const recorded = day.hasWork || day.hasCredit || day.hasOpenEntry;
     // Past working days without any booking still owe their target, so they must be visible.

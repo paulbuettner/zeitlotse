@@ -71,7 +71,7 @@ export function ReportsClient({ timezone }: { timezone: string }) {
 
   function closeDay(day: Day) {
     const note = day.status === "missing" ? " Für diesen Tag ist nichts erfasst, die volle Sollzeit wird abgezogen." : "";
-    if (!window.confirm("Arbeitstag " + formatCalendarDate(day.local_date) + " abschließen?" + note + " Danach sind normale Zeitbuchungen für diesen Tag gesperrt.")) return;
+    if (!window.confirm("Arbeitstag " + formatCalendarDate(day.local_date) + (day.automatic ? " endgültig" : "") + " abschließen?" + note + " Danach sind normale Zeitbuchungen für diesen Tag gesperrt.")) return;
     void run(async () => {
       await api("/api/v1/workdays/close", { method: "POST", body: { localDate: day.local_date } });
       return "Arbeitstag " + formatCalendarDate(day.local_date) + " wurde abgeschlossen.";
@@ -161,9 +161,8 @@ export function ReportsClient({ timezone }: { timezone: string }) {
                 <td className="px-4 py-3.5"><span className={"inline-flex rounded-full px-2.5 py-1 text-xs font-semibold " + statusClasses[day.status]}>{statusLabels[day.status]}</span></td>
                 <td className="px-5 py-3.5 text-right"><span className="flex justify-end gap-4 text-xs font-semibold">
                   {!employer && <button aria-expanded={noteDate === day.local_date} onClick={() => setNoteDate(noteDate === day.local_date ? "" : day.local_date)} className="text-blue-700 hover:underline">Notiz</button>}
-                  {!managedBy && <>{day.status === "closed"
-                    ? <button onClick={() => { setCorrectionDate(day.local_date); setCorrectedBalance(hours(day.ledgerMinutes)); setReason(""); }} className="text-blue-700 hover:underline">Korrigieren</button>
-                    : day.status !== "note" && day.local_date <= data.today && <button disabled={busy} onClick={() => closeDay(day)} className="text-blue-700 hover:underline disabled:opacity-40">Abschließen</button>}
+                  {!managedBy && <>{day.status === "closed" && <button onClick={() => { setCorrectionDate(day.local_date); setCorrectedBalance(hours(day.ledgerMinutes)); setReason(""); }} className="text-blue-700 hover:underline">Korrigieren</button>}
+                  {(day.status !== "closed" || day.automatic) && day.status !== "note" && day.local_date <= data.today && <button disabled={busy} onClick={() => closeDay(day)} className="text-blue-700 hover:underline disabled:opacity-40">{day.automatic ? "Endgültig abschließen" : "Abschließen"}</button>}
                   {day.status !== "missing" && day.status !== "note" && <button disabled={busy} onClick={() => deleteDay(day)} className="text-rose-700 hover:underline disabled:opacity-40">Löschen</button>}</>}
                 </span></td>
               </tr>

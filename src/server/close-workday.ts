@@ -13,6 +13,11 @@ export async function closeWorkday(client: PoolClient, userId: string, localDate
   if (!isClosableDate(localDate, today)) throw new ApiError("Ein zukünftiger Arbeitstag kann noch nicht abgeschlossen werden.", 400);
 
   const day = await ensureWorkday(client, userId, localDate);
+  if (day.status === "closed" && !automatic && (await finalizeWorkdays(client, userId, localDate, localDate)).length) {
+    // The figures are already booked, the person only confirms them.
+    const closed = (await client.query('SELECT target_minutes AS "targetMinutes", actual_minutes AS "actualMinutes", balance_minutes AS "balanceMinutes" FROM workdays WHERE id = $1', [day.id])).rows[0] as { targetMinutes: number; actualMinutes: number; balanceMinutes: number };
+    return { localDate, ...closed };
+  }
   if (day.status === "closed") throw new ApiError("Dieser Arbeitstag wurde bereits abgeschlossen.");
   // Target and credits are taken now, not from the day's creation: schedules may have changed since.
   const [figures] = await calculateDays(client, userId, localDate, localDate);

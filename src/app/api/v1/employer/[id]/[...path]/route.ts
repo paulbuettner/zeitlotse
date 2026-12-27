@@ -34,7 +34,7 @@ const closeRange = writeRoute({
 }, async ({ client, userId, value: { from, to } }) => ({ body: { success: true, ...await closeWorkdays(client, userId, from, to) } }));
 
 const SCHEDULE = ["id", "name", "valid_from", "valid_until", "monday_minutes", "tuesday_minutes", "wednesday_minutes", "thursday_minutes", "friday_minutes", "saturday_minutes", "sunday_minutes"];
-const dayFields = only(["local_date", "status", "targetMinutes", "scheduledMinutes", "actualMinutes", "balanceMinutes", "ledgerMinutes"]);
+const dayFields = only(["local_date", "status", "automatic", "targetMinutes", "scheduledMinutes", "actualMinutes", "balanceMinutes", "ledgerMinutes"]);
 const entryFields = only(["id", "kind", "startsOn", "endsOn", "description", "creditMinutes", "durationMinutes", "status", "halfDay"]);
 const stateFields = only(["date", "targetMinutes", "closed"]);
 

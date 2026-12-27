@@ -4,6 +4,8 @@ export type Day = {
   local_date: string;
   /** "missing" marks a past working day without any booking. */
   status: "open" | "closed" | "missing" | "note";
+  /** Closed by the server, so a change still reopens it. */
+  automatic?: true;
   /** Null when no work schedule is valid on that day. */
   targetMinutes: number | null;
   /** Hours of the work schedule; differs from the target only on unpaid leave. */

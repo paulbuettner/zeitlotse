@@ -141,7 +141,7 @@ Zeitlotse schließt vergangene Tage automatisch ab: einmal täglich ab 8 Uhr mor
 - Arbeitstage ohne jede Erfassung. Sie erscheinen als **Ohne Buchung**, damit ein vergessener Eintrag nicht unbemerkt zu Minusstunden wird. Trage die Zeit oder Abwesenheit nach oder schließe den Tag von Hand ab.
 - Tage mit laufender Arbeitszeit oder Pause und Tage ohne Arbeitszeitmodell.
 
-Einen automatisch abgeschlossenen Tag kannst du weiter ändern. Trägst du etwas nach, öffnet Zeitlotse ihn wieder und schließt ihn am nächsten Morgen neu ab. Das gilt auch für Buchungen, die dein Gerät erst später überträgt. Endgültig ist ein Tag erst, wenn du ihn von Hand abschließt oder seinen Saldo korrigierst.
+Einen automatisch abgeschlossenen Tag kannst du weiter ändern. Trägst du etwas nach, öffnet Zeitlotse ihn wieder und schließt ihn am nächsten Morgen neu ab. Das gilt auch für Buchungen, die dein Gerät erst später überträgt. Endgültig ist ein Tag erst, wenn du ihn in den **Auswertungen** mit **Endgültig abschließen** bestätigst, von Hand abschließt oder seinen Saldo korrigierst.
 
 Ein abgeschlossener Arbeitstag wird in das Gleitzeitjournal übernommen. Der Abschluss von Hand ist möglich, wenn keine Arbeits- oder Pausenbuchung mehr offen ist.
 

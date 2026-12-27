@@ -54,6 +54,18 @@ describe("closed days", () => {
     expect(ledger.rows.map((row) => row.amount_minutes)).toEqual([120, -120, 60]);
   });
 
+  it("closes an automatically closed day for good without booking it twice", async () => {
+    await addEntry(at(-2, "08:00"), at(-2, "18:00"));
+    await closeDay(-2);
+    await pool.query("UPDATE workdays SET closed_automatically = true WHERE user_id = $1", [user.id]);
+    expect((await report(-2, -2)).days[0]).toMatchObject({ status: "closed", automatic: true });
+    expect(await closeDay(-2)).toMatchObject({ status: 200, body: { localDate: day(-2), balanceMinutes: 120 } });
+    expect(await balance()).toBe(120);
+    expect((await report(-2, -2)).days[0].automatic).toBeUndefined();
+    expect((await addEntry(at(-2, "19:00"), at(-2, "20:00"))).status).toBe(409);
+    expect((await closeDay(-2)).status).toBe(409);
+  });
+
   it("deletes a closed and corrected day and allows recording it again", async () => {
     await addEntry(at(-2, "08:00"), at(-2, "18:00"));
     await closeDay(-2);
