@@ -218,6 +218,9 @@ describe("what the employer sees", () => {
     expect(body.people.find((row: { id: string }) => row.id === colleague.id).from).toBe(day(-1));
     expect(JSON.stringify(body)).not.toContain("sick");
     for (const who of [person, colleague]) expect(await events(who, "employer.viewed")).toHaveLength(1);
+    // Today is only shown when the logged period contains it.
+    const earlier = await call(overview, admin, "GET", undefined, "?from=" + day(-5) + "&to=" + day(-1));
+    expect(earlier.body.people.map((row: { today: string | null }) => row.today)).toEqual([null, null]);
   });
 });
 

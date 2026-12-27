@@ -30,8 +30,10 @@ export const GET = (request: Request) => asAdmin(request, "Übersicht konnte nic
   // shortcut: one person after the other, about 20 ms each; calculate all in one query from a few hundred people on.
   for (const { id, start, employer } of visible) {
     const summary = await loadSummary(id, start, to, employer);
-    const today = summary.today >= employer.from ? (await loadDayDetails(id, summary.today, summary.today, employer)).get(summary.today) : undefined;
-    const working = Boolean((await pool.query("SELECT 1 FROM time_entries WHERE user_id = $1 AND entry_type = 'work' AND ends_at IS NULL", [id])).rowCount);
+    // The log names the period, so nothing outside of it may show, not even who is at work right now.
+    const current = summary.today >= start && summary.today <= to;
+    const today = current ? (await loadDayDetails(id, summary.today, summary.today, employer)).get(summary.today) : undefined;
+    const working = current && Boolean((await pool.query("SELECT 1 FROM time_entries WHERE user_id = $1 AND entry_type = 'work' AND ends_at IS NULL", [id])).rowCount);
     people.push({
       id, from: start, ...summary.totals, lifetimeBalanceMinutes: summary.lifetimeBalanceMinutes,
       openDays: summary.days.filter((day) => day.status === "open" || day.status === "missing").length,
