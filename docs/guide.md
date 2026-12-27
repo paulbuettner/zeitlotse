@@ -336,7 +336,7 @@ Laufende Intervalle werden auf dem Dashboard live dargestellt. Sie werden erst b
 
 ### Benachrichtigungen
 
-Unter **Einstellungen → Benachrichtigungen** schaltest du Hinweise einzeln ein: für Tage ohne Erfassung, eine sehr lange laufende Arbeitszeit, Grenzwerte beim Gleitzeitkonto, das erreichte Tagessoll (Feierabend) und jeden Tagesabschluss von Hand. Anfangs ist alles aus. Sie kommen per E-Mail und als Push-Nachricht auf jedes Gerät, auf dem du Push einschaltest, auf Wunsch auch an die [ntfy-App](notifications.md#ntfy). Auf dem iPhone geht das nur in der App auf dem Home-Bildschirm. Die Nachrichten enthalten keine Zeiten oder Salden. [Mehr dazu](notifications.md)
+Unter **Einstellungen → Benachrichtigungen** schaltest du Hinweise einzeln ein: für Tage ohne Erfassung, eine sehr lange laufende Arbeitszeit, Grenzwerte beim Gleitzeitkonto, das erreichte Tagessoll (Feierabend) und jeden Tagesabschluss von Hand. Anfangs ist alles aus. Sie kommen per E-Mail und als Push-Nachricht auf jedes Gerät, auf dem du Push einschaltest, auf Wunsch auch an die [ntfy-App](ntfy.md). Auf dem iPhone geht das nur in der App auf dem Home-Bildschirm. Die Nachrichten enthalten keine Zeiten oder Salden. [Mehr dazu](notifications.md)
 
 ### Darstellung
 
@@ -590,6 +590,7 @@ Prüfe, ob die richtige `BACKUP_ENCRYPTION_PASSPHRASE` aus der gesicherten `.env
 | [Architektur und Sicherheit](architecture.md) | Systemaufbau, Datenflüsse und Sicherheitsmaßnahmen |
 | [Abhängigkeiten](dependencies.md) | Laufzeitpakete, Entwicklungswerkzeuge und externe Systemvoraussetzungen |
 | [Benachrichtigungen](notifications.md) | Push und E-Mail, Ereignisse, Grenzwerte, Abmeldung und Technik |
+| [Anleitung für ntfy](ntfy.md) | Einrichten auf dem Handy, neues Thema, eigener Server, Fehlersuche |
 | [Domänenmodell](domain-model.md) | Fachliche Datenobjekte und Berechnungsregeln |
 | [Datenbankmigrationen](../database/migrations/README.md) | Regeln für Schemaänderungen und Migrationen |
 | [Roadmap](roadmap.md) | Geplante und noch offene Arbeiten |

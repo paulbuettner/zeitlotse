@@ -75,7 +75,10 @@ test("an ntfy topic is set up with the password and can be removed", async ({ pa
   await signIn(page, baseURL!);
   await page.goto("/settings/notifications");
   await expect(page.getByLabel("ntfy-Server")).toHaveValue("https://ntfy.sh");
-  await expect(page.getByLabel(/^Thema/)).toHaveValue(/^zeitlotse-[0-9a-f]{20}$/);
+  await expect(page.getByLabel(/^Thema/)).toHaveValue(/^zeitlotse-[\w-]{24}$/);
+  const suggested = await page.getByLabel(/^Thema/).inputValue();
+  await page.getByRole("button", { name: "Anderes Thema vorschlagen" }).click();
+  await expect(page.getByLabel(/^Thema/)).not.toHaveValue(suggested);
   await page.getByLabel(/^Thema/).fill("e2e-thema");
   await page.getByLabel("Dein Zeitlotse-Passwort").fill("falsch");
   await page.getByRole("button", { name: "ntfy einrichten" }).click();
@@ -84,7 +87,9 @@ test("an ntfy topic is set up with the password and can be removed", async ({ pa
   await page.getByRole("button", { name: "ntfy einrichten" }).click();
   await expect(page.getByText(/^ntfy ist eingerichtet/)).toBeVisible();
   await page.reload();
-  await expect(page.getByText("e2e-thema")).toBeVisible();
+  await expect(page.getByText("e2e-thema", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Neues Thema erzeugen" }).click();
+  await expect(page.getByRole("link", { name: /^ntfy\.sh\/zeitlotse-[\w-]{24}$/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole("button", { name: "ntfy entfernen" }).click();
   await expect(page.getByLabel("ntfy-Server")).toBeVisible();

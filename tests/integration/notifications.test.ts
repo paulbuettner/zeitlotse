@@ -29,7 +29,7 @@ afterAll(() => pool.query("DELETE FROM app_settings WHERE key LIKE 'smtp_%'"));
 
 describe("settings", () => {
   it("are off by default, validated and kept per account", async () => {
-    expect((await call(notifications.GET, user, "GET")).body).toEqual({ settings: off, timeFormat: "clock", mailConfigured: true, pushKey: expect.any(String), pushEndpoints: [], ntfy: null });
+    expect((await call(notifications.GET, user, "GET")).body).toEqual({ settings: off, timeFormat: "clock", mailConfigured: true, pushKey: expect.any(String), pushEndpoints: [], ntfy: null, ntfySuggestion: expect.stringMatching(/^zeitlotse-[\w-]{24}$/) });
     expect((await call(notifications.GET, null, "GET")).status).toBe(401);
     for (const wrong of [{ openIntervalMinutes: 59 }, { openIntervalMinutes: 2881 }, { balanceAboveMinutes: -600 }, { balance: true, balanceAboveMinutes: null, balanceBelowMinutes: null }]) {
       expect((await call(notifications.PATCH, user, "PATCH", { ...off, ...wrong })).status).toBe(400);

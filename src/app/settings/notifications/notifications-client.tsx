@@ -10,7 +10,7 @@ import type { NotificationSettings } from "@/server/notifications";
 import { editLink, Field, Hint, primaryButton, secondaryButton, Section } from "../ui";
 
 type NtfyTopic = { server: string; topic: string };
-type Answer = { settings: NotificationSettings; timeFormat: TimeFormat; mailConfigured: boolean; pushKey: string | null; pushEndpoints: string[]; ntfy: NtfyTopic | null };
+type Answer = { settings: NotificationSettings; timeFormat: TimeFormat; mailConfigured: boolean; pushKey: string | null; pushEndpoints: string[]; ntfy: NtfyTopic | null; ntfySuggestion: string };
 
 const LIMIT = 60_000;
 
@@ -88,13 +88,10 @@ function PushSection({ pushKey, pushEndpoints }: Answer) {
   );
 }
 
-/** On a public server the topic works like a password, so the suggestion cannot be guessed. */
-const randomTopic = () => "zeitlotse-" + Array.from(crypto.getRandomValues(new Uint8Array(10)), (byte) => byte.toString(16).padStart(2, "0")).join("");
-
-function NtfySection({ ntfy }: Answer) {
+function NtfySection({ ntfy, ntfySuggestion }: Answer) {
   const [current, setCurrent] = useState(ntfy);
   const [server, setServer] = useState("https://ntfy.sh");
-  const [topic, setTopic] = useState(randomTopic);
+  const [topic, setTopic] = useState(ntfySuggestion);
   const [token, setToken] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -121,28 +118,56 @@ function NtfySection({ ntfy }: Answer) {
     await apiFetch("/api/v1/notifications/ntfy/test", { method: "POST", body: {} });
     return "Testnachricht an ntfy gesendet.";
   });
+  const copy = () => run(async () => {
+    // Not available without HTTPS.
+    try { await navigator.clipboard.writeText(current!.topic); } catch { throw new Error("Kopieren hat nicht geklappt. Tippe lange auf das Thema und kopiere es."); }
+    return "Thema kopiert.";
+  });
+  const renew = () => run(async () => {
+    setCurrent((await apiFetch<{ ntfy: NtfyTopic }>("/api/v1/notifications/ntfy", { method: "PATCH", body: {} })).ntfy);
+    return "Neues Thema erzeugt. Abonniere es in der ntfy-App und lösche dort das alte.";
+  });
+  const suggest = () => run(async () => {
+    setTopic((await apiFetch<Answer>("/api/v1/notifications")).ntfySuggestion);
+    return "";
+  });
   const remove = () => run(async () => {
-    await apiFetch("/api/v1/notifications/ntfy", { method: "DELETE", body: {} });
+    const next = await apiFetch<{ ntfySuggestion: string }>("/api/v1/notifications/ntfy", { method: "DELETE", body: {} });
     setCurrent(null);
-    setTopic(randomTopic());
+    setTopic(next.ntfySuggestion);
     return "ntfy ist entfernt.";
   });
 
   return (
     <Section title="ntfy">
       <Hint>Schickt dieselben Hinweise an die <a href="https://ntfy.sh" target="_blank" rel="noreferrer" className={editLink}>ntfy-App</a>. Sie enthalten keine Zeiten, Tage oder Salden.</Hint>
+      <details className="mt-3 text-sm">
+        <summary className="cursor-pointer font-semibold">So richtest du ntfy ein</summary>
+        <ol className="mt-2 list-decimal space-y-2 pl-5">
+          <li>Installiere die App „ntfy“ aus dem App Store, von Google Play oder F-Droid. Ein Konto brauchst du nicht.</li>
+          <li>Gib hier dein Passwort ein und wähle „ntfy einrichten“. Server und Thema sind schon ausgefüllt.</li>
+          <li>Füge in der ntfy-App ein neues Abo hinzu und kopiere genau dieses Thema hinein. Bei einem eigenen Server gibst du dort auch dessen Adresse an.</li>
+          <li>Wähle hier „Test an ntfy senden“. Die Nachricht sollte gleich auf dem Handy erscheinen.</li>
+          <li>Schalte unten mindestens einen Hinweis ein und speichere.</li>
+        </ol>
+        <p className="mt-2">Behalte das Thema für dich. Kennt es jemand anderes, erzeuge ein neues.</p>
+      </details>
       {current ? <>
         <dl className="mt-4 grid gap-2 text-sm">
           <div><dt className="text-[var(--muted)]">Server</dt><dd className="select-all break-all font-semibold">{current.server}</dd></div>
           <div><dt className="text-[var(--muted)]">Thema</dt><dd className="select-all break-all font-semibold">{current.topic}</dd></div>
+          <div><dt className="text-[var(--muted)]">Adresse</dt><dd className="break-all"><a href={current.server + "/" + current.topic} target="_blank" rel="noreferrer" className={editLink}>{current.server.replace("https://", "") + "/" + current.topic}</a></dd></div>
         </dl>
         <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" disabled={busy} onClick={() => void copy()} className={secondaryButton}>Thema kopieren</button>
           <button type="button" disabled={busy} onClick={() => void test()} className={secondaryButton}>Test an ntfy senden</button>
+          <button type="button" disabled={busy} onClick={() => void renew()} className={secondaryButton}>Neues Thema erzeugen</button>
           <button type="button" disabled={busy} onClick={() => void remove()} className={secondaryButton}>ntfy entfernen</button>
         </div>
       </> : <form onSubmit={save} className="mt-4 grid gap-3">
         <Field label="ntfy-Server" type="url" required maxLength={300} value={server} onChange={(event) => setServer(event.target.value)} />
         <Field label="Thema (wer es kennt, kann mitlesen)" required maxLength={64} autoCapitalize="none" spellCheck={false} value={topic} onChange={(event) => setTopic(event.target.value)} />
+        <button type="button" disabled={busy} onClick={() => void suggest()} className={"justify-self-start text-sm " + editLink}>Anderes Thema vorschlagen</button>
         <Field label="Zugriffstoken (nur für geschützte Themen)" type="password" autoComplete="off" maxLength={200} value={token} onChange={(event) => setToken(event.target.value)} />
         <Field label="Dein Zeitlotse-Passwort" type="password" autoComplete="current-password" required maxLength={128} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
         <button disabled={busy} className={"w-full sm:w-auto sm:justify-self-start " + primaryButton}>{busy ? "Einen Moment …" : "ntfy einrichten"}</button>

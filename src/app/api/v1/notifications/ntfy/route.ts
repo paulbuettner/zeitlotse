@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ApiError, audit, postRoute, withUserTransaction, writeRoute } from "@/server/api";
-import { deleteNtfy, saveNtfy } from "@/server/ntfy";
+import { deleteNtfy, renewTopic, saveNtfy, suggestTopic } from "@/server/ntfy";
 import { parsePublicUrl } from "@/server/public-fetch";
 import { confirmPassword } from "@/server/reauth";
 
@@ -26,8 +26,16 @@ export const POST = postRoute({ employees: true, schema, invalid: "Bitte prüfe 
   return { body: { ntfy: { server: target.server, topic: target.topic } }, status: 201 };
 });
 
+/** Draws a new topic, e.g. after somebody else learned the old one. It never comes from the request, so no password is needed. */
+export const PATCH = writeRoute({ employees: true, schema: z.object({}), invalid: "Ungültige Anfrage.", failed: "Das Thema konnte nicht geändert werden." }, async ({ client, userId }) => {
+  const target = await renewTopic(client, userId);
+  if (!target) throw new ApiError("ntfy ist nicht eingerichtet.", 404);
+  await audit(client, userId, { action: "notifications.ntfy_topic_renewed", entityType: "push_subscription" });
+  return { body: { ntfy: { server: target.server, topic: target.topic } } };
+});
+
 export const DELETE = writeRoute({ employees: true, schema: z.object({}), invalid: "Ungültige Anfrage.", failed: "ntfy konnte nicht entfernt werden." }, async ({ client, userId }) => {
   await deleteNtfy(client, userId);
   await audit(client, userId, { action: "notifications.ntfy_disabled", entityType: "push_subscription" });
-  return { body: { success: true } };
+  return { body: { success: true, ntfySuggestion: suggestTopic() } };
 });

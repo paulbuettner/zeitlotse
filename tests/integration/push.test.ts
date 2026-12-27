@@ -223,6 +223,19 @@ describe("ntfy", () => {
     expect([await shown(other), (await shown(user)).topic]).toEqual([null, target.topic]);
   });
 
+  it("draws a new topic without a password, keeps the token and reports nothing twice", async () => {
+    expect((await call(ntfyRoute.PATCH, user, "PATCH", {})).status).toBe(404);
+    await save(user);
+    await enqueue(user);
+    const { body } = await call(ntfyRoute.PATCH, user, "PATCH", { topic: "vorgegeben" });
+    expect(body.ntfy).toEqual({ server: "https://ntfy.example.com", topic: expect.stringMatching(/^zeitlotse-[\w-]{24}$/) });
+    expect(await shown(user)).toEqual(body.ntfy);
+    expect(await enqueue(user)).toBe(false);
+    const posts: Array<[Record<string, string | number>, Buffer]> = [];
+    await deliverNotifications(undefined, (to, message) => sendPush(to, message, async (_, headers, sent) => { posts.push([headers, sent]); return 200; }));
+    expect(posts.map(([headers, sent]) => [headers.Authorization, JSON.parse(sent.toString()).topic])).toEqual([["Bearer tk_geheim", body.ntfy.topic]]);
+  });
+
   it("gets each event once as JSON, next to the devices", async () => {
     const { data } = device();
     await add(user, data);

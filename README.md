@@ -93,6 +93,7 @@ Die Anwendung bindet standardmäßig ausschließlich an `127.0.0.1:3180`. Domain
 - [Abhängigkeiten und Systemvoraussetzungen](docs/dependencies.md)
 - [Fachliches Domänenmodell](docs/domain-model.md)
 - [E-Mail-Benachrichtigungen](docs/notifications.md)
+- [Hinweise aufs Handy mit ntfy](docs/ntfy.md)
 - [Roadmap](docs/roadmap.md)
 - [Fehlerdiagnose und Supportbericht](docs/diagnostics.md)
 
