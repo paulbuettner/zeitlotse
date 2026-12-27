@@ -20,6 +20,7 @@ const mainItems: Item[] = [
   { href: "/settings", label: "Einstellungen", icon: "settings" },
 ];
 const moreItems: Item[] = [
+  { href: "/help", label: "Anleitung", icon: "info" },
   { href: "/security", label: "Sicherheit", icon: "shield" },
   { href: "/diagnostics", label: "Fehlerbericht", icon: "report" },
 ];

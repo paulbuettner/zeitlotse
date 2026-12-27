@@ -87,6 +87,7 @@ Die Anwendung bindet standardmäßig ausschließlich an `127.0.0.1:3180`. Domain
 
 - [Verwaltung von Arbeitszeitmodellen, Berufsschule und Feiertagen](docs/settings-management.md)
 - [Fehlerdiagnose](docs/diagnostics.md)
+- Kurze Anleitung für Nutzer: in der App unter **Anleitung** (`/help`), auch ohne Anmeldung lesbar
 - [📘 Guide – vollständiges Benutzerhandbuch und Fehlerbehebung](docs/guide.md)
 - [Installations- und Betriebsanleitung](docs/installation.md)
 - [Architektur und Sicherheit](docs/architecture.md)

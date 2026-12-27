@@ -70,6 +70,9 @@ test("an administrator manages an employee, who sees every access", async ({ pag
     await person.goto("/settings/entries");
     await expect(person.getByText(/^Fehlt eine Zeit/)).toBeVisible();
     await expect(person.getByRole("button", { name: "Manuelle Buchung speichern" })).toHaveCount(0);
+    await person.goto("/help");
+    await person.getByText("Stempeln vergessen oder falsch gestempelt").click();
+    await expect(person.getByText(/^Zeiten nachtragen und ändern kann nur dein Arbeitgeber/)).toBeVisible();
     await person.goto("/settings");
     await expect(person.getByRole("link", { name: /^Zeitbuchungen/ })).toBeVisible();
     await expect(person.getByRole("link", { name: /^Vorlagen im Kalender/ })).toHaveCount(0);

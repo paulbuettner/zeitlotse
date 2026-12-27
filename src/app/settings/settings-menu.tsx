@@ -22,6 +22,7 @@ export function SettingsMenu() {
         { title: "App", items: items("app") },
         { title: "Konto", items: account },
         { title: "Hilfe", items: [
+          { href: "/help", title: "Anleitung", text: "Zeitlotse im Alltag, einfach erklärt", icon: "info" },
           ...(managedBy ? [] : [{ href: "/welcome", title: "Einrichtungsassistent", text: "Die wichtigsten Angaben Schritt für Schritt", icon: "settings" } as const]),
           { href: "/diagnostics", title: "Fehlerbericht", text: "Wenn etwas nicht funktioniert", icon: "report" },
         ] },

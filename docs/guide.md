@@ -4,6 +4,8 @@
 
 Dieser Guide beschreibt die Bedienung und die vorhandenen Funktionen von Zeitlotse. Er richtet sich an Benutzer und Betreiber einer eigenen Installation.
 
+**Du möchtest Zeitlotse nur benutzen?** Die kurze Anleitung ohne Serverthemen steht direkt in der App: unter **Anleitung** in der Navigation, am Handy unter **Mehr**, oder unter `/help`. Sie passt sich an, wenn dein Arbeitgeber dein Konto verwaltet, und ist auch ohne Anmeldung lesbar. Als Betreiber kannst du neuen Personen einfach diese Adresse schicken.
+
 > **Projektstatus:** Zeitlotse befindet sich in aktiver Entwicklung. Die beschriebenen Funktionen sind im aktuellen Quellcode von `main` vorhanden. Vor einem produktiven Einsatz müssen die Betriebsumgebung, E-Mail-Zustellung, Backups, Wiederherstellung und Sicherheitsmaßnahmen auf dem konkreten Server geprüft werden. Zeitlotse ist kein zertifiziertes Lohnabrechnungs- oder Zeiterfassungssystem und ersetzt keine arbeitsrechtliche Prüfung.
 
 ## Schnellnavigation
@@ -35,7 +37,7 @@ Nach der Anmeldung öffnet sich die **Übersicht**. Die Hauptnavigation enthält
 | Einstellungen | Zeitzone, Arbeitszeitmodelle, manuelle Buchungen, Angaben für den Arbeitszeitnachweis, Darstellung und Datenexport |
 | Sicherheit | Passkeys, Authenticator-App (TOTP), E-Mail-Einmalcodes und Recovery-Codes |
 
-Die Oberfläche ist responsiv gestaltet. Die Navigation ist auf jeder Seite sichtbar: am Computer als Seitenleiste, am Handy als Leiste am unteren Rand. Dort stehen Sicherheit, Fehlerbericht und Administration unter **Mehr**, **Abmelden** oben rechts.
+Die Oberfläche ist responsiv gestaltet. Die Navigation ist auf jeder Seite sichtbar: am Computer als Seitenleiste, am Handy als Leiste am unteren Rand. Dort stehen Anleitung, Sicherheit, Fehlerbericht und Administration unter **Mehr**, **Abmelden** oben rechts.
 
 ## Erstes Konto und Anmeldung
 
@@ -78,7 +80,7 @@ Nach der ersten Anmeldung führt dich ein Assistent durch die wichtigsten Angabe
 | Startwerte | Bisheriger Gleitzeitsaldo, Urlaubstage pro Jahr und Resturlaub, Stundenanzeige und Angaben für den Arbeitszeitnachweis |
 | Prüfen | Übersicht; erst hier wird alles zusammen gespeichert |
 
-Am Ende führen Links zu Benachrichtigungen, zur App auf dem Startbildschirm und zum schnellen Stempeln. Mitarbeitende im Arbeitgebermodus sehen statt des Assistenten nach dem Hinweis auf ihren Arbeitgeber die Links zu Benachrichtigungen und App.
+Am Ende führen Links zu Benachrichtigungen, zur App auf dem Startbildschirm, zur Anleitung und zum schnellen Stempeln. Mitarbeitende im Arbeitgebermodus sehen statt des Assistenten nach dem Hinweis auf ihren Arbeitgeber die Links zu Benachrichtigungen, App und Anleitung.
 
 Gibst du beim Urlaub die restlichen Tage an, gleicht Zeitlotse den schon genommenen Urlaub über den Übertrag aus. Trage diesen Urlaub dann nicht noch einmal im Kalender ein.
 
@@ -345,7 +347,7 @@ Laufende Intervalle werden auf dem Dashboard live dargestellt. Sie werden erst b
 | Arbeitszeit | Arbeitszeitmodelle, Zeitbuchungen, Vorlagen im Kalender, Schnell stempeln, Hinweise zum Arbeitszeitgesetz |
 | App | Benachrichtigungen, Darstellung, Zeitlotse als App |
 | Konto | Profil, Sicherheit und Anmeldung, Datenschutz und Daten |
-| Hilfe | Einrichtungsassistent, Fehlerbericht |
+| Hilfe | Anleitung, Einrichtungsassistent, Fehlerbericht |
 
 | Administration | Themen |
 |---|---|
