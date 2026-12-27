@@ -25,6 +25,8 @@ wait_healthy() {
 
 rollback() {
   trap - ERR INT TERM
+  # After a lost connection the terminal is gone; the way back has to finish anyway.
+  trap '' HUP
   set +e
   log "Setze den Anwendungscode auf den vorherigen Commit zurück."
   if git reset --hard "$PREVIOUS_COMMIT" && docker compose up -d --build --remove-orphans && wait_healthy; then
@@ -113,7 +115,7 @@ main() {
   bash scripts/backup.sh "$BACKUP_FILE"
 
   printf '%s\n' "$PREVIOUS_COMMIT" > "$PENDING_FILE"
-  trap rollback ERR INT TERM
+  trap rollback ERR INT TERM HUP
   log "Übernehme den neuen Stand (Fast-Forward, ohne lokale Konfiguration anzufassen)."
   git merge --ff-only "origin/$source"
   docker compose config --quiet
@@ -122,7 +124,7 @@ main() {
   docker compose up -d --build --remove-orphans
   log "Warte auf den Health-Check."
   wait_healthy
-  trap - ERR INT TERM
+  trap - ERR INT TERM HUP
   rm -f "$PENDING_FILE"
   # Every update leaves the replaced image behind. Images of other projects stay.
   docker image prune --force --filter "label=com.docker.compose.project=$(docker compose config | sed -n 's/^name: //p')" >/dev/null 2>&1 || true
