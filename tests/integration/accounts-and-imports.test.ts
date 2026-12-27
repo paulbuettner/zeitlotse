@@ -28,7 +28,7 @@ const list = async (from: string, to = from) => (await call(calendar.GET, user, 
 
 describe("invitations", () => {
   beforeEach(async () => { vi.stubEnv("SMTP_PASSWORD", "geheim"); await configureSmtp(); });
-  afterEach(async () => { vi.unstubAllEnvs(); await pool.query("DELETE FROM app_settings"); });
+  afterEach(async () => { vi.unstubAllEnvs(); await pool.query("DELETE FROM app_settings WHERE key = 'operation_mode'"); });
   const send = (admin: TestUser, email: string) => call(invite, admin, "POST", { email, currentPassword: PASSWORD });
   const token = () => /invitation\?token=([\w-]+)/.exec(mails.at(-1)!.text)![1];
 
