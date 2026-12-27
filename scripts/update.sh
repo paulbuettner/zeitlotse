@@ -68,7 +68,11 @@ main() {
   [[ "$branch" == "main" ]] || fail "Update nur auf dem Branch main möglich (aktuell: $branch)."
   remote_url="$(git remote get-url origin 2>/dev/null || true)"
   case "$remote_url" in
-    https://github.com/paulipauli130/zeitlotse.git|https://github.com/paulipauli130/zeitlotse|git@github.com:paulipauli130/zeitlotse.git|ssh://git@github.com/paulipauli130/zeitlotse.git) ;;
+    https://github.com/paulbuettner/zeitlotse.git|https://github.com/paulbuettner/zeitlotse|git@github.com:paulbuettner/zeitlotse.git|ssh://git@github.com/paulbuettner/zeitlotse.git) ;;
+    # The former address only redirects, and could one day belong to someone else.
+    https://github.com/paulipauli130/zeitlotse.git|https://github.com/paulipauli130/zeitlotse|git@github.com:paulipauli130/zeitlotse.git|ssh://git@github.com/paulipauli130/zeitlotse.git)
+      git remote set-url origin "${remote_url/paulipauli130/paulbuettner}"
+      log "Das Projekt ist umgezogen. Updates kommen ab jetzt von der neuen GitHub-Adresse." ;;
     *) fail "Unerwartetes origin-Repository: $remote_url" ;;
   esac
   [[ -z "$(git status --porcelain --untracked-files=normal)" ]] || fail "Das Arbeitsverzeichnis enthält lokale Änderungen. Sichere oder committe diese zuerst; das Update überschreibt keine lokalen Änderungen."

@@ -83,6 +83,8 @@ git checkout --quiet main
 bash scripts/update.sh --yes
 [[ "$(git rev-parse HEAD)" == "$next" ]]
 healthy
+# The old release still knows the former address; the current script switches to the new one.
+[[ "$(git remote get-url origin)" == "https://github.com/paulbuettner/zeitlotse.git" ]]
 [[ "$(sql 'SELECT sum(amount_minutes) FROM ledger_entries')" == "60" ]]
 step "An update requested by the app"
 sudo bash scripts/enable-web-update.sh
