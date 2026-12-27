@@ -40,16 +40,26 @@ SWITCHED=0
 APP_STOPPED=0
 cleanup() {
   local status=$?
+  # The terminal may be gone already, so neither its signals nor failed output may stop the clean-up.
+  trap '' HUP INT TERM
   trap - EXIT
+  set +e
   [[ -z "$TMP_FILE" ]] || rm -f "$TMP_FILE"
   if [[ "$status" -ne 0 && "$SWITCHED" -eq 0 ]]; then
     printf 'DROP DATABASE IF EXISTS "%s" WITH (FORCE);\n' "$NEW_DB" | admin_sql >/dev/null 2>&1 || true
     if [[ "$APP_STOPPED" -eq 1 ]]; then docker compose start app || true; fi
     echo "Wiederherstellung fehlgeschlagen. Die bisherige Datenbank wurde nicht verändert." >&2
+  elif [[ "$status" -ne 0 && "$APP_STOPPED" -eq 1 ]]; then
+    docker compose up -d migrate app
+    echo "Unterbrochen, aber das Backup ist bereits eingespielt. Der vorherige Stand liegt in der Datenbank \"$OLD_DB\"." >&2
   fi
   exit "$status"
 }
 trap cleanup EXIT
+# Without these, a lost connection could leave the app stopped.
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 if [[ "$BACKUP_FILE" == *.gpg ]]; then
   command -v gpg >/dev/null 2>&1 || fail "GnuPG fehlt. Installiere gpg auf dem Server."
@@ -123,6 +133,7 @@ healthy() {
   return 1
 }
 if ! { docker compose up -d --force-recreate migrate app && healthy; }; then
+  APP_STOPPED=0
   echo "Die Anwendung startet mit dem Backup nicht. Wechsle zurück zur bisherigen Datenbank ..." >&2
   docker compose logs --tail=50 migrate app >&2 || true
   docker compose stop app || true
@@ -131,6 +142,8 @@ if ! { docker compose up -d --force-recreate migrate app && healthy; }; then
   if healthy; then fail "Wiederherstellung abgebrochen. Die bisherige Datenbank ist wieder aktiv; das eingelesene Backup liegt in \"$NEW_DB\"."; fi
   fail "Auch mit der bisherigen Datenbank ist die Anwendung nicht gesund. Logs prüfen: docker compose logs --tail=100"
 fi
+
+APP_STOPPED=0
 
 # The app needs the current database only. The owner keeps access.
 printf 'REVOKE CONNECT ON DATABASE "%s" FROM PUBLIC;\n' "$OLD_DB" | admin_sql >/dev/null || true
