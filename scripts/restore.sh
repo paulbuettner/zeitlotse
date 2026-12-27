@@ -81,7 +81,12 @@ fi
 
 # Old logins must not come back to life, and whoever is locked today stays locked.
 new_sql() { db_shell "psql -X -At -v ON_ERROR_STOP=1 -U \"\$POSTGRES_USER\" -d '$NEW_DB'"; }
-echo 'DELETE FROM "session"; DELETE FROM verification;' | new_sql >/dev/null
+# The same goes for links in old invitations: they would set the password of an account. Older backups have none.
+new_sql >/dev/null <<'SQL'
+DELETE FROM "session";
+DELETE FROM verification;
+DO $$ BEGIN IF to_regclass('account_invitations') IS NOT NULL THEN DELETE FROM account_invitations; END IF; END $$;
+SQL
 LOCKED="$(db_shell 'psql -X -At -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id FROM app_users WHERE locked_at IS NOT NULL"' 2>/dev/null | grep -E '^[0-9a-f-]{36}$' || true)"
 if [[ -n "$LOCKED" ]]; then
   # The column is missing in backups from before the user management; the migration repeats this harmlessly.
@@ -127,6 +132,7 @@ printf 'SELECT format($$REVOKE CONNECT ON DATABASE %%I FROM zeitlotse_app$$, $$%
 
 echo "Wiederherstellung abgeschlossen."
 echo "Alle Personen müssen sich neu anmelden. Heute gesperrte Konten bleiben gesperrt."
+echo "Einladungen aus dem Backup sind ungültig. Sende offene Einladungen unter „Mitarbeitende“ erneut."
 echo "Bitte prüfen: Es gelten wieder Passwörter, Passkeys und Administratorrechte vom Zeitpunkt des Backups, und seitdem gelöschte Konten sind wieder da."
 echo "Der vorherige Stand liegt noch in der Datenbank \"$OLD_DB\". Nach deiner Prüfung kannst du ihn löschen:"
 echo "docker compose exec db sh -c 'dropdb -U \"\$POSTGRES_USER\" \"$OLD_DB\"'"

@@ -251,7 +251,7 @@ bash scripts/restore.sh backups/zeitlotse-JJJJMMDDTHHMMSSZ.dump.gpg
 Das Skript verlangt die Eingabe von `RESTORE` (oder `--yes` ohne Terminal) und arbeitet so:
 
 1. Das Backup wird entschlüsselt und vollständig in eine **neue** Datenbank eingelesen. Scheitert das, bleibt die bisherige Datenbank unverändert.
-2. Die App wird kurz gestoppt. Alle Anmeldungen aus dem Backup werden entfernt, und Konten, die heute gesperrt sind, bleiben gesperrt. Danach werden die Datenbanken per Umbenennung getauscht.
+2. Die App wird kurz gestoppt. Alle Anmeldungen und Einladungslinks aus dem Backup werden entfernt (offene Einladungen danach unter **Mitarbeitende** erneut senden), und Konten, die heute gesperrt sind, bleiben gesperrt. Danach werden die Datenbanken per Umbenennung getauscht.
 3. App und Migrationen starten neu; ältere Backups erhalten dabei das aktuelle Schema.
 4. Wird die App nicht gesund, wechselt das Skript automatisch zur bisherigen Datenbank zurück.
 
