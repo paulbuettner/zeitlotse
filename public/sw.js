@@ -80,20 +80,18 @@ async function writeQueue(change) {
   db.close();
 }
 
+// Null means signed out. Without a proper answer it throws, so that the browser tries again later.
 async function getSignedInUserId() {
-  try {
-    const response = await fetch("/api/v1/profile", {
-      method: "GET",
-      credentials: "same-origin",
-      cache: "no-store",
-      signal: AbortSignal.timeout(CLOCK_TIMEOUT_MS),
-    });
-    if (!response.ok) return null;
-    const profile = await response.json();
-    return typeof profile?.id === "string" ? profile.id : null;
-  } catch {
-    return null;
-  }
+  const response = await fetch("/api/v1/profile", {
+    method: "GET",
+    credentials: "same-origin",
+    cache: "no-store",
+    signal: AbortSignal.timeout(CLOCK_TIMEOUT_MS),
+  });
+  if (response.status === 401) return null;
+  const profile = response.ok ? await response.json() : null;
+  if (typeof profile?.id !== "string") throw new Error("Server nicht erreichbar.");
+  return profile.id;
 }
 
 // Keep the behaviour in line with syncPendingClockActions in src/lib/offline-queue.ts.
