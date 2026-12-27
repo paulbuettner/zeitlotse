@@ -164,8 +164,8 @@ export function authPolicy() {
             const key = accountKey(ctx.body);
             const returned = ctx.context.returned as { twoFactorRedirect?: boolean; twoFactorMethods?: string[] } | APIError | undefined;
             const failed = returned instanceof APIError;
-            // 403 comes after the right password, e.g. for an unconfirmed address.
-            if (key && (!failed || returned.statusCode === 403)) {
+            // This error comes after the right password. Others, e.g. for a foreign origin, come before it is checked.
+            if (key && (!failed || returned.body?.code === "EMAIL_NOT_VERIFIED")) {
               passwordFailures.clear(clientKey(key, ctx));
               accountFailures.clear(key);
             }

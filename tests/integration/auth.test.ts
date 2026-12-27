@@ -55,6 +55,28 @@ describe("password login", () => {
     expect((await signIn(user.email)).status).toBe(429);
     expect((await signIn(other.email)).status).toBe(200);
   });
+
+  it("forgets failed logins only after the right password, not after a refused origin", async () => {
+    const user = await createUser();
+    const unconfirmed = await createUser();
+    await pool.query("UPDATE app_users SET email_verified = false WHERE id = $1", [unconfirmed.id]);
+    const guess = (email: string) => Promise.all(Array.from({ length: 99 }, () => signIn(email, "falsches-passwort-123")));
+    const context = await auth.$context;
+    const { skipOriginCheck } = context;
+    // Better Auth turns this check off in tests.
+    context.skipOriginCheck = false;
+    try {
+      await guess(user.email);
+      const foreign = await authRequest("/sign-in/email", { email: user.email, password: "falsches-passwort-123" }, { origin: "https://evil.example" });
+      expect(foreign).toMatchObject({ status: 403, body: { code: "INVALID_ORIGIN" } });
+      expect((await signIn(user.email)).status).toBe(429);
+
+      await guess(unconfirmed.email);
+      expect((await signIn(unconfirmed.email)).status).toBe(403);
+      expect((await signIn(unconfirmed.email, "falsches-passwort-123")).status).toBe(401);
+      expect((await signIn(unconfirmed.email, "falsches-passwort-123")).status).toBe(401);
+    } finally { context.skipOriginCheck = skipOriginCheck; }
+  });
 });
 
 describe("password checks of a signed-in session", () => {

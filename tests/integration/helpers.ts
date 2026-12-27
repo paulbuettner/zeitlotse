@@ -11,12 +11,12 @@ export const context = (globalThis as unknown as { __testContext: { headers: Hea
 
 export type TestUser = { id: string; email: string; cookie: string };
 
-export async function authRequest(path: string, body?: unknown, options: { cookie?: string; ip?: string; method?: string } = {}) {
+export async function authRequest(path: string, body?: unknown, options: { cookie?: string; ip?: string; method?: string; origin?: string } = {}) {
   const response = await auth.handler(new Request(ORIGIN + "/api/auth" + path, {
     method: options.method ?? "POST",
     headers: {
       "Content-Type": "application/json",
-      Origin: ORIGIN,
+      Origin: options.origin ?? ORIGIN,
       // A fresh IP per request keeps the per-IP limits out of tests that do not target them.
       "X-Forwarded-For": options.ip ?? `10.${rand()}.${rand()}.${rand()}`,
       ...(options.cookie ? { Cookie: options.cookie } : {}),
