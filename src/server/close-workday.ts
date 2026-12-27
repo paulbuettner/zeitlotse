@@ -91,9 +91,10 @@ export async function closeDueDays(now = new Date()): Promise<Array<{ userId: st
   const failed: Array<{ userId: string; error: unknown }> = [];
   for (const { id: userId, days_closed_on: today } of due.rows) {
     try {
-      await withUserTransaction(userId, async (client) => {
+      const last = addDays(today, -1);
+      const first = await withUserTransaction(userId, async (client) => {
         // Work past midnight can reach into a day without a row of its own, e.g. after an entry there was deleted.
-        const { first } = (await client.query(
+        return (await client.query(
           `SELECT MIN(local_date) AS first FROM (
              SELECT local_date FROM workdays WHERE user_id = $1 AND status = 'open'
              UNION ALL
@@ -104,9 +105,13 @@ export async function closeDueDays(now = new Date()): Promise<Array<{ userId: st
              WHERE NOT EXISTS (SELECT 1 FROM workdays w WHERE w.user_id = $1 AND w.local_date = s.first_day + g.n)
            ) days WHERE local_date < $2::date`,
           [userId, today],
-        )).rows[0];
-        if (first) await closeWorkdays(client, userId, first, addDays(today, -1), true);
+        )).rows[0].first as string | null;
       });
+      // A year at a time: an entry from decades ago must not hold the account and the server for all days since.
+      for (let from = first; from && from <= last; from = addDays(from, 366)) {
+        const to = addDays(from, 365);
+        await withUserTransaction(userId, (client) => closeWorkdays(client, userId, from as string, to < last ? to : last, true));
+      }
     } catch (error) { failed.push({ userId, error }); }
   }
   return failed;

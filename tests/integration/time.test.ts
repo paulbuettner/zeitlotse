@@ -269,6 +269,14 @@ describe("automatic closing", () => {
     expect(await balance()).toBe(180);
   });
 
+  it("closes days that lie years apart", async () => {
+    await pool.query("INSERT INTO workdays (user_id, local_date, target_minutes) SELECT $1, d, 0 FROM unnest($2::date[]) d", [user.id, ["1990-05-02", day(-2)]]);
+    await pool.query("UPDATE work_schedules SET valid_from = '1990-01-01' WHERE user_id = $1", [user.id]);
+    await pool.query("INSERT INTO time_entries (user_id, workday_id, entry_type, starts_at, ends_at, idempotency_key) SELECT user_id, id, 'work', local_date + time '08:00', local_date + time '16:00', gen_random_uuid() FROM workdays WHERE user_id = $1", [user.id]);
+    expect(await morning()).toEqual([]);
+    expect((await pool.query("SELECT local_date, status FROM workdays WHERE user_id = $1 ORDER BY local_date", [user.id])).rows).toEqual([{ local_date: "1990-05-02", status: "closed" }, { local_date: day(-2), status: "closed" }]);
+  });
+
   it("does not wait for an account that is being changed, and closes its days a minute later", async () => {
     await addEntry(at(-1, "08:00"), at(-1, "16:00"));
     await withUserTransaction(user.id, async () => { expect(await morning()).toEqual([]); });
