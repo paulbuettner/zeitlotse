@@ -42,7 +42,7 @@ export function CalendarImport({ offered, year, timezone, busy, run, entries, st
     return result.events.length + " Termine für " + year + " gefunden." + (result.truncated ? " Der Kalender enthält mehr Termine, als auf einmal angezeigt werden." : "") + " Wähle aus, was übernommen werden soll.";
   }
 
-  const isTaken = (event: ImportedEvent, kind: EntryKind) => kind === "standby" ? standby.has(event.startsOn) : eachDay(event.startsOn, event.endsOn).slice(0, 367).every((date) => entries.has(date));
+  const isTaken = (event: ImportedEvent, kind: EntryKind) => kind === "standby" ? standby.has(event.startsOn) : eachDay(event.startsOn, event.endsOn, 367).every((date) => entries.has(date));
   const chosen = events.flatMap((event, index) => choices[index] ? [{ event, kind: choices[index] as EntryKind }] : []);
   const has = (kind: EntryKind) => chosen.some((item) => item.kind === kind);
   const credit = parseDuration(schoolHours);

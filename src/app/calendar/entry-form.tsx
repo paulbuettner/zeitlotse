@@ -37,7 +37,7 @@ export function EntryForm({ offered, period, values, editing, busy, entries, sta
     : offered.includes(kind) && !existing.some((entry) => (entry.kind === "standby") === (kind === "standby")));
   const duration = parseDuration(values.duration);
   const counted = parseDuration(values.counted);
-  const selected = validPeriod ? eachDay(startsOn, endsOn).slice(0, 367) : [];
+  const selected = validPeriod ? eachDay(startsOn, endsOn, 367) : [];
   const count = selected.filter((date) => {
     const taken = (duty ? standby : entries).get(date);
     const closed = days.get(date)?.closed && (!duty || counted);

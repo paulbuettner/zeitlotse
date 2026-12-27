@@ -16,10 +16,11 @@ export const offeredKinds = (chosen: readonly string[] | null): EntryKind[] => e
 /** Monday is 1 and Sunday is 7, as in the work schedules. */
 export const isoWeekday = (date: string): number => new Date(date + "T00:00:00Z").getUTCDay() || 7;
 
-export function eachDay(from: string, to: string): string[] {
+/** `limit` for periods that come from outside: they can span thousands of years. */
+export function eachDay(from: string, to: string, limit = Infinity): string[] {
   const dates: string[] = [];
   // Counted, because a comparison never ends on 9999-12-31: the text of the next day sorts before it.
-  for (let day = 0, days = daysBetween(from, to); day <= days; day++) dates.push(addDays(from, day));
+  for (let day = 0, days = Math.min(daysBetween(from, to), limit - 1); day <= days; day++) dates.push(addDays(from, day));
   return dates;
 }
 

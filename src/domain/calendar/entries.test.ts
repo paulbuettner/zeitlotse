@@ -6,6 +6,7 @@ describe("calendar entries", () => {
     expect(eachDay("2028-02-28", "2028-03-01")).toEqual(["2028-02-28", "2028-02-29", "2028-03-01"]);
     expect(eachDay("2026-01-02", "2026-01-01")).toEqual([]);
     expect(eachDay("9999-12-30", "9999-12-31")).toEqual(["9999-12-30", "9999-12-31"]);
+    expect(eachDay("0001-01-01", "9999-12-31", 2)).toEqual(["0001-01-01", "0001-01-02"]);
   });
 
   it("leaves occupied days out of a period", () => {
