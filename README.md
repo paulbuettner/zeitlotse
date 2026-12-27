@@ -8,6 +8,11 @@
 
 **Persönliche Arbeitszeitverwaltung. Klar erfasst. Nachvollziehbar ausgewertet.**
 
+[![CI](https://github.com/paulbuettner/zeitlotse/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/paulbuettner/zeitlotse/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/github/v/release/paulbuettner/zeitlotse?include_prereleases&label=Version)](https://github.com/paulbuettner/zeitlotse/releases)
+[![Lizenz](https://img.shields.io/badge/Lizenz-AGPL--3.0-blue)](LICENSE)
+[![Next.js](https://img.shields.io/badge/Built_with-Next.js-black)](https://nextjs.org)
+
 <p><a href="docs/guide.md"><strong>📘 GUIDE ÖFFNEN · BENUTZERHANDBUCH</strong></a></p>
 
 [Funktionsübersicht](#funktionen) · [Dokumentation](#dokumentation) · [Installation](docs/installation.md) · [Roadmap](docs/roadmap.md) · [Mitwirken](CONTRIBUTING.md) · [Verhaltenskodex](CODE_OF_CONDUCT.md) · [Lizenz](LICENSE)
