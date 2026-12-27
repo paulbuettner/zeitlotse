@@ -1,4 +1,6 @@
-const CACHE_NAME = "zeitlotse-shell-v3";
+const CACHE_NAME = "zeitlotse-shell-v4";
+/** Every release brings new files under new names; more than two releases need no longer be kept. */
+const MAX_STATIC_FILES = 200;
 const OFFLINE_URL = "/offline.html";
 const DB_NAME = "zeitlotse-offline";
 const STORE_NAME = "pending-clock-actions";
@@ -37,13 +39,21 @@ self.addEventListener("fetch", (event) => {
       caches.match(request).then((cached) => cached || fetch(request).then((response) => {
         if (response.ok) {
           const copy = response.clone();
-          void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          event.waitUntil(storeStatic(request, copy));
         }
         return response;
       })),
     );
   }
 });
+
+async function storeStatic(request, response) {
+  const cache = await caches.open(CACHE_NAME);
+  await cache.put(request, response);
+  // The oldest come first.
+  const files = (await cache.keys()).filter((key) => new URL(key.url).pathname.startsWith("/_next/static/"));
+  await Promise.all(files.slice(0, Math.max(0, files.length - MAX_STATIC_FILES)).map((key) => cache.delete(key)));
+}
 
 function openQueueDatabase() {
   return new Promise((resolve, reject) => {
