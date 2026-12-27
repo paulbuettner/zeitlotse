@@ -38,6 +38,11 @@ describe("iCal import", () => {
     expect(() => read("")).toThrow("iCal");
   });
 
+  it("leaves out events that no entry can hold", () => {
+    const events = read(calendar("SUMMARY:Bereitschaft\nDTSTART:20270101T000000Z\nDTEND:99991231T230000Z", "SUMMARY:Urlaub\nDTSTART;VALUE=DATE:00010101\nDTEND;VALUE=DATE:99991231", "SUMMARY:Jahr\nDTSTART;VALUE=DATE:20270101\nDTEND;VALUE=DATE:20280101"));
+    expect(events.map((event) => event.title)).toEqual(["Jahr"]);
+  });
+
   it("books standby on the day it starts", () => {
     const [night, weekend] = read(calendar("SUMMARY:Rufbereitschaft\nDTSTART:20270111T160000\nDTEND:20270112T070000", "SUMMARY:Winterdienst\nDTSTART:20270115T160000\nDTEND:20270118T070000"));
     expect(standbyDays(night)).toEqual([{ date: "2027-01-11", minutes: 900 }]);

@@ -1,11 +1,13 @@
 import ICAL from "ical.js";
 import { eachDay, type EntryKind } from "./entries";
-import { addDays } from "@/domain/time/calendar";
+import { addDays, daysBetween } from "@/domain/time/calendar";
 import { zonedDateTimeToIso } from "@/domain/time/zoned-date-time";
 
 export const MAX_CALENDAR_BYTES = 2 * 1024 * 1024;
 const MAX_EVENTS = 400;
 const MAX_STEPS = 20_000;
+/** One entry covers at most this many days. Longer events cannot be imported and could stretch over thousands of years. */
+const MAX_DAYS = 367;
 
 export type ImportedEvent = {
   id: string;
@@ -52,7 +54,7 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
     // Cheap check first: a long series may have thousands of dates outside the period.
     if (dateText(end ?? start) < addDays(from, -1)) return;
     const imported = toEvent(event, start, end, timeZone);
-    if (!imported || imported.endsOn < from || imported.startsOn > to) return;
+    if (!imported || imported.endsOn < from || imported.startsOn > to || daysBetween(imported.startsOn, imported.endsOn) >= MAX_DAYS) return;
     if (events.length >= MAX_EVENTS) { truncated = true; return; }
     events.push(imported);
   };
