@@ -42,8 +42,9 @@ export function UserSection({ employer }: { employer: boolean }) {
   }
 
   return (
-    <Section title={"Nutzerverwaltung" + (users.length ? " (" + users.length + ")" : "")} id="users">
+    <Section title="Nutzerverwaltung" id="users">
       <p className="mt-1 text-sm text-[var(--muted)]">{employer ? "Diese Liste zeigt nur Kennungen. Welche Kennung zu wem gehört, steht unter „Mitarbeitende“. Weitere Administratoren, zum Beispiel aus der Personalabteilung, ernennst du hier." : "Du siehst bewusst keine Namen, E-Mail-Adressen oder Arbeitszeiten. Jede Person findet ihre Kontokennung in den eigenen Einstellungen und kann sie dir nennen."}</p>
+      {users.length > 0 && <p className="mt-3 text-sm font-semibold">{users.length === 1 ? "1 Konto" : users.length + " Konten"}</p>}
       <div className="mt-4 grid sm:max-w-sm"><Field label="Dein aktuelles Passwort für Änderungen" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></div>
       {message && <p role="status" className="mt-4 rounded-xl border border-[var(--line)] p-3 text-sm">{message}</p>}
       <ul className="mt-4 divide-y divide-[var(--line)] text-sm">

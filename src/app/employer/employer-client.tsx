@@ -103,7 +103,7 @@ export function EmployerClient({ timezone }: { timezone: string }) {
           })}
           {staff && !staff.employees.length && <li className="py-2 text-[var(--muted)]">Noch keine Mitarbeitenden. Lege unten das erste Konto an.</li>}
         </ul>
-        <p className="mt-3 text-xs text-[var(--muted)]">Sperren, löschen und weitere Administratoren ernennen, zum Beispiel für die Personalabteilung: <Link href="/admin#users" className="underline">Administration → Nutzerverwaltung</Link>, dort anhand der Kennung.</p>
+        <p className="mt-3 text-xs text-[var(--muted)]">Sperren, löschen und weitere Administratoren ernennen, zum Beispiel für die Personalabteilung: <Link href="/admin/users" className="underline">Administration → Nutzerverwaltung</Link>, dort anhand der Kennung.</p>
       </Section>
 
       <Section title="Konto anlegen">

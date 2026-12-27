@@ -25,7 +25,7 @@ test("an administrator selects old backups and deletes them", async ({ page, bas
     }
     await route.fulfill({ json: { automatic: true, lastAt: "2026-01-03T03:15:00Z", overdue: false, backups, job, jobAt: job === "idle" ? null : "2026-01-03T09:00:00Z" } });
   });
-  await page.goto("/admin");
+  await page.goto("/admin/backups");
   const section = page.locator("#backups");
   const boxes = section.getByRole("checkbox");
   await expect(boxes).toHaveCount(3);

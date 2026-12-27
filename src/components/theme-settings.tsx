@@ -1,5 +1,6 @@
 "use client";
 
+import { Hint, Section } from "@/app/settings/ui";
 import { useThemePreference, type ThemePreference } from "./theme-provider";
 
 const options: Array<{ value: ThemePreference; label: string; description: string }> = [
@@ -12,11 +13,8 @@ export function ThemeSettings() {
   const { preference, setPreference } = useThemePreference();
 
   return (
-    <section className="zeit-theme-settings mt-6 rounded-2xl border border-[var(--line)] bg-white p-5">
-      <div>
-        <h2 className="text-lg font-bold">Darstellung</h2>
-        <p className="mt-1 text-sm text-[var(--muted)]">Wähle, wie Zeitlotse auf diesem Gerät aussehen soll. Die Auswahl wird lokal gespeichert.</p>
-      </div>
+    <Section title="Darstellung">
+      <Hint>Wähle, wie Zeitlotse auf diesem Gerät aussehen soll. Die Auswahl wird lokal gespeichert.</Hint>
       <div className="mt-4 grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Darstellung auswählen">
         {options.map((option) => (
           <button
@@ -32,6 +30,6 @@ export function ThemeSettings() {
           </button>
         ))}
       </div>
-    </section>
+    </Section>
   );
 }

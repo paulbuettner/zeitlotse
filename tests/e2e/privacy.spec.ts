@@ -4,15 +4,15 @@ import { signIn } from "./sign-in";
 test("the operator's details from the administration appear on the public privacy page", async ({ page, baseURL }) => {
   test.skip(!process.env.TEST_DATABASE_URL, "Braucht TEST_DATABASE_URL.");
   await signIn(page, baseURL!);
-  await page.goto("/admin");
+  await page.goto("/admin/privacy");
   await page.getByLabel("Name oder Firma").fill("Beispiel <b>GmbH</b>");
   await page.getByLabel(/^Anschrift/).fill("Musterweg 1\n12345 Musterstadt");
   await page.getByLabel("E-Mail-Adresse", { exact: true }).fill("datenschutz@example.test");
   await page.getByLabel(/^Rechtsgrundlage/).fill("Testgrundlage");
   await page.getByLabel(/^Speicherdauer/).fill("Testfrist");
   await expect(page.getByText("Es fehlt noch: Eingesetzte Dienstleister")).toBeVisible();
-  await page.getByLabel(/^Dein aktuelles Passwort zur Bestätigung/).last().fill("E2E-Passwort-fuer-Tests-1");
-  await page.getByRole("button", { name: "Konfiguration speichern" }).click();
+  await page.getByLabel(/^Dein aktuelles Passwort zur Bestätigung/).fill("E2E-Passwort-fuer-Tests-1");
+  await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Konfiguration gespeichert.")).toBeVisible();
 
   await page.context().clearCookies();

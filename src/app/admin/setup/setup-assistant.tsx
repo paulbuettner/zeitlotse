@@ -142,7 +142,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
             <ul className="mt-2 space-y-2 text-sm">
               {opens && <li>Neue Personen registrieren sich unter <strong className="select-all break-all">{settings.betterAuthUrl.replace(/\/$/, "")}/register</strong></li>}
               {managed && <li><Link href="/employer" className="text-[var(--brand)] underline">Konten für Mitarbeitende anlegen</Link> (dafür brauchst du zuerst einen zweiten Faktor)</li>}
-              <li><Link href="/admin#updates" className="text-[var(--brand)] underline">Updates über die Weboberfläche</Link> (einmalig auf dem Server freischalten)</li>
+              <li><Link href="/admin/updates" className="text-[var(--brand)] underline">Updates über die Weboberfläche</Link> (einmalig auf dem Server freischalten)</li>
               <li><Link href="/security" className="text-[var(--brand)] underline">Dein Administratorkonto mit einem zweiten Faktor schützen</Link></li>
             </ul>
             <button type="button" onClick={() => router.push("/")} className={"mt-5 " + primaryButton}>Weiter</button>
@@ -199,7 +199,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
             )}
             {step === 4 && (
               <>
-                {settings.setupCompleted ? <Hint>Zeitlotse läuft als {managed ? "Arbeitgeber" : "Einzelnutzung"}. Das änderst du in der <Link href="/admin#mode" className="underline">Administration</Link>.</Hint> : <>
+                {settings.setupCompleted ? <Hint>Zeitlotse läuft als {managed ? "Arbeitgeber" : "Einzelnutzung"}. Das änderst du in der <Link href="/admin/mode" className="underline">Administration</Link>.</Hint> : <>
                   <Hint>Wer nutzt diese Installation?</Hint>
                   <div className="mt-4 grid gap-2">
                     <Choice name="usage" checked={!managed} onChange={() => setUsage("single")} title="Einzelnutzung">Jede Person verwaltet ihre Zeiten selbst. Niemand sonst sieht sie</Choice>

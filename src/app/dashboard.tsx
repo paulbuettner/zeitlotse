@@ -229,7 +229,7 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
         <div><p className="zeit-eyebrow" suppressHydrationWarning>{dateLabel}</p><h1 suppressHydrationWarning>{greeting}.</h1><p className="zeit-subtitle">Hier ist dein Tag. Und alles, was du daraus machst.</p></div>
         <div className="zeit-current-time"><span>Lokale Uhrzeit</span><strong suppressHydrationWarning>{timeLabel}</strong><small>{snapshot?.timezone || "Europe/Berlin"}</small></div>
       </section>
-      {managedBy && <p className="mb-4 text-sm text-[var(--muted)]">{managedBy.name} verwaltet dieses Konto. <Link href="/settings#access-log" className="underline">Zugriffe auf meine Daten</Link></p>}
+      {managedBy && <p className="mb-4 text-sm text-[var(--muted)]">{managedBy.name} verwaltet dieses Konto. <Link href="/settings/privacy" className="underline">Zugriffe auf meine Daten</Link></p>}
 
       <InstallHint />
       <section className="zeit-stat-grid" aria-label="Kennzahlen">
@@ -265,7 +265,7 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
           {waiting.length > 0 && <p role="status" className="zeit-feedback">{waiting.length} Buchung(en) warten auf die Übertragung.</p>}
           {refused.length > 0 && <div role="alert" className="zeit-feedback">
             <strong>Nicht übernommene Buchungen</strong>
-            {managedBy ? <p>Melde fehlende Zeiten deinem Arbeitgeber ({managedBy.contact}) und verwirf danach den Eintrag.</p> : <p>Trage fehlende Zeiten in den <Link href="/settings#manual-entry" className="underline">Einstellungen</Link> nach und verwirf danach den Eintrag.</p>}
+            {managedBy ? <p>Melde fehlende Zeiten deinem Arbeitgeber ({managedBy.contact}) und verwirf danach den Eintrag.</p> : <p>Trage fehlende Zeiten in den <Link href="/settings/entries" className="underline">Einstellungen</Link> nach und verwirf danach den Eintrag.</p>}
             <ul>{refused.map((item) => <li key={item.idempotencyKey} className="mt-2 flex flex-wrap items-center justify-between gap-2"><span>{item.ownerUserId && <>{actionLabels[item.action]} · {formatDay(item.occurredAt, snapshot?.timezone)} {formatTime(item.occurredAt, snapshot?.timezone)} · </>}{item.rejection}</span><button onClick={() => void discard(item)} className="underline">Verwerfen</button></li>)}</ul>
           </div>}
         </section>

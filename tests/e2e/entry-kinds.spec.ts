@@ -15,7 +15,7 @@ test("the calendar offers only the chosen kinds and keeps existing entries", asy
   await expect(tile("Bereitschaft")).toBeVisible();
   await page.getByRole("link", { name: "Auswahl der Vorlagen ändern" }).click();
   const section = page.locator("#entry-kinds");
-  await expect(section.getByRole("heading")).toBeInViewport({ timeout: 20_000 });
+  await expect(section.getByRole("checkbox").first()).toBeVisible({ timeout: 20_000 });
   const all = await section.getByRole("checkbox").all();
   for (const box of all) await box.uncheck();
   await expect(section.getByRole("button", { name: "Speichern" })).toBeDisabled();

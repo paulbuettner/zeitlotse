@@ -77,7 +77,7 @@ export function EntryForm({ offered, period, values, editing, busy, entries, sta
             </label>
           ))}
         </div>
-        {!employer && <Link href="/settings#entry-kinds" className={"mt-2 inline-block text-xs " + editLink}>Auswahl der Vorlagen ändern</Link>}
+        {!employer && <Link href="/settings/entry-kinds" className={"mt-2 inline-block text-xs " + editLink}>Auswahl der Vorlagen ändern</Link>}
       </fieldset>
       {school ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">

@@ -13,7 +13,7 @@ test("an administrator writes to a single account", async ({ page, baseURL }) =>
     if (route.request().method() === "POST") sent.push(route.request().postDataJSON());
     await route.fulfill({ json: { mailReady: false, messages: sent.map(({ id, title, channels }) => ({ id, title, channels, createdAt: "2026-01-03T09:00:00Z", recipients: 1, sent: 1, waiting: 0, failed: 0 })) } });
   });
-  await page.goto("/admin");
+  await page.goto("/admin/messages");
   const section = page.locator("#messages");
   await section.getByLabel("Betreff").fill("Wartung heute Abend");
   await section.getByRole("textbox", { name: "Nachricht" }).fill("Zeitlotse ist ab 18 Uhr kurz nicht erreichbar.");

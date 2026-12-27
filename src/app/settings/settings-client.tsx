@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { useTimeFormat } from "@/components/time-format";
-import { ThemeSettings } from "@/components/theme-settings";
-import { apiFetch, errorText } from "@/lib/api-client";
-import { formatCalendarDate } from "@/lib/format";
 import { useAccount } from "@/components/account";
+import { ThemeSettings } from "@/components/theme-settings";
+import { useTimeFormat } from "@/components/time-format";
+import { apiFetch, errorText } from "@/lib/api-client";
+import { TopicPage } from "./menu";
 import { AccessLogSection } from "./sections/access-log-section";
 import { DeleteAccountSection } from "./sections/delete-account-section";
 import { EntryKindsSection } from "./sections/entry-kinds-section";
-import { InfoSections } from "./sections/info-sections";
+import { ExportSection } from "./sections/export-section";
 import { InstallSection } from "./sections/install-section";
 import { LabourHintsSection } from "./sections/labour-hints-section";
 import { ProfileSection } from "./sections/profile-section";
@@ -20,19 +19,16 @@ import { ScheduleSection } from "./sections/schedule-section";
 import { TimeEntrySection } from "./sections/time-entry-section";
 import { TimeFormatSection } from "./sections/time-format-section";
 import type { Profile, Run } from "./types";
-import { Hint, primaryButton, Section } from "./ui";
 
-export function SettingsClient({ timezone }: { timezone: string }) {
+export function SettingsClient({ slug, title, timezone }: { slug: string; title: string; timezone: string }) {
   const timeFormat = useTimeFormat();
   const { managedBy } = useAccount();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const needsProfile = ["profile", "labour-hints", "entry-kinds"].includes(slug);
 
-  useEffect(() => { void apiFetch<Profile>("/api/v1/profile").then(setProfile).catch((error: unknown) => setMessage(errorText(error))); }, []);
-
-  // Sections that wait for the profile do not exist yet when a link to them is opened.
-  useEffect(() => { if (profile && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, [profile]);
+  useEffect(() => { if (needsProfile) void apiFetch<Profile>("/api/v1/profile").then(setProfile).catch((error: unknown) => setMessage(errorText(error))); }, [needsProfile]);
 
   const run: Run = async (task) => {
     setBusy(true);
@@ -44,35 +40,18 @@ export function SettingsClient({ timezone }: { timezone: string }) {
   const props = { timezone, busy, run };
 
   return (
-    <main className="zeit-settings-page mx-auto max-w-4xl">
-      <h1 className="mt-2 text-3xl font-bold">Einstellungen</h1>
-      {managedBy
-        ? <p className="mt-2 text-sm">{managedBy.name} verwaltet dieses Konto seit dem {formatCalendarDate(managedBy.since)}. Änderungen an Zeiten, Urlaub und Arbeitszeitmodell nimmt dein Arbeitgeber vor: <a href={"mailto:" + managedBy.contact} className="text-[var(--brand)] underline">{managedBy.contact}</a></p>
-        : <p className="mt-2 text-sm"><Link href="/welcome" className="text-[var(--brand)] underline">Einrichtungsassistent öffnen</Link></p>}
-      <ThemeSettings />
-      {/* Sticky, because the forms are far below the top of this long page. */}
+    <TopicPage title={title} back={{ href: "/settings", label: "Einstellungen" }}>
+      {/* Sticky, because some forms are far below the top. */}
       {message && <p role="status" className="sticky top-2 z-10 mt-4 rounded-xl border border-[var(--line)] bg-slate-50 p-3 text-sm shadow-sm">{message}</p>}
-      <AccessLogSection timezone={timezone} />
-      <InstallSection {...props} />
-      <TimeFormatSection {...props} />
-      <ProfileSection {...props} profile={profile} />
-      {profile && <ReportDetailsSection {...props} profile={profile} />}
-      <Section title="Benachrichtigungen">
-        <Hint>Lass dich per Push-Nachricht, ntfy oder E-Mail an fehlende Tage, vergessenes Ausstempeln oder deinen Gleitzeitsaldo erinnern.</Hint>
-        <Link href="/settings/notifications" className={"mt-4 inline-flex text-sm " + primaryButton}>Benachrichtigungen einstellen</Link>
-      </Section>
-      {/* A new form, so its hours follow a changed display. */}
-      <ScheduleSection key={timeFormat} {...props} />
-      {profile && <LabourHintsSection {...props} profile={profile} />}
-      <TimeEntrySection {...props} />
-      <QuickStampSection {...props} />
-      {profile && !managedBy && <EntryKindsSection {...props} profile={profile} />}
-      <Section title="Urlaub, Feiertage, freie Tage und Berufsschule">
-        <Hint>{managedBy ? "Deine freien Tage stehen im Kalender. Eintragen kann sie nur dein Arbeitgeber." : "Alle freien Tage trägst du direkt im Kalender ein, auch Krankheit, Berufsschule und gesetzliche Feiertage."}</Hint>
-        <Link href="/calendar" className={"mt-4 inline-flex text-sm " + primaryButton}>Kalender öffnen</Link>
-      </Section>
-      <InfoSections />
-      {!managedBy && <DeleteAccountSection {...props} />}
-    </main>
+      {slug === "schedules" && <ScheduleSection key={timeFormat} {...props} />}
+      {slug === "entries" && <TimeEntrySection {...props} />}
+      {slug === "entry-kinds" && profile && !managedBy && <EntryKindsSection {...props} profile={profile} />}
+      {slug === "quick-stamp" && <QuickStampSection {...props} />}
+      {slug === "labour-hints" && profile && <LabourHintsSection {...props} profile={profile} />}
+      {slug === "display" && <><ThemeSettings /><TimeFormatSection {...props} /></>}
+      {slug === "install" && <InstallSection {...props} />}
+      {slug === "profile" && <><ProfileSection {...props} profile={profile} />{profile && <ReportDetailsSection {...props} profile={profile} />}</>}
+      {slug === "privacy" && <><AccessLogSection timezone={timezone} /><ExportSection />{!managedBy && <DeleteAccountSection {...props} />}</>}
+    </TopicPage>
   );
 }

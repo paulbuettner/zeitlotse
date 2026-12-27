@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { ErrorBox } from "@/components/assistant";
 import { apiFetch, errorText } from "@/lib/api-client";
 import { currentPushSubscription, pushSupported, subscribeToPush } from "@/lib/push";
 import { formatHours, parseHours, parseSignedHours, type TimeFormat } from "@/lib/format";
 import type { NotificationSettings } from "@/server/notifications";
+import { TopicPage } from "@/app/settings/menu";
 import { editLink, Field, Hint, primaryButton, secondaryButton, Section } from "../ui";
 
 type NtfyTopic = { server: string; topic: string };
@@ -253,9 +253,7 @@ export function NotificationsClient({ email }: { email: string }) {
   useEffect(() => { void apiFetch<Answer>("/api/v1/notifications").then(setAnswer).catch((reason: unknown) => setError(errorText(reason))); }, []);
 
   return (
-    <main className="zeit-settings-page mx-auto max-w-2xl">
-      <Link href="/settings" className="text-sm font-semibold text-[var(--brand)] underline">← Einstellungen</Link>
-      <h1 className="mt-8 text-3xl font-bold">Benachrichtigungen</h1>
+    <TopicPage title="Benachrichtigungen" back={{ href: "/settings", label: "Einstellungen" }}>
       {answer && <PushSection {...answer} />}
       {answer && <NtfySection {...answer} />}
       <Section title="Worüber du informiert wirst">
@@ -263,6 +261,6 @@ export function NotificationsClient({ email }: { email: string }) {
         {error && <ErrorBox>{error}</ErrorBox>}
         {answer ? <NotificationsForm {...answer} email={email} /> : !error && <Hint>Wird geladen …</Hint>}
       </Section>
-    </main>
+    </TopicPage>
   );
 }

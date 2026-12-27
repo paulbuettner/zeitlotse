@@ -21,7 +21,7 @@ for (const [device, steps] of [["Pixel 7", /drei Punkte/], ["iPhone SE", /Teilen
         await expect(page.getByRole("button", { name: /^(Kommen|Gehen)/ })).toBeEnabled();
         await expect(hint).toBeHidden();
       }
-      await page.goto("/settings");
+      await page.goto("/settings/install");
       const section = page.locator("#install");
       const button = section.getByRole("button", { name: "Zum Startbildschirm hinzufügen" });
       // Chromium may offer its own dialog here as well.

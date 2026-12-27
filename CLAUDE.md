@@ -16,6 +16,7 @@ Selbst gehostete Arbeitszeiterfassung: Next.js 16 (App Router), React 19, TypeSc
 - `src/domain/`: reine Fachlogik ohne Framework- oder DB-Importe, Tests liegen daneben
 - `src/app/api/v1/*/route.ts`: API, überwiegend mit direktem SQL über `pool` (`pg`)
 - `src/app/<seite>/`: `page.tsx` plus zugehörige `*-client.tsx` oder `*-form.tsx`; Startseite ist `src/app/dashboard.tsx`
+- Einstellungen und Administration: Übersicht mit einer Seite je Thema. Neue Themen in `src/app/settings/pages.ts` bzw. `src/app/admin/pages.ts` eintragen, Oberfläche aus `src/app/settings/menu.tsx`
 - `src/components/app-shell.tsx`: Navigation um jede Seite mit Anmeldung. Farben nur über die Variablen in `globals.css`, dort je Design einmal gepflegt; Hauptbuttons mit `--action`
 - `src/server/`: serverseitige Helfer (Stempeln, Admin, Origin-Prüfung); `src/lib/`: Auth, DB-Pool, Offline-Queue, Validierung
 - `src/server/notifications.ts`, `notification-worker.ts`: Benachrichtigungen per E-Mail und Push (`push.ts`) über Outbox, siehe `docs/notifications.md`. E-Mails nur mit `renderMail` aus `src/lib/mail-layout.ts` gestalten
@@ -43,5 +44,5 @@ Bei Programmieraufgaben den Skill `ponytail` nutzen (`.claude/skills/`, Version 
 ## Token sparen
 
 - Nicht komplett lesen: `package-lock.json`, `LICENSE`, `THIRD_PARTY_NOTICES.md`. `llms.txt` und `docs/installation.md` nur bei Installationsthemen.
-- In großen Dateien erst suchen, dann Ausschnitte lesen: `settings-client.tsx`, `dashboard.tsx`, `reports-client.tsx`, `globals.css`.
+- In großen Dateien erst suchen, dann Ausschnitte lesen: `dashboard.tsx`, `reports-client.tsx`, `globals.css`.
 - Bei Bedarf nachschlagen: Berechnungsregeln in `docs/domain-model.md`, Architektur und Sicherheit in `docs/architecture.md`.

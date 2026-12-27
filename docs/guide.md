@@ -78,7 +78,7 @@ Nach der ersten Anmeldung führt dich ein Assistent durch die wichtigsten Angabe
 | Startwerte | Bisheriger Gleitzeitsaldo, Stundenanzeige und Angaben für den Arbeitszeitnachweis |
 | Prüfen | Übersicht; erst hier wird alles zusammen gespeichert |
 
-Mit **Später einrichten** überspringst du den Assistenten. Du findest ihn jederzeit oben in den **Einstellungen**. Bis dahin gilt für neue Konten ein Standardmodell von Montag bis Freitag mit den Wochenstunden aus der Administration (ab Werk 40), das der Assistent ersetzt. Ein eigenes Arbeitszeitmodell und ein bereits benutztes Gleitzeitkonto ändert er nicht. Feiertage und Schultage werden ab dem Tag eingetragen, ab dem deine Arbeitszeit gilt. Schulferien kennt Zeitlotse nicht; diese Tage löschst du im Kalender. Ist der Feiertagsdienst nicht erreichbar, wird alles andere trotzdem gespeichert.
+Mit **Später einrichten** überspringst du den Assistenten. Du findest ihn jederzeit unten in den **Einstellungen**. Bis dahin gilt für neue Konten ein Standardmodell von Montag bis Freitag mit den Wochenstunden aus der Administration (ab Werk 40), das der Assistent ersetzt. Ein eigenes Arbeitszeitmodell und ein bereits benutztes Gleitzeitkonto ändert er nicht. Feiertage und Schultage werden ab dem Tag eingetragen, ab dem deine Arbeitszeit gilt. Schulferien kennt Zeitlotse nicht; diese Tage löschst du im Kalender. Ist der Feiertagsdienst nicht erreichbar, wird alles andere trotzdem gespeichert.
 
 ### Weiteres Konto registrieren
 
@@ -155,7 +155,7 @@ Willst du nicht bis zum nächsten Morgen warten, kannst du den Abschluss im Dash
 
 ### Zeitzone festlegen
 
-Öffne **Einstellungen → Profil und Zeitzone**. Für Deutschland ist in der Regel `Europe/Berlin` passend. Verwendet wird eine gültige IANA-Zeitzone.
+Öffne **Einstellungen → Profil**. Für Deutschland ist in der Regel `Europe/Berlin` passend. Verwendet wird eine gültige IANA-Zeitzone.
 
 Die Zeitzone beeinflusst, welchem lokalen Kalendertag Zeitbuchungen zugeordnet werden und wie Uhrzeiten angezeigt werden. Stelle sie vor der ersten regulären Erfassung korrekt ein.
 
@@ -177,7 +177,7 @@ Arbeitszeitmodelle sind historisch. Lege für eine Änderung ein neues Modell mi
 
 ## Manuelle Zeitbuchungen
 
-Unter **Einstellungen → Manuelle Zeitbuchung** kannst du vergessene oder nachzutragende Arbeits- und Pausenzeiten ergänzen.
+Unter **Einstellungen → Zeitbuchungen** kannst du vergessene oder nachzutragende Arbeits- und Pausenzeiten ergänzen.
 
 Erforderlich sind:
 - Art: Arbeitszeit oder Pause
@@ -303,7 +303,7 @@ Als Pause zählen Unterbrechungen ab 15 Minuten, auch Ausstempeln. Nachtschichte
 
 Das PDF enthält für den angezeigten Zeitraum jeden Kalendertag mit Kommen, Gehen, Pause, Ist, Soll, Saldo und Bemerkung, dazu die Summen und den Stand des Gleitzeitkontos. Der linke Rand ist breit genug zum Lochen und Abheften. Bei längeren Zeiträumen beginnt jeder Monat auf einer neuen Seite. Hat ein Tag mehr als zwölf Buchungen, stehen dort nur die erste und die letzte Zeit mit einem Hinweis.
 
-Im Kopf stehen dein Name, der Arbeitgeber, die Personalnummer und die Zeitausweisnummer. Die letzten drei trägst du unter **Einstellungen → Angaben für den Arbeitszeitnachweis** ein; alle sind freiwillig. Noch nicht abgeschlossene Tage sind gekennzeichnet, ihre Werte sind vorläufig. Buchungen über Mitternacht werden auf beide Tage aufgeteilt und enden am ersten Tag um 24:00.
+Im Kopf stehen dein Name, der Arbeitgeber, die Personalnummer und die Zeitausweisnummer. Die letzten drei trägst du unter **Einstellungen → Profil** ein; alle sind freiwillig. Noch nicht abgeschlossene Tage sind gekennzeichnet, ihre Werte sind vorläufig. Buchungen über Mitternacht werden auf beide Tage aufgeteilt und enden am ersten Tag um 24:00.
 
 ### Tagesabschluss aus dem Journal
 
@@ -334,6 +334,21 @@ Laufende Intervalle werden auf dem Dashboard live dargestellt. Sie werden erst b
 
 ## Einstellungen und Stammdaten
 
+**Einstellungen** und **Administration** zeigen eine Übersicht nach Gruppen. Jedes Thema hat eine eigene Seite, der Link oben führt zurück. In der Administration steht an einem Thema ein Hinweis, wenn dort noch etwas fehlt, zum Beispiel der Mailserver oder ein aktuelles Backup.
+
+| Einstellungen | Themen |
+|---|---|
+| Arbeitszeit | Arbeitszeitmodelle, Zeitbuchungen, Vorlagen im Kalender, Schnell stempeln, Hinweise zum Arbeitszeitgesetz |
+| App | Benachrichtigungen, Darstellung, Zeitlotse als App |
+| Konto | Profil, Sicherheit und Anmeldung, Datenschutz und Daten |
+| Hilfe | Einrichtungsassistent, Fehlerbericht |
+
+| Administration | Themen |
+|---|---|
+| Nutzer | Mitarbeitende (nur im Arbeitgebermodus), Nutzerverwaltung, Nachrichtencenter, Neue Konten |
+| Installation | Nutzung, E-Mail-Versand, Angaben für die Datenschutzseite, Adresse und Passkeys |
+| Wartung | Version und Updates, Backups, Einrichtungsassistent |
+
 ### Benachrichtigungen
 
 Unter **Einstellungen → Benachrichtigungen** schaltest du Hinweise einzeln ein: für Tage ohne Erfassung, eine sehr lange laufende Arbeitszeit, Grenzwerte beim Gleitzeitkonto, das erreichte Tagessoll (Feierabend) und jeden Tagesabschluss von Hand. Anfangs ist alles aus. Sie kommen per E-Mail und als Push-Nachricht auf jedes Gerät, auf dem du Push einschaltest, auf Wunsch auch an die [ntfy-App](ntfy.md). Auf dem iPhone geht das nur in der App auf dem Home-Bildschirm. Die Nachrichten enthalten keine Zeiten oder Salden. Zusätzlich kann die Administration dir eigene Mitteilungen schicken, zum Beispiel vor einer Wartung. [Mehr dazu](notifications.md)
@@ -349,11 +364,11 @@ Die Auswahl wird lokal in diesem Browser gespeichert. Sie ist geräte- bzw. brow
 
 ### Stundenanzeige
 
-Unter **Einstellungen → Stundenanzeige** wählst du jederzeit zwischen **Normale Stunden und Minuten** (`7:30`) und **Dezimalstunden (Industriestunden)** (`7,50`). Die Auswahl gilt für dein Konto auf allen Geräten, auch in PDF und CSV. Uhrzeiten wie Kommen und Gehen bleiben Uhrzeiten. In Eingabefeldern für Stunden kannst du immer beide Formen verwenden.
+Unter **Einstellungen → Darstellung** wählst du jederzeit zwischen **Normale Stunden und Minuten** (`7:30`) und **Dezimalstunden (Industriestunden)** (`7,50`). Die Auswahl gilt für dein Konto auf allen Geräten, auch in PDF und CSV. Uhrzeiten wie Kommen und Gehen bleiben Uhrzeiten. In Eingabefeldern für Stunden kannst du immer beide Formen verwenden.
 
 ### Datenexport
 
-Unter **Einstellungen → Datenschutz und Datenexport** kannst du **Meine Daten exportieren (JSON)** aufrufen. Der Export enthält die deinem Konto zugeordneten Profildaten einschließlich Arbeitgeber, Personal- und Zeitausweisnummer, Arbeitszeitmodelle, Arbeitstage, Zeitbuchungen, Abwesenheiten, Berufsschulvorlagen und -tage, Bereitschaften, Journalbuchungen samt Korrekturen, Urlaubsansprüche, Notizen, Benachrichtigungseinstellungen und versendete Hinweise, Sitzungen, Passkeys und Push-Geräte sowie Audit-Ereignisse. Die Datei ist maschinenlesbar und eignet sich für die Datenübertragung nach Art. 20 DSGVO.
+Unter **Einstellungen → Datenschutz und Daten** kannst du **Meine Daten exportieren (JSON)** aufrufen. Der Export enthält die deinem Konto zugeordneten Profildaten einschließlich Arbeitgeber, Personal- und Zeitausweisnummer, Arbeitszeitmodelle, Arbeitstage, Zeitbuchungen, Abwesenheiten, Berufsschulvorlagen und -tage, Bereitschaften, Journalbuchungen samt Korrekturen, Urlaubsansprüche, Notizen, Benachrichtigungseinstellungen und versendete Hinweise, Sitzungen, Passkeys und Push-Geräte sowie Audit-Ereignisse. Die Datei ist maschinenlesbar und eignet sich für die Datenübertragung nach Art. 20 DSGVO.
 
 Geheimnisse fehlen absichtlich: Passwort-Hash, Schlüssel für den zweiten Faktor, Recovery-Codes, Sitzungs-Tokens und die Schlüssel und Adressen der Push-Geräte sowie Thema und Zugriffstoken von ntfy. Von gespeicherten iCal-Links steht nur der Name im Export, weil die Adresse oft ein Zugangsgeheimnis enthält.
 
@@ -365,7 +380,7 @@ Ganz unten in den Einstellungen löschst du dein Konto mit deinem Passwort. Verw
 
 ### Software aktualisieren
 
-Die installierte Version steht unten auf der Startseite und unter **Einstellungen → Version und Updates**.
+Die installierte Version steht unten auf der Startseite und ganz unten unter **Einstellungen**.
 
 Administratoren sehen unter **Administration → Version und Updates** die installierte Version und prüfen mit **Auf Update prüfen**, ob es eine neue gibt. Ist das Web-Update auf dem Server [eingerichtet](installation.md#update-über-die-weboberfläche), startet **Jetzt aktualisieren** nach Eingabe des Passworts die Installation. Sonst wird das Update auf dem Server im Projektverzeichnis ausgeführt:
 
@@ -433,7 +448,7 @@ Ein Klick auf den Namen öffnet Auswertung mit PDF und CSV, Jahresübersicht, Ka
 
 ### Wenn dein Arbeitgeber dein Konto verwaltet
 
-Unter **Einstellungen → Zugriffe auf meine Daten** siehst du, wer wann welchen Bereich geöffnet oder was geändert hat, mit Begründung. Nachgetragene Zeiten sind mit dem Namen gekennzeichnet, Buchungen mit der Uhr deines Geräts mit dem Zeitpunkt des Eingangs. Stimmt etwas nicht, wende dich an die Adresse oben in den Einstellungen. Zugriffe direkt auf dem Server oder in der Datenbank erfasst das Protokoll nicht.
+Unter **Einstellungen → Datenschutz und Daten** siehst du, wer wann welchen Bereich geöffnet oder was geändert hat, mit Begründung. Nachgetragene Zeiten sind mit dem Namen gekennzeichnet, Buchungen mit der Uhr deines Geräts mit dem Zeitpunkt des Eingangs. Stimmt etwas nicht, wende dich an die Adresse oben in den Einstellungen. Zugriffe direkt auf dem Server oder in der Datenbank erfasst das Protokoll nicht.
 
 ## Sicherheit und Anmeldung
 
@@ -537,7 +552,7 @@ Der Browser-Origin wird nicht als vertrauenswürdig erkannt. Setze `BETTER_AUTH_
 
 ### Offline-Buchungen bleiben offen
 
-Stelle eine Internetverbindung her, öffne Zeitlotse erneut und melde dich bei Bedarf wieder an. Warte auf die Synchronisationsmeldung und kontrolliere anschließend den Buchungsverlauf. Eine vom Server abgelehnte Buchung wird nicht stillschweigend verworfen, sondern im Dashboard mit Grund angezeigt. Trage die Zeit bei Bedarf unter **Einstellungen → Manuelle Zeitbuchung** nach und entferne den Eintrag danach mit **Verwerfen**.
+Stelle eine Internetverbindung her, öffne Zeitlotse erneut und melde dich bei Bedarf wieder an. Warte auf die Synchronisationsmeldung und kontrolliere anschließend den Buchungsverlauf. Eine vom Server abgelehnte Buchung wird nicht stillschweigend verworfen, sondern im Dashboard mit Grund angezeigt. Trage die Zeit bei Bedarf unter **Einstellungen → Zeitbuchungen** nach und entferne den Eintrag danach mit **Verwerfen**.
 
 ### Tagesabschluss wird abgelehnt
 

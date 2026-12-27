@@ -80,6 +80,20 @@ describe("admin configuration", () => {
     await pool.query("DELETE FROM app_settings WHERE key = 'privacy_details'");
   });
 
+  it("changes only what a page sends", async () => {
+    const admin = await createUser({ role: "admin" });
+    const patch = (value: object) => call(config.PATCH, admin, "PATCH", { currentPassword: PASSWORD, ...value });
+    await patch({ ...settings, smtpPassword: "geheim" });
+    const before = await getAdminSettings();
+    expect((await patch({ defaultEmployer: "Bauhof" })).status).toBe(200);
+    expect(await getAdminSettings()).toEqual({ ...before, defaultEmployer: "Bauhof" });
+    expect((await patch({ defaultEmployer: "" })).status).toBe(200);
+    expect(await getAdminSettings()).toEqual({ ...before, defaultEmployer: "" });
+    // The stored password is protected as well if the page leaves out the server.
+    expect((await patch({ smtpSecure: true })).status).toBe(400);
+    expect((await patch({ smtpUser: "anderer" })).status).toBe(400);
+  });
+
   it("does not send the stored SMTP password to a new server", async () => {
     const admin = await createUser({ role: "admin" });
     await call(config.PATCH, admin, "PATCH", { ...settings, smtpPassword: "geheim" });

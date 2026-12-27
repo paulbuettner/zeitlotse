@@ -184,7 +184,7 @@ Textvorschlag für die erste Anmeldung:
 >
 > Du stempelst selbst. Änderungen nimmt dein Arbeitgeber vor. Stimmt etwas nicht, wende dich an **[Kontakt]**.
 >
-> Deine Notizen und Anmeldedaten sehen die Administratoren in Zeitlotse nicht. Jeder Zugriff und jede Änderung wird protokolliert. Unter **Einstellungen → Zugriffe auf meine Daten** siehst du, wer wann was geöffnet oder geändert hat.
+> Deine Notizen und Anmeldedaten sehen die Administratoren in Zeitlotse nicht. Jeder Zugriff und jede Änderung wird protokolliert. Unter **Einstellungen → Datenschutz und Daten** siehst du, wer wann was geöffnet oder geändert hat.
 >
 > [Datenschutzhinweise lesen] [Verstanden]
 

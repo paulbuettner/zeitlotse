@@ -58,12 +58,19 @@ test("an administrator manages an employee, who sees every access", async ({ pag
       await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
     }
 
-    await person.goto("/settings");
+    await person.goto("/settings/privacy");
     const log = person.locator("#access-log");
     await expect(log.getByText("Zeitbuchung nachgetragen")).toBeVisible();
     await expect(log.getByText("Grund: Stempeln vergessen")).toBeVisible();
     await expect(log.getByText("Angesehen: Auswertung")).toBeVisible();
+    // Managed people neither delete their account nor add times or choose entry kinds.
+    await expect(person.getByRole("button", { name: "Konto endgültig löschen" })).toHaveCount(0);
+    await person.goto("/settings/entries");
+    await expect(person.getByText(/^Fehlt eine Zeit/)).toBeVisible();
     await expect(person.getByRole("button", { name: "Manuelle Buchung speichern" })).toHaveCount(0);
+    await person.goto("/settings");
+    await expect(person.getByRole("link", { name: /^Zeitbuchungen/ })).toBeVisible();
+    await expect(person.getByRole("link", { name: /^Vorlagen im Kalender/ })).toHaveCount(0);
     await context.close();
   } finally {
     await mode("single");

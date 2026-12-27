@@ -41,7 +41,7 @@ export function TimeEntrySection({ timezone, busy, run }: SectionProps) {
         <Field label={"Ende (" + timezone + ")"} type="datetime-local" step="60" value={form.endsAt} onChange={(event) => setForm({ ...form, endsAt: event.target.value })} />
       </div>
       <button disabled={busy || !form.startsAt || !form.endsAt || form.reason.trim().length < 5} onClick={() => void save()} className={"mt-4 " + secondaryButton}>Manuelle Buchung speichern</button>
-      <h3 className="mt-6 border-t border-[var(--line)] pt-4 font-semibold">Zeitbuchungen</h3>
+      <h3 className="mt-6 border-t border-[var(--line)] pt-4 font-semibold">Vorhandene Buchungen</h3>
       </>}
       {range.inputs}
       {error}

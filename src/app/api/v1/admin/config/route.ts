@@ -16,23 +16,23 @@ import { getAdminSettings, saveAdminSettings } from "@/server/admin-settings";
 export const runtime = "nodejs";
 const privacy = z.object(Object.fromEntries(privacyFields.map(({ key, max }) => [key, z.string().trim().max(max)])) as Record<keyof PrivacyDetails, z.ZodString>)
   .extend({ email: z.union([z.literal(""), z.string().trim().max(255).email()]) });
+/** Every page of the administration sends only its own values, the rest stays as it is. */
 const schema = z.object({
   smtpHost: z.string().trim().max(255).regex(/^[A-Za-z0-9.:_-]*$/),
   smtpPort: z.number().int().min(1).max(65535),
   smtpSecure: z.boolean(),
   smtpUser: z.string().trim().max(255),
-  smtpPassword: z.string().max(500).optional(),
+  smtpPassword: z.string().max(500),
   smtpFrom: z.string().trim().max(255),
   allowRegistration: z.boolean(),
   defaultTimezone: z.string().max(100).refine((name) => isKnownTimezone(name)),
-  defaultEmployer: z.string().trim().max(120).optional(),
-  defaultFederalState: z.enum(["", ...states]).optional(),
-  defaultWeekMinutes: z.number().int().min(60).max(7200).optional(),
-  defaultTimeFormat: z.enum(["clock", "decimal"]).optional(),
-  privacy: privacy.optional(),
-  completeSetup: z.literal(true).optional(),
-  currentPassword: z.string().min(1).max(128),
-});
+  defaultEmployer: z.string().trim().max(120),
+  defaultFederalState: z.enum(["", ...states]),
+  defaultWeekMinutes: z.number().int().min(60).max(7200),
+  defaultTimeFormat: z.enum(["clock", "decimal"]),
+  privacy,
+  completeSetup: z.literal(true),
+}).partial().extend({ currentPassword: z.string().min(1).max(128) });
 
 export async function GET() {
   const admin = await requireAdminApi();
@@ -59,26 +59,16 @@ export async function PATCH(request: Request) {
   const changed = (Object.keys(value) as Array<keyof typeof value>).filter((key) => value[key] !== undefined && JSON.stringify(value[key]) !== JSON.stringify(current[key]));
   // The stored SMTP password must not be sent to a server chosen later without knowing it.
   const connectionChanged = changed.some((key) => ["smtpHost", "smtpPort", "smtpSecure", "smtpUser"].includes(key));
-  if (connectionChanged && value.smtpHost && current.smtpPasswordConfigured && !smtpPassword) {
+  if (connectionChanged && (value.smtpHost ?? current.smtpHost) && current.smtpPasswordConfigured && !smtpPassword) {
     return NextResponse.json({ error: "Gib bei geändertem SMTP-Server, Port, TLS-Modus oder Benutzer auch das SMTP-Passwort erneut ein." }, { status: 400 });
   }
 
-  const values = {
-    smtp_host: value.smtpHost,
-    smtp_port: String(value.smtpPort),
-    smtp_secure: String(value.smtpSecure),
-    smtp_user: value.smtpUser,
-    ...(smtpPassword ? { smtp_password: smtpPassword } : {}),
-    smtp_from: value.smtpFrom,
-    registration_enabled: String(value.allowRegistration),
-    app_timezone: value.defaultTimezone,
-    ...(value.defaultEmployer === undefined ? {} : { default_employer: value.defaultEmployer }),
-    ...(value.defaultFederalState === undefined ? {} : { default_federal_state: value.defaultFederalState }),
-    ...(value.defaultWeekMinutes === undefined ? {} : { default_week_minutes: String(value.defaultWeekMinutes) }),
-    ...(value.defaultTimeFormat === undefined ? {} : { default_time_format: value.defaultTimeFormat }),
-    ...(value.privacy === undefined ? {} : { privacy_details: JSON.stringify(value.privacy) }),
-    ...(completeSetup ? { setup_completed: "true" } : {}),
-  };
+  const values = Object.fromEntries(Object.entries({
+    smtp_host: value.smtpHost, smtp_port: value.smtpPort, smtp_secure: value.smtpSecure, smtp_user: value.smtpUser, smtp_password: smtpPassword || undefined, smtp_from: value.smtpFrom,
+    registration_enabled: value.allowRegistration, app_timezone: value.defaultTimezone,
+    default_employer: value.defaultEmployer, default_federal_state: value.defaultFederalState, default_week_minutes: value.defaultWeekMinutes, default_time_format: value.defaultTimeFormat,
+    privacy_details: value.privacy && JSON.stringify(value.privacy), setup_completed: completeSetup,
+  }).flatMap(([key, entry]) => entry === undefined ? [] : [[key, String(entry)]]));
   try {
     await withTransaction(async (client) => {
       await assertAdmin(client, admin.userId);

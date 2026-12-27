@@ -30,7 +30,7 @@ export function AssignmentClient({ kind, employer, contact, from }: { kind: "cre
         <p>{asked ? <><strong>{employer}</strong> fragt, ob dein Konto dazugehören soll. Stimmst du zu, sehen und verwalten die Administratoren dort ab heute, dem <strong>{from}</strong>,</> : <>Dieses Konto wurde von <strong>{employer}</strong> angelegt. Die Administratoren dort sehen und verwalten ab dem <strong>{from}</strong></>} deine Buchungen, Pausen, Tagesabschlüsse, Salden, dein Arbeitszeitmodell sowie Urlaub und Abwesenheiten, auch Krankheitstage.</p>
         {asked && <p>Alles vor diesem Tag bleibt privat. Du kannst es weiter ansehen und exportieren, aber nicht mehr ändern. Lehnst du ab, ändert sich nichts.</p>}
         <p>Du stempelst selbst. Änderungen nimmt dein Arbeitgeber vor. Stimmt etwas nicht, wende dich an <a href={"mailto:" + contact} className="text-[var(--brand)] underline">{contact}</a>.</p>
-        <p>Deine Notizen und Anmeldedaten sehen die Administratoren in Zeitlotse nicht. Jeder Zugriff und jede Änderung wird protokolliert. Unter <strong>Einstellungen → Zugriffe auf meine Daten</strong> siehst du, wer wann was geöffnet oder geändert hat.</p>
+        <p>Deine Notizen und Anmeldedaten sehen die Administratoren in Zeitlotse nicht. Jeder Zugriff und jede Änderung wird protokolliert. Unter <strong>Einstellungen → Datenschutz und Daten</strong> siehst du, wer wann was geöffnet oder geändert hat.</p>
         <p><Link href="/privacy" className="text-[var(--brand)] underline">Datenschutzhinweise lesen</Link></p>
         {error && <ErrorBox>{error}</ErrorBox>}
         <div className="flex flex-wrap gap-2">

@@ -8,7 +8,7 @@ const stampLink = () => window.location.origin + "/#stempeln";
 export function QuickStampSection({ busy, run }: SectionProps) {
   const [code, setCode] = useState("");
   return (
-    <Section title="Schnell stempeln mit QR-Code oder NFC" id="quick-stamp">
+    <Section title="Schnell stempeln" id="quick-stamp">
       <Hint>Klebe einen QR-Code oder NFC-Aufkleber an deinen Arbeitsplatz. Handy dranhalten, dann sind die Knöpfe für Kommen und Gehen sofort da. Der Code ist für alle gleich und enthält keine persönlichen Daten.</Hint>
       <div className="mt-4 flex flex-wrap gap-2 text-sm">
         <button type="button" disabled={busy} onClick={() => void run(async () => {

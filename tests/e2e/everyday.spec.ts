@@ -48,14 +48,16 @@ test("the stamp link leads to the buttons, and the day takes a note", async ({ p
 });
 
 test("settings offer the QR code, the hints and deleting the account", async ({ page }) => {
-  await page.goto("/settings");
+  await page.goto("/settings/quick-stamp");
   await page.getByRole("button", { name: "QR-Code anzeigen" }).click();
   await expect(page.getByRole("img", { name: "QR-Code zum Stempeln" })).toBeVisible();
+  await page.goto("/settings/labour-hints");
   const hints = page.locator("#labour-hints");
   await hints.getByLabel("Hinweise anzeigen").uncheck();
   await hints.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Hinweise zum Arbeitszeitgesetz gespeichert.")).toBeVisible();
   page.on("dialog", (dialog) => dialog.accept());
+  await page.goto("/settings/privacy");
   const removal = page.locator("#delete-account");
   await removal.getByLabel(/^Dein aktuelles Passwort/).fill("E2E-Passwort-fuer-Tests-1");
   await removal.getByLabel(/^Ich möchte mein Konto/).check();

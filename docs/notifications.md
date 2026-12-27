@@ -75,4 +75,4 @@ Im App-Log stehen nur Kennung, Versuch und Fehlercode, zum Beispiel `EAUTH 535` 
 docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT event, subscription_id IS NOT NULL AS push, status, attempts, last_error, count(*) FROM notification_outbox GROUP BY 1, 2, 3, 4, 5"'
 ```
 
-Fehlgeschlagene Einträge werden nicht von selbst erneut versucht. Den Versand testest du unter **Administration** mit **Testmail an mich senden**.
+Fehlgeschlagene Einträge werden nicht von selbst erneut versucht. Den Versand testest du unter **Administration → E-Mail-Versand** mit **Testmail an mich senden**.

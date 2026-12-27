@@ -12,7 +12,7 @@ export function LabourHints({ hints }: { hints: LabourHint[] }) {
       <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">
         {hints.map((hint) => <li key={hint.date + hint.kind + hint.minutes}><strong>{formatCalendarDate(hint.date)}:</strong> {hintText(hint, hours)}</li>)}
       </ul>
-      <p className="mt-2 text-xs">Nur zur Orientierung, deine Zeiten ändern sich dadurch nicht. Für manche Berufe und Tarifverträge gelten Ausnahmen. <Link href="/settings#labour-hints" className="underline">Einstellen</Link></p>
+      <p className="mt-2 text-xs">Nur zur Orientierung, deine Zeiten ändern sich dadurch nicht. Für manche Berufe und Tarifverträge gelten Ausnahmen. <Link href="/settings/labour-hints" className="underline">Einstellen</Link></p>
     </section>
   );
 }

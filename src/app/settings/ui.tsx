@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { addDays } from "@/domain/time/calendar";
 import { useAccount } from "@/components/account";
 import { errorText } from "@/lib/api-client";
@@ -14,10 +14,14 @@ export const rowClass = "flex flex-wrap items-center justify-between gap-2 py-2"
 
 export const weekdays = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 
+const PageTitleContext = createContext("");
+export const PageTitle = PageTitleContext.Provider;
+
 export function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
+  const pageTitle = useContext(PageTitleContext);
   return (
     <section id={id} className="mt-4 rounded-2xl border border-[var(--line)] bg-white p-5">
-      <h2 className="text-lg font-bold">{title}</h2>
+      {title !== pageTitle && <h2 className="text-lg font-bold">{title}</h2>}
       {children}
     </section>
   );

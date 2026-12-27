@@ -18,7 +18,7 @@ function manualSteps(): string {
 export function InstallSection({ busy, run }: SectionProps) {
   const installed = useSyncExternalStore(() => () => undefined, isInstalled, () => false);
   const [steps, setSteps] = useState("");
-  if (installed) return null;
+  if (installed) return <Section title="Zeitlotse als App" id="install"><Hint>Du nutzt Zeitlotse auf diesem Gerät schon als App.</Hint></Section>;
   return (
     <Section title="Zeitlotse als App" id="install">
       <Hint>Mit einem Symbol auf dem Startbildschirm öffnet sich Zeitlotse wie eine normale App, auf Android, iPhone und am Computer.</Hint>

@@ -134,7 +134,7 @@ export function ReportsClient({ timezone }: { timezone: string }) {
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold">
             <button onClick={() => showMonth(0)} className="rounded-full border border-[var(--line)] px-3 py-1.5">Dieser Monat</button>
             <button onClick={() => showMonth(-1)} className="rounded-full border border-[var(--line)] px-3 py-1.5">Letzter Monat</button>
-            <span className="font-normal text-[var(--muted)]">Arbeitgeber, Personal- und Zeitausweisnummer für das PDF stehen {employer ? <>unter „Person und Arbeitszeit“</> : <>in den <Link href="/settings#report-details" className="underline">Einstellungen</Link></>}.</span>
+            <span className="font-normal text-[var(--muted)]">Arbeitgeber, Personal- und Zeitausweisnummer für das PDF stehen {employer ? <>unter „Person und Arbeitszeit“</> : <>in den <Link href="/settings/profile" className="underline">Einstellungen</Link></>}.</span>
           </div>
         </section>
 

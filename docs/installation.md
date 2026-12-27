@@ -537,7 +537,7 @@ Die Jahresübersicht enthält nur Buchungen, die zu einem Tag gehören; Startsal
 
 Der voraussichtliche Feierabend auf der Übersicht ist eine Prognose und bucht nichts. Fehlt er trotz laufender Arbeitszeit, gibt es für heute kein Arbeitszeitmodell, keine offene Sollzeit oder das Soll läge erst nach Mitternacht.
 
-Laufende Arbeitszeit wird live angezeigt, ist aber noch nicht endgültig in das Journal übernommen. Ob die Auswertung Stunden und Minuten oder Dezimalstunden zeigt, legt jede Person unter **Einstellungen → Stundenanzeige** fest.
+Laufende Arbeitszeit wird live angezeigt, ist aber noch nicht endgültig in das Journal übernommen. Ob die Auswertung Stunden und Minuten oder Dezimalstunden zeigt, legt jede Person unter **Einstellungen → Darstellung** fest.
 
 ### Update-Skript bricht ab
 
@@ -590,7 +590,7 @@ Jede Person verwendet ein eigenes Konto mit eigener E-Mail-Adresse und eigenem P
 
 ### Konto löschen
 
-Jede Person löscht ihr Konto selbst unter **Einstellungen → Konto löschen**, Administratoren löschen andere Konten in der Nutzerverwaltung. Im Arbeitgebermodus löschen nur Administratoren die Konten von Mitarbeitenden; dabei verschwindet auch das Zugriffsprotokoll. Prüfe vorher deine Aufbewahrungspflichten und sichere die Nachweise. Ist beides nicht möglich, entfernt der Betreiber ein Konto mit allen zugehörigen Daten unwiderruflich über die Datenbank. Vorher ein Backup erstellen und die Adresse genau prüfen:
+Jede Person löscht ihr Konto selbst unter **Einstellungen → Datenschutz und Daten**, Administratoren löschen andere Konten in der Nutzerverwaltung. Im Arbeitgebermodus löschen nur Administratoren die Konten von Mitarbeitenden; dabei verschwindet auch das Zugriffsprotokoll. Prüfe vorher deine Aufbewahrungspflichten und sichere die Nachweise. Ist beides nicht möglich, entfernt der Betreiber ein Konto mit allen zugehörigen Daten unwiderruflich über die Datenbank. Vorher ein Backup erstellen und die Adresse genau prüfen:
 
 ```bash
 docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM app_users WHERE email = '"'"'person@example.de'"'"' RETURNING email"'
