@@ -157,7 +157,7 @@ export function DecorSection({ initial }: { initial: AdminSettings }) {
   return (
     <ConfigForm values={() => form}>
       <Section title="Dekoration">
-        <Hint>Kleine Verzierungen auf der Übersicht und in der Kopfzeile, für alle Konten. Bedienung und Texte bleiben frei. Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht keine Animation.</Hint>
+        <Hint>Kleine Verzierungen auf der Übersicht und in der Kopfzeile, für alle Konten. Auf der Anmeldeseite sind sie größer. Bedienung und Texte bleiben frei. Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht keine Animation.</Hint>
         <DecorFields value={form} onChange={setForm} />
       </Section>
     </ConfigForm>

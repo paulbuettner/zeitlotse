@@ -361,6 +361,8 @@ Unter **Einstellungen → Benachrichtigungen** schaltest du Hinweise einzeln ein
 
 Je nach Jahreszeit trägt die Übersicht eine kleine Verzierung: Schnee, Blüten, Sonne oder Laub. Dazu kommen Weihnachten (1. bis 26. Dezember), Silvester und Neujahr, Valentinstag, Ostern (Karfreitag bis Ostermontag) und Halloween. In der Kopfzeile fallen passende kleine Teile hinter dem Logo, an Silvester blitzt dort Feuerwerk auf. Die Verzierungen bewegen sich ein wenig, zum Beispiel Feuerwerk und Lichterkette. Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht nur die ruhenden Bilder. Es zählt das Datum des Geräts.
 
+Auf der Anmeldeseite und den anderen Seiten vor der Anmeldung (Registrierung, Passwort zurücksetzen, Einladung, Ersteinrichtung) ist die Dekoration größer: eine Landschaft am unteren Rand, zum Beispiel verschneite Hügel, ein Strand oder eine Stadt mit Feuerwerk, und fallende Teile rund um das Formular. Das Formular selbst bleibt frei.
+
 Administratoren schalten Jahreszeiten und Feiertage unter **Administration → Dekoration** getrennt an oder aus, für alle Konten. Am Anfang ist beides an.
 
 ### Darstellung

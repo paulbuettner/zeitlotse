@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/brand";
+import { decorFall, useDecor, type AllowedDecor } from "@/components/decor";
 import { Icon, type IconName } from "@/components/icon";
-import { decorFor } from "@/domain/decor/decor";
 import { apiFetch, errorText } from "@/lib/api-client";
 import { currentPushSubscription } from "@/lib/push";
 import { signOutAndClear } from "@/lib/sign-out";
@@ -26,17 +26,12 @@ const moreItems: Item[] = [
 const employerItem: Item = { href: "/employer", label: "Mitarbeitende", icon: "users" };
 const adminItem: Item = { href: "/admin", label: "Administration", icon: "server" };
 
-/** Pieces falling behind the logo; styles and pictures are in globals.css. */
-const fall = <div className="zeit-decor-fall" aria-hidden="true">{Array.from({ length: 7 }, (_, index) => <i key={index} />)}</div>;
-const never = () => () => undefined;
-
 /** Navigation around every page of a signed-in account: a sidebar, on phones a bar at the bottom. */
-export function AppShell({ decor: allowed, userId, isAdmin, employer, notice, children }: { decor: { seasons: boolean; holidays: boolean }; userId: string; isAdmin: boolean; employer: boolean; notice: "request" | "password" | null; children: React.ReactNode }) {
+export function AppShell({ decor: allowed, userId, isAdmin, employer, notice, children }: { decor: AllowedDecor; userId: string; isAdmin: boolean; employer: boolean; notice: "request" | "password" | null; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const online = useOnline();
-  // Mere decoration, so the day of the device is enough. The server does not know it.
-  const decor = useSyncExternalStore(never, () => decorFor(new Date(), allowed), () => null);
+  const decor = useDecor(allowed);
   const [error, setError] = useState("");
   const more = [...(isAdmin && employer ? [employerItem] : []), ...moreItems, ...(isAdmin ? [adminItem] : [])];
   const isActive = ({ href }: Item) => href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -71,7 +66,7 @@ export function AppShell({ decor: allowed, userId, isAdmin, employer, notice, ch
   return (
     <div className="zeit-app zeit-shell" data-account={userId} data-decor={decor ?? undefined}>
       <aside className="zeit-sidebar">
-        {decor && fall}
+        {decor && decorFall}
         <BrandLogo variant="compact" className="zeit-sidebar-brand" />
         <nav className="zeit-nav" aria-label="Hauptnavigation">{[...mainItems, ...more].map((item) => link(item, "zeit-nav-link"))}</nav>
         <div className="zeit-sidebar-bottom">
@@ -81,7 +76,7 @@ export function AppShell({ decor: allowed, userId, isAdmin, employer, notice, ch
       </aside>
       <div className="zeit-main">
         <header className="zeit-mobile-header">
-          {decor && fall}
+          {decor && decorFall}
           <BrandLogo variant="compact" />
           {status}
           <button onClick={signOut} className="zeit-mobile-signout"><Icon name="logout" size={16} /> Abmelden</button>

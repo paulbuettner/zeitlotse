@@ -25,6 +25,20 @@ test("decoration follows the day, stays out of the way and respects reduced moti
   await expect(fall).toBeHidden();
 });
 
+test("pages before signing in show a landscape behind a usable form", async ({ page }) => {
+  test.skip(!process.env.TEST_DATABASE_URL, "Braucht TEST_DATABASE_URL.");
+  await page.clock.setFixedTime("2027-10-31T10:00:00Z");
+  const scene = page.waitForResponse((response) => response.url().endsWith("/decor/scene-halloween.svg"));
+  await page.goto("/login");
+  expect((await scene).status()).toBe(200);
+  await expect(page.locator('.zeit-login-page[data-decor="halloween"] .zeit-decor-fall')).toBeVisible();
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click({ trial: true });
+  await page.getByRole("link", { name: "Passwort vergessen?" }).click({ trial: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.goto("/reset-password");
+  await expect(page.locator('.zeit-login-page[data-decor="halloween"]')).toBeVisible();
+});
+
 test("pictures move, except with reduced motion", async ({ page }) => {
   await page.goto("/login");
   // Above the page and outside of React, which would remove it again.
