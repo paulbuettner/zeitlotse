@@ -129,5 +129,10 @@ describe("report details", () => {
     expect(Buffer.from(await response.arrayBuffer()).subarray(0, 5).toString()).toBe("%PDF-");
     expect((await call(pdf.GET, user, "GET", undefined, "?from=2026-02-01&to=2026-01-01")).status).toBe(400);
     expect((await call(pdf.GET, null, "GET")).status).toBe(401);
+    // Drawing them occupies the server, so the number is limited per account.
+    await call(profile.GET, user, "GET");
+    const create = async () => (await pdf.GET(new Request(`http://localhost:3180/api/v1/summary/pdf?from=${day(-1)}&to=${day(-1)}`))).status;
+    for (let count = 1; count < 30; count++) expect(await create()).toBe(200);
+    expect(await create()).toBe(429);
   });
 });
