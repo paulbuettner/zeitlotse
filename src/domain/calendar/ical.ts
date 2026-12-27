@@ -6,6 +6,8 @@ import { zonedDateTimeToIso } from "@/domain/time/zoned-date-time";
 export const MAX_CALENDAR_BYTES = 2 * 1024 * 1024;
 const MAX_EVENTS = 400;
 const MAX_STEPS = 20_000;
+/** Dates tried while looking for the next one of a series. */
+const MAX_SEARCH = 200_000;
 /** One entry covers at most this many days. Longer events cannot be imported and could stretch over thousands of years. */
 const MAX_DAYS = 367;
 
@@ -18,6 +20,19 @@ export type ImportedEvent = {
   time: { from: string; to: string } | null;
   /** Length of a timed event in minutes; all-day events count 24 hours per day. */
   minutes: number;
+};
+
+/**
+ * The library looks for the next date of a rule without end, e.g. for the 30th of February every day.
+ * It asks this method about each candidate, which is the only place to stop it.
+ */
+class SearchLimit extends Error {}
+let searched = 0;
+const iteratorType = ICAL.RecurIterator.prototype as unknown as { check_contracting_rules(): boolean };
+const checkRules = iteratorType.check_contracting_rules;
+iteratorType.check_contracting_rules = function () {
+  if (++searched > MAX_SEARCH) throw new SearchLimit();
+  return checkRules.call(this);
 };
 
 const hints: Array<[EntryKind, RegExp]> = [
@@ -53,6 +68,7 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
   }
   const events: ImportedEvent[] = [];
   let steps = 0;
+  searched = 0;
   let truncated = false;
 
   const add = (event: ICAL.Event, start: ICAL.Time, end: ICAL.Time) => {
@@ -83,7 +99,10 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
         const occurrence = event.getOccurrenceDetails(next);
         add(occurrence.item, occurrence.startDate, occurrence.endDate);
       }
-    } catch { /* One broken event must not hide all others. */ }
+    } catch (error) {
+      // One broken event must not hide all others.
+      if (error instanceof SearchLimit) truncated = true;
+    }
   }
   events.sort((a, b) => (a.startsOn + (a.time?.from ?? "")).localeCompare(b.startsOn + (b.time?.from ?? "")));
   return { events, truncated };

@@ -38,6 +38,15 @@ describe("iCal import", () => {
     expect(() => read("")).toThrow("iCal");
   });
 
+  it("gives up on a rule that never matches and keeps the other events", () => {
+    const rules = ["DAILY;BYMONTH=2;BYMONTHDAY=30", "WEEKLY;BYMONTH=2;BYMONTHDAY=30", "HOURLY;BYMONTH=2;BYMONTHDAY=30", "SECONDLY;BYMONTH=2;BYMONTHDAY=30", "MONTHLY;BYMONTHDAY=30;BYMONTH=2", "YEARLY;BYMONTHDAY=30;BYMONTH=2"];
+    for (const rule of rules) {
+      const { events, truncated } = parseCalendar(calendar("SUMMARY:Nie\nDTSTART:20270101T080000Z\nRRULE:FREQ=" + rule, "SUMMARY:Urlaub\nDTSTART;VALUE=DATE:20270705"), "Europe/Berlin", "2027-01-01", "2027-12-31");
+      expect(events.filter((event) => event.title === "Urlaub")).toHaveLength(1);
+      expect(typeof truncated).toBe("boolean");
+    }
+  }, 20_000);
+
   it("does not multiply events and exceptions with the same id", () => {
     const same = (count: number, exception = "") => Array.from({ length: count }, () => "UID:a\nDTSTART:20270101T080000Z" + exception);
     expect(parseCalendar(calendar(...same(500), ...same(500, "\nRECURRENCE-ID:20270101T080000Z")), "Europe/Berlin", "2027-01-01", "2027-12-31").truncated).toBe(true);
