@@ -153,7 +153,7 @@ echo "Wiederherstellung abgeschlossen."
 echo "Alle Personen müssen sich neu anmelden."
 if [[ "$LOCKS_KNOWN" -eq 1 ]]; then echo "Heute gesperrte Konten bleiben gesperrt."
 else echo "ACHTUNG: Welche Konten heute gesperrt sind, war aus der bisherigen Datenbank nicht lesbar. Prüfe die Sperren unter Administration → Nutzerverwaltung." >&2; fi
-echo "Einladungen aus dem Backup sind ungültig. Sende offene Einladungen unter „Mitarbeitende“ erneut."
+echo "Einladungen aus dem Backup sind ungültig. Sende offene Einladungen unter Mitarbeitende erneut."
 echo "Bitte prüfen: Es gelten wieder Passwörter, Passkeys und Administratorrechte vom Zeitpunkt des Backups, und seitdem gelöschte Konten sind wieder da."
 echo "Der vorherige Stand liegt noch in der Datenbank \"$OLD_DB\". Nach deiner Prüfung kannst du ihn löschen:"
 echo "docker compose exec db sh -c 'dropdb -U \"\$POSTGRES_USER\" \"$OLD_DB\"'"
