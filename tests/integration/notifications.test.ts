@@ -208,6 +208,9 @@ describe("unsubscribe link", () => {
     expect(await settings()).toMatchObject({ dayClosed: false, missingDay: true });
     expect((await call(unsubscribe, null, "POST", { token, all: true })).body.name).toBeNull();
     expect(await settings()).toEqual(off);
+    // A flood is refused before it takes all connections.
+    const answers = await Promise.all(Array.from({ length: 60 }, () => call(unsubscribe, null, "POST", { token })));
+    expect(new Set(answers.map((answer) => answer.status))).toEqual(new Set([200, 429]));
     // Repeating it is harmless and leaves no further entries, also after the account is gone.
     for (let i = 0; i < 3; i++) expect((await call(unsubscribe, null, "POST", { token })).status).toBe(200);
     expect((await pool.query("SELECT count(*)::int AS n FROM audit_events WHERE user_id = $1 AND action = 'notifications.unsubscribed'", [user.id])).rows[0].n).toBe(2);
