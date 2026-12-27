@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { accountCode } from "@/lib/account-code";
+import { accountIdSchema } from "@/lib/account-id";
 import { splitWeek, defaultScheduleName } from "@/domain/schedule/week";
 import { applyAccountDefaults } from "@/server/account-defaults";
 import { assertAdmin } from "@/server/admin";
@@ -19,7 +20,7 @@ export const runtime = "nodejs";
 const currentPassword = z.string().min(1).max(128);
 const schema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("create"), name: personName, email: personEmail, personnelNumber: z.string().trim().max(40).optional(), weekMinutes: z.number().int().min(0).max(7200).optional(), currentPassword }),
-  z.object({ action: z.literal("invite_again"), userId: z.string().uuid(), currentPassword }),
+  z.object({ action: z.literal("invite_again"), userId: accountIdSchema, currentPassword }),
   /** Asks the owner of an existing, private account. The code is the one people find in their settings. */
   z.object({ action: z.literal("request"), code: z.string().trim().toUpperCase().max(20), currentPassword }),
   z.object({ action: z.literal("withdraw"), code: z.string().trim().toUpperCase().max(20), currentPassword }),

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { accountIdSchema } from "@/lib/account-id";
 import { ApiError, readRoute, writeRoute } from "@/server/api";
 import { applyClockAction, getClockSnapshot } from "@/server/clock";
 
@@ -9,7 +10,7 @@ const schema = z.object({
   idempotencyKey: z.string().uuid(),
   occurredAt: z.string().datetime().optional(),
   /** The account the page was opened with. Pages from before 0.5.4 do not send it. */
-  accountId: z.string().uuid().optional(),
+  accountId: accountIdSchema.optional(),
 });
 
 export const GET = readRoute("Stempelstatus konnte nicht geladen werden.", ({ userId }) => getClockSnapshot(userId));

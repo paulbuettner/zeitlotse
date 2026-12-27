@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import { refuseEmployerAccess, type Refusal } from "@/domain/employer/access";
+import { accountIdSchema } from "@/lib/account-id";
 import { auth, pool } from "@/lib/auth";
 import { isValidCalendarDate } from "@/lib/date-validation";
 import { isOtherAccount, OTHER_ACCOUNT } from "@/lib/page-account";
@@ -37,7 +38,7 @@ export async function refuseEmployer(userId: string): Promise<string | null> {
 
 /** Checks every condition and returns the first visible day. Unknown and private accounts get the same answer. */
 export async function openAccount(db: Queryable, adminId: string, accountId: string, firstDay: string | null = null): Promise<EmployerView> {
-  const row = z.string().uuid().safeParse(accountId).success
+  const row = accountIdSchema.safeParse(accountId).success
     ? (await db.query("SELECT employer_from, employer_informed_at FROM app_users WHERE id = $1", [accountId])).rows[0] : undefined;
   const refusal = refuseEmployerAccess({
     ...await requesterFacts(db, adminId), firstDay,

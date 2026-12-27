@@ -41,7 +41,8 @@ function mergeCookies(current: string | undefined, updates: string[]): string {
 }
 
 export async function createUser(options: { role?: "admin" | "user"; schedule?: boolean } = {}): Promise<TestUser> {
-  const id = randomUUID();
+  // The first installations gave the administrator 16 random bytes as id, which is no valid UUID version. All of it must work with them.
+  const id = randomUUID().replace(/^(.{14})./, (_, start: string) => start + "0");
   const email = id + "@example.test";
   await pool.query("INSERT INTO app_users (id, name, email, email_verified, role) VALUES ($1, 'Test Person', $2, true, $3)", [id, email, options.role ?? "user"]);
   await pool.query("INSERT INTO account (id, account_id, provider_id, user_id, password) VALUES ($1, $2, 'credential', $3, $4)", [id, id, id, await hashPassword(PASSWORD)]);

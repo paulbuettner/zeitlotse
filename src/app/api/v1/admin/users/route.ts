@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { accountCode } from "@/lib/account-code";
+import { accountIdSchema } from "@/lib/account-id";
 import { pool } from "@/lib/auth";
 import { lockAdminChanges } from "@/server/admin";
 import { adminReadRoute, adminWriteRoute } from "@/server/admin-api";
@@ -23,7 +24,7 @@ export const GET = adminReadRoute("Konten konnten nicht geladen werden.", async 
 });
 
 const schema = z.object({
-  userId: z.string().uuid(),
+  userId: accountIdSchema,
   action: z.enum(["lock", "unlock", "make_admin", "make_user", "sign_out", "delete"]),
   currentPassword: z.string().min(1).max(128),
 });
