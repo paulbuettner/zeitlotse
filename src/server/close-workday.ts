@@ -79,7 +79,12 @@ export async function closeDueDays(now = new Date()): Promise<Array<{ userId: st
   // Marked first: parallel workers share the accounts, and a broken one is tried again the next day, not every minute.
   const due = await pool.query(
     `UPDATE app_users SET days_closed_on = ($1::timestamptz AT TIME ZONE timezone)::date
-     WHERE EXTRACT(HOUR FROM $1::timestamptz AT TIME ZONE timezone) >= $2 AND days_closed_on IS DISTINCT FROM ($1::timestamptz AT TIME ZONE timezone)::date
+     WHERE id IN (
+       -- An account someone is changing right now gets its turn in the next minute; waiting while holding other accounts could deadlock.
+       SELECT id FROM app_users
+       WHERE EXTRACT(HOUR FROM $1::timestamptz AT TIME ZONE timezone) >= $2 AND days_closed_on IS DISTINCT FROM ($1::timestamptz AT TIME ZONE timezone)::date
+       ORDER BY id FOR NO KEY UPDATE SKIP LOCKED
+     )
      RETURNING id, days_closed_on`,
     [now, MISSING_DAY_HOUR],
   );

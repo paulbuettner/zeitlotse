@@ -16,6 +16,7 @@ import * as schedules from "@/app/api/v1/work-schedules/route";
 import * as workdays from "@/app/api/v1/workdays/route";
 import { POST as close } from "@/app/api/v1/workdays/close/route";
 import { zonedDateTimeToIso } from "@/domain/time/zoned-date-time";
+import { withUserTransaction } from "@/server/api";
 import { closeDueDays } from "@/server/close-workday";
 import { call, createUser, day, pool, type TestUser } from "./helpers";
 
@@ -266,6 +267,14 @@ describe("automatic closing", () => {
     await pool.query("UPDATE app_users SET days_closed_on = days_closed_on - 1 WHERE id = $1", [user.id]);
     await Promise.all([morning(), morning()]);
     expect(await balance()).toBe(180);
+  });
+
+  it("does not wait for an account that is being changed, and closes its days a minute later", async () => {
+    await addEntry(at(-1, "08:00"), at(-1, "16:00"));
+    await withUserTransaction(user.id, async () => { expect(await morning()).toEqual([]); });
+    expect(await states(-1, -1)).toEqual([[day(-1), "open"]]);
+    await morning("09:01");
+    expect(await states(-1, -1)).toEqual([[day(-1), "closed"]]);
   });
 
   it("reopens an automatically closed day for a late change, but not one a person closed or corrected", async () => {
