@@ -69,7 +69,7 @@ export async function deliverNotifications(send: Sender = sendMail, push: typeof
       )).rows[0];
       if (!user || !await stillApplies(mail.user_id, mail.event, mail.local_date)) { await finish("cancelled"); continue; }
       if (mail.subscription_id) {
-        const device = (await pool.query("SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE id = $1", [mail.subscription_id])).rows[0];
+        const device = (await pool.query("SELECT endpoint, p256dh, auth, ntfy FROM push_subscriptions WHERE id = $1", [mail.subscription_id])).rows[0];
         // Removed in the meantime, either here or at the push service: its entry is gone as well.
         if (!device || !await push(device, { ...notificationPush(mail.event), tag: mail.id })) continue;
         await finish("sent");

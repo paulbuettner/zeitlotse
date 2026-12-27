@@ -9,7 +9,8 @@ import { formatHours, parseHours, parseSignedHours, type TimeFormat } from "@/li
 import type { NotificationSettings } from "@/server/notifications";
 import { editLink, Field, Hint, primaryButton, secondaryButton, Section } from "../ui";
 
-type Answer = { settings: NotificationSettings; timeFormat: TimeFormat; mailConfigured: boolean; pushKey: string | null; pushEndpoints: string[] };
+type NtfyTopic = { server: string; topic: string };
+type Answer = { settings: NotificationSettings; timeFormat: TimeFormat; mailConfigured: boolean; pushKey: string | null; pushEndpoints: string[]; ntfy: NtfyTopic | null };
 
 const LIMIT = 60_000;
 
@@ -81,6 +82,71 @@ function PushSection({ pushKey, pushEndpoints }: Answer) {
           </> : <button type="button" disabled={busy} onClick={() => void enable()} className={primaryButton}>{busy ? "Einen Moment …" : "Auf diesem Gerät einschalten"}</button>}
         </div>}
       {others > 0 && <p className="mt-3 text-sm text-[var(--muted)]">{others === 1 ? "Ein weiteres Gerät bekommt" : others + " weitere Geräte bekommen"} Push-Nachrichten. <button type="button" disabled={busy} onClick={() => void disableAll()} className={editLink}>Überall ausschalten</button></p>}
+      {error && <ErrorBox>{error}</ErrorBox>}
+      {message && <p role="status" className="mt-4 rounded-xl p-3 text-sm">{message}</p>}
+    </Section>
+  );
+}
+
+/** On a public server the topic works like a password, so the suggestion cannot be guessed. */
+const randomTopic = () => "zeitlotse-" + Array.from(crypto.getRandomValues(new Uint8Array(10)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+function NtfySection({ ntfy }: Answer) {
+  const [current, setCurrent] = useState(ntfy);
+  const [server, setServer] = useState("https://ntfy.sh");
+  const [topic, setTopic] = useState(randomTopic);
+  const [token, setToken] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  async function run(task: () => Promise<string>) {
+    setBusy(true);
+    setMessage("");
+    setError("");
+    try { setMessage(await task()); } catch (reason) { setError(errorText(reason)); } finally { setBusy(false); }
+  }
+  const save = (event: React.FormEvent) => {
+    event.preventDefault();
+    void run(async () => {
+      const saved = await apiFetch<{ ntfy: NtfyTopic }>("/api/v1/notifications/ntfy", { method: "POST", body: { server: server.trim(), topic: topic.trim(), token: token.trim() || undefined, currentPassword } });
+      setCurrent(saved.ntfy);
+      setToken("");
+      setCurrentPassword("");
+      return "ntfy ist eingerichtet. Abonniere das Thema in der ntfy-App und sende dann eine Testnachricht.";
+    });
+  };
+  const test = () => run(async () => {
+    await apiFetch("/api/v1/notifications/ntfy/test", { method: "POST", body: {} });
+    return "Testnachricht an ntfy gesendet.";
+  });
+  const remove = () => run(async () => {
+    await apiFetch("/api/v1/notifications/ntfy", { method: "DELETE", body: {} });
+    setCurrent(null);
+    setTopic(randomTopic());
+    return "ntfy ist entfernt.";
+  });
+
+  return (
+    <Section title="ntfy">
+      <Hint>Schickt dieselben Hinweise an die <a href="https://ntfy.sh" target="_blank" rel="noreferrer" className={editLink}>ntfy-App</a>. Sie enthalten keine Zeiten, Tage oder Salden.</Hint>
+      {current ? <>
+        <dl className="mt-4 grid gap-2 text-sm">
+          <div><dt className="text-[var(--muted)]">Server</dt><dd className="select-all break-all font-semibold">{current.server}</dd></div>
+          <div><dt className="text-[var(--muted)]">Thema</dt><dd className="select-all break-all font-semibold">{current.topic}</dd></div>
+        </dl>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" disabled={busy} onClick={() => void test()} className={secondaryButton}>Test an ntfy senden</button>
+          <button type="button" disabled={busy} onClick={() => void remove()} className={secondaryButton}>ntfy entfernen</button>
+        </div>
+      </> : <form onSubmit={save} className="mt-4 grid gap-3">
+        <Field label="ntfy-Server" type="url" required maxLength={300} value={server} onChange={(event) => setServer(event.target.value)} />
+        <Field label="Thema (wer es kennt, kann mitlesen)" required maxLength={64} autoCapitalize="none" spellCheck={false} value={topic} onChange={(event) => setTopic(event.target.value)} />
+        <Field label="Zugriffstoken (nur für geschützte Themen)" type="password" autoComplete="off" maxLength={200} value={token} onChange={(event) => setToken(event.target.value)} />
+        <Field label="Dein Zeitlotse-Passwort" type="password" autoComplete="current-password" required maxLength={128} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
+        <button disabled={busy} className={"w-full sm:w-auto sm:justify-self-start " + primaryButton}>{busy ? "Einen Moment …" : "ntfy einrichten"}</button>
+      </form>}
       {error && <ErrorBox>{error}</ErrorBox>}
       {message && <p role="status" className="mt-4 rounded-xl p-3 text-sm">{message}</p>}
     </Section>
@@ -166,8 +232,9 @@ export function NotificationsClient({ email }: { email: string }) {
       <Link href="/settings" className="text-sm font-semibold text-[var(--brand)] underline">← Einstellungen</Link>
       <h1 className="mt-8 text-3xl font-bold">Benachrichtigungen</h1>
       {answer && <PushSection {...answer} />}
+      {answer && <NtfySection {...answer} />}
       <Section title="Worüber du informiert wirst">
-        <Hint>Gilt für Push-Nachrichten und E-Mails.</Hint>
+        <Hint>Gilt für Push-Nachrichten, ntfy und E-Mails.</Hint>
         {error && <ErrorBox>{error}</ErrorBox>}
         {answer ? <NotificationsForm {...answer} email={email} /> : !error && <Hint>Wird geladen …</Hint>}
       </Section>

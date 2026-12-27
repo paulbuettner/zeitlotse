@@ -110,7 +110,7 @@ describe("who gets access", () => {
 });
 
 describe("what employees may still do", () => {
-  const released = ["access-log", "assignment", "clock", "day-notes", "diagnostics", "notifications", "notifications/push", "notifications/push/test", "notifications/unsubscribe", "passkey-confirm", "sessions"];
+  const released = ["access-log", "assignment", "clock", "day-notes", "diagnostics", "notifications", "notifications/ntfy", "notifications/ntfy/test", "notifications/push", "notifications/push/test", "notifications/unsubscribe", "passkey-confirm", "sessions"];
 
   it("refuses every write route that is not released, also new ones", async () => {
     const root = "src/app/api/v1";

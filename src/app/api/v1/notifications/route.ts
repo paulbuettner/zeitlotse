@@ -3,6 +3,7 @@ import { pool } from "@/lib/auth";
 import { getRuntimeSmtpConfig } from "@/server/admin-settings";
 import { getTimeFormat } from "@/server/account";
 import { audit, readRoute, writeRoute } from "@/server/api";
+import { getNtfy } from "@/server/ntfy";
 import { getVapidKeys, listPushEndpoints } from "@/server/push";
 import { getNotificationSettings, saveNotificationSettings } from "@/server/notifications";
 
@@ -30,6 +31,8 @@ export const GET = readRoute("Benachrichtigungen konnten nicht geladen werden.",
   mailConfigured: Boolean(await getRuntimeSmtpConfig().catch(() => null)),
   pushKey: await getVapidKeys().then((keys) => keys.publicKey, () => null),
   pushEndpoints: await listPushEndpoints(userId),
+  // Never the access token.
+  ntfy: await getNtfy(userId).then((ntfy) => ntfy ? { server: ntfy.target.server, topic: ntfy.target.topic } : null),
 }));
 
 export const PATCH = writeRoute({ employees: true, schema, invalid: "Bitte prüfe die Grenzwerte.", failed: "Benachrichtigungen konnten nicht gespeichert werden." }, async ({ client, userId, value }) => {

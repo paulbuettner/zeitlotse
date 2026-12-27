@@ -3,13 +3,15 @@ import { createRequire } from "node:module";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as notifications from "@/app/api/v1/notifications/route";
 import * as pushRoute from "@/app/api/v1/notifications/push/route";
+import * as ntfyRoute from "@/app/api/v1/notifications/ntfy/route";
+import { POST as testNtfy } from "@/app/api/v1/notifications/ntfy/test/route";
 import { POST as testPush } from "@/app/api/v1/notifications/push/test/route";
 import * as exportRoute from "@/app/api/v1/privacy/export/route";
 import { deliverNotifications, planNotifications, runNotifications } from "@/server/notification-worker";
 import { enqueueNotification } from "@/server/notifications";
-import { getVapidKeys, sendPush, type PushMessage, type PushSubscriptionData } from "@/server/push";
+import { endPushOfSessions, getVapidKeys, sendPush, type PushMessage, type PushSubscriptionData } from "@/server/push";
 import { withUserTransaction } from "@/server/api";
-import { call, configureSmtp, createUser, day, mails, pool, type TestUser } from "./helpers";
+import { call, configureSmtp, createUser, day, mails, PASSWORD, pool, type TestUser } from "./helpers";
 
 // The library that the sender uses as well; here it plays the part of the browser.
 const ece = createRequire(import.meta.url)("http_ece") as { decrypt(data: Buffer, options: Record<string, unknown>): Buffer };
@@ -184,6 +186,76 @@ describe("sending", () => {
     expect(planned.every((row) => row.push)).toBe(true);
     await call(pushRoute.DELETE, user, "DELETE", {});
     await runNotifications();
+    expect(await rows(user)).toEqual([]);
+  });
+});
+
+describe("ntfy", () => {
+  const target = { server: "https://ntfy.example.com/", topic: "zeitlotse-test_1", token: "tk_geheim", currentPassword: PASSWORD };
+  const save = (who: TestUser | null, value: object = {}) => call(ntfyRoute.POST, who, "POST", { ...target, ...value });
+  const shown = async (who: TestUser) => (await call(notifications.GET, who, "GET")).body.ntfy;
+
+  it("needs the password and a public server, and never shows the token", async () => {
+    expect((await save(null)).status).toBe(401);
+    expect((await save(user, { currentPassword: "falsch" })).status).toBe(403);
+    for (const wrong of [{ server: "http://ntfy.example.com" }, { server: "https://127.0.0.1" }, { server: "https://db" }, { server: "https://ntfy.example.com:8443" }, { server: "https://ntfy.example.com/pfad" }, { server: "https://a:b@ntfy.example.com" }, { topic: "a/b" }, { topic: "" }, { topic: "x".repeat(65) }, { token: "a\r\nb" }]) {
+      expect([wrong, (await save(user, wrong)).status]).toEqual([wrong, 400]);
+    }
+    expect(await shown(user)).toBeNull();
+    expect((await save(user)).status).toBe(201);
+    expect(await shown(user)).toEqual({ server: "https://ntfy.example.com", topic: target.topic });
+    expect(await endpoints(user)).toEqual([]);
+
+    const stored = JSON.stringify((await pool.query("SELECT * FROM push_subscriptions WHERE user_id = $1", [user.id])).rows);
+    const events = JSON.stringify((await pool.query("SELECT * FROM audit_events WHERE user_id = $1", [user.id])).rows);
+    const exported = (await call(exportRoute.GET, user, "GET")).body;
+    expect(exported.pushDevices).toMatchObject([{ kind: "ntfy" }]);
+    for (const text of [stored, events, JSON.stringify(exported)]) for (const secret of [target.topic, target.token]) expect(text).not.toContain(secret);
+  });
+
+  it("belongs to one account, even if another uses the same topic", async () => {
+    const other = await createUser();
+    await save(user);
+    expect(await shown(other)).toBeNull();
+    expect((await call(testNtfy, other, "POST", {})).status).toBe(404);
+    expect((await save(other)).status).toBe(201);
+    expect((await call(ntfyRoute.DELETE, other, "DELETE", {})).status).toBe(200);
+    expect([await shown(other), (await shown(user)).topic]).toEqual([null, target.topic]);
+  });
+
+  it("gets each event once as JSON, next to the devices", async () => {
+    const { data } = device();
+    await add(user, data);
+    await save(user);
+    await enqueue(user);
+    const posts: Array<[string, Record<string, string | number>, Buffer]> = [];
+    const push: typeof sendPush = (to, message) => sendPush(to, message, async (address, headers, body) => { posts.push([address, headers, body]); return 200; });
+    vi.stubEnv("BETTER_AUTH_URL", "https://zeit.example.com");
+    try {
+      await deliverNotifications(undefined, push);
+      expect(await enqueue(user)).toBe(false);
+      await deliverNotifications(undefined, push);
+    } finally { vi.unstubAllEnvs(); }
+    expect(posts.map(([address]) => address).sort()).toEqual(["https://ntfy.example.com/", data.endpoint].sort());
+    const [, headers, body] = posts.find(([address]) => address.startsWith("https://ntfy."))!;
+    expect(headers.Authorization).toBe("Bearer tk_geheim");
+    expect(JSON.parse(body.toString())).toEqual({ topic: target.topic, title: "Arbeitstag abgeschlossen", message: expect.stringContaining("abgeschlossen"), click: "https://zeit.example.com" });
+  });
+
+  it("retries after a refusal and is kept when devices are removed", async () => {
+    await save(user);
+    await enqueue(user);
+    const output = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      await deliverNotifications(undefined, (to, message) => sendPush(to, message, async () => 404));
+      expect(await rows(user)).toEqual([{ status: "pending", attempts: 1, last_error: "NTFY 404", push: true }]);
+      expect(JSON.stringify(output.mock.calls)).not.toContain(target.topic);
+    } finally { output.mockRestore(); }
+    for (let count = 0; count < 11; count++) await add(user, device().data);
+    await call(pushRoute.DELETE, user, "DELETE", {});
+    await endPushOfSessions(pool, user.id, {});
+    expect((await shown(user)).topic).toBe(target.topic);
+    await call(ntfyRoute.DELETE, user, "DELETE", {});
     expect(await rows(user)).toEqual([]);
   });
 });

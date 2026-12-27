@@ -336,7 +336,7 @@ Laufende Intervalle werden auf dem Dashboard live dargestellt. Sie werden erst b
 
 ### Benachrichtigungen
 
-Unter **Einstellungen → Benachrichtigungen** schaltest du Hinweise einzeln ein: für Tage ohne Erfassung, eine sehr lange laufende Arbeitszeit, Grenzwerte beim Gleitzeitkonto, das erreichte Tagessoll (Feierabend) und jeden Tagesabschluss von Hand. Anfangs ist alles aus. Sie kommen per E-Mail und als Push-Nachricht auf jedes Gerät, auf dem du Push einschaltest. Auf dem iPhone geht das nur in der App auf dem Home-Bildschirm. Die Nachrichten enthalten keine Zeiten oder Salden. [Mehr dazu](notifications.md)
+Unter **Einstellungen → Benachrichtigungen** schaltest du Hinweise einzeln ein: für Tage ohne Erfassung, eine sehr lange laufende Arbeitszeit, Grenzwerte beim Gleitzeitkonto, das erreichte Tagessoll (Feierabend) und jeden Tagesabschluss von Hand. Anfangs ist alles aus. Sie kommen per E-Mail und als Push-Nachricht auf jedes Gerät, auf dem du Push einschaltest, auf Wunsch auch an die [ntfy-App](notifications.md#ntfy). Auf dem iPhone geht das nur in der App auf dem Home-Bildschirm. Die Nachrichten enthalten keine Zeiten oder Salden. [Mehr dazu](notifications.md)
 
 ### Darstellung
 
@@ -355,7 +355,7 @@ Unter **Einstellungen → Stundenanzeige** wählst du jederzeit zwischen **Norma
 
 Unter **Einstellungen → Datenschutz und Datenexport** kannst du **Meine Daten exportieren (JSON)** aufrufen. Der Export enthält die deinem Konto zugeordneten Profildaten einschließlich Arbeitgeber, Personal- und Zeitausweisnummer, Arbeitszeitmodelle, Arbeitstage, Zeitbuchungen, Abwesenheiten, Berufsschulvorlagen und -tage, Bereitschaften, Journalbuchungen samt Korrekturen, Urlaubsansprüche, Notizen, Benachrichtigungseinstellungen und versendete Hinweise, Sitzungen, Passkeys und Push-Geräte sowie Audit-Ereignisse. Die Datei ist maschinenlesbar und eignet sich für die Datenübertragung nach Art. 20 DSGVO.
 
-Geheimnisse fehlen absichtlich: Passwort-Hash, Schlüssel für den zweiten Faktor, Recovery-Codes, Sitzungs-Tokens und die Schlüssel und Adressen der Push-Geräte. Von gespeicherten iCal-Links steht nur der Name im Export, weil die Adresse oft ein Zugangsgeheimnis enthält.
+Geheimnisse fehlen absichtlich: Passwort-Hash, Schlüssel für den zweiten Faktor, Recovery-Codes, Sitzungs-Tokens und die Schlüssel und Adressen der Push-Geräte sowie Thema und Zugriffstoken von ntfy. Von gespeicherten iCal-Links steht nur der Name im Export, weil die Adresse oft ein Zugangsgeheimnis enthält.
 
 Der Export ist ein Datenabzug und keine vollständige Server-Sicherung.
 

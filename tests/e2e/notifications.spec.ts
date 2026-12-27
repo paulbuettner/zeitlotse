@@ -69,3 +69,23 @@ test("push messages are turned on per device and shown by the service worker", a
   await page.getByRole("button", { name: "Ausschalten", exact: true }).click();
   await expect(page.getByRole("button", { name: "Auf diesem Gerät einschalten" })).toBeVisible();
 });
+
+test("an ntfy topic is set up with the password and can be removed", async ({ page, baseURL }) => {
+  test.skip(!process.env.TEST_DATABASE_URL, "Braucht TEST_DATABASE_URL.");
+  await signIn(page, baseURL!);
+  await page.goto("/settings/notifications");
+  await expect(page.getByLabel("ntfy-Server")).toHaveValue("https://ntfy.sh");
+  await expect(page.getByLabel(/^Thema/)).toHaveValue(/^zeitlotse-[0-9a-f]{20}$/);
+  await page.getByLabel(/^Thema/).fill("e2e-thema");
+  await page.getByLabel("Dein Zeitlotse-Passwort").fill("falsch");
+  await page.getByRole("button", { name: "ntfy einrichten" }).click();
+  await expect(page.getByText("Das aktuelle Passwort ist falsch.")).toBeVisible();
+  await page.getByLabel("Dein Zeitlotse-Passwort").fill("E2E-Passwort-fuer-Tests-1");
+  await page.getByRole("button", { name: "ntfy einrichten" }).click();
+  await expect(page.getByText(/^ntfy ist eingerichtet/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("e2e-thema")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "ntfy entfernen" }).click();
+  await expect(page.getByLabel("ntfy-Server")).toBeVisible();
+});

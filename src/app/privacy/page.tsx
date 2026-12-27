@@ -41,7 +41,7 @@ export default async function PrivacyPage() {
       <ul className="list-disc space-y-1 pl-5">
         <li>Zeitlotse enthält keine Werbung, kein Tracking und keine Analysedienste. Cookies dienen nur der Anmeldung.</li>
         <li>{employer ? "Andere Mitarbeitende sehen deine Zeiten nicht. Lesen können sie nur du und die Administratoren deines Arbeitgebers." : "Andere Nutzer sehen deine Zeiten nicht. Auch die Nutzerverwaltung zeigt weder Namen noch E-Mail-Adressen oder Zeitdaten."}</li>
-        <li>Benachrichtigungen per E-Mail und Push enthalten keine Zeiten, Tage oder Salden.</li>
+        <li>Benachrichtigungen per E-Mail, Push und ntfy enthalten keine Zeiten, Tage oder Salden.</li>
       </ul>
       <h3 className="font-bold">So sind die Daten geschützt</h3>
       <ul className="list-disc space-y-1 pl-5">
@@ -61,7 +61,7 @@ export default async function PrivacyPage() {
       </ul>
       <h2 className="text-xl font-bold">5. Empfänger und Drittlandübermittlung</h2>
       {employer && <><h3 className="font-bold">Interne Empfänger</h3>{privacy.recipients ? <Entry>{privacy.recipients}</Entry> : <p>Die Administratoren deines Arbeitgebers.</p>}</>}
-      <p>Je nach Serverkonfiguration können der Hostinganbieter, E-Mail-Versanddienstleister und technische Infrastruktur-Anbieter Zugriff auf erforderliche Verbindungs- oder Betriebsdaten haben. Beim Eintragen gesetzlicher Feiertage ruft der Server das gewählte Jahr beim Feiertagsdienst Nager.Date (nagerholidays.com) ab; Konto-, Zeit- und Bundeslanddaten werden dabei nicht übermittelt. Ruft ein Benutzer einen gespeicherten iCal-Link ab, verbindet sich der Server mit dem Anbieter dieses Kalenders. Schaltet ein Benutzer Push-Nachrichten ein, übergibt der Server verschlüsselte Hinweise ohne Zeitdaten an den Push-Dienst des Browserherstellers (zum Beispiel Apple, Google, Mozilla oder Microsoft, auch außerhalb der EU); gespeichert wird dafür die Geräteadresse bei diesem Dienst. Die Updateprüfung durch Administratoren fragt GitHub ab, ohne Daten der Installation zu übermitteln.</p>
+      <p>Je nach Serverkonfiguration können der Hostinganbieter, E-Mail-Versanddienstleister und technische Infrastruktur-Anbieter Zugriff auf erforderliche Verbindungs- oder Betriebsdaten haben. Beim Eintragen gesetzlicher Feiertage ruft der Server das gewählte Jahr beim Feiertagsdienst Nager.Date (nagerholidays.com) ab; Konto-, Zeit- und Bundeslanddaten werden dabei nicht übermittelt. Ruft ein Benutzer einen gespeicherten iCal-Link ab, verbindet sich der Server mit dem Anbieter dieses Kalenders. Schaltet ein Benutzer Push-Nachrichten ein, übergibt der Server verschlüsselte Hinweise ohne Zeitdaten an den Push-Dienst des Browserherstellers (zum Beispiel Apple, Google, Mozilla oder Microsoft, auch außerhalb der EU); gespeichert wird dafür die Geräteadresse bei diesem Dienst. Richtet ein Benutzer ntfy ein, sendet der Server die Hinweise ohne Zeitdaten an den dort eingetragenen ntfy-Server; dessen Betreiber kann den Text und die Adresse dieser Installation lesen. Gespeichert werden dafür Server, Thema und Zugriffstoken in verschlüsselter Form. Die Updateprüfung durch Administratoren fragt GitHub ab, ohne Daten der Installation zu übermitteln.</p>
       {privacy.providers && <><h3 className="font-bold">Eingesetzte Dienstleister</h3><Entry>{privacy.providers}</Entry></>}
       <h2 className="text-xl font-bold">6. Speicherdauer und Löschung</h2>
       {privacy.retention && <Entry>{privacy.retention}</Entry>}

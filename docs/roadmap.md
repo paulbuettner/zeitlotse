@@ -39,6 +39,7 @@
 - [x] Einrichtungsassistent für neue Konten.
 - [x] Einrichtungsassistent für die Installation mit Vorgaben für neue Konten und Testmail.
 - [x] Push-Nachrichten je Gerät, auch ohne Mailserver ([Details](notifications.md)).
+- [x] Benachrichtigungen über ntfy ([Details](notifications.md#ntfy)).
 - [x] E-Mail-Benachrichtigungen mit Outbox, Schwellenwerten und Abmeldelink ([Details](notifications.md)).
 - [x] Resturlaub mit Übertrag und halbe Urlaubstage.
 - [x] Hinweise zum Arbeitszeitgesetz, auch für unter 18-Jährige.
