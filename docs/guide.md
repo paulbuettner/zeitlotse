@@ -336,7 +336,7 @@ Laufende Intervalle werden auf dem Dashboard live dargestellt. Sie werden erst b
 
 ### Benachrichtigungen
 
-Unter **Einstellungen → Benachrichtigungen** schaltest du Hinweise einzeln ein: für Tage ohne Erfassung, eine sehr lange laufende Arbeitszeit, Grenzwerte beim Gleitzeitkonto, das erreichte Tagessoll (Feierabend) und jeden Tagesabschluss von Hand. Anfangs ist alles aus. Sie kommen per E-Mail und als Push-Nachricht auf jedes Gerät, auf dem du Push einschaltest, auf Wunsch auch an die [ntfy-App](ntfy.md). Auf dem iPhone geht das nur in der App auf dem Home-Bildschirm. Die Nachrichten enthalten keine Zeiten oder Salden. [Mehr dazu](notifications.md)
+Unter **Einstellungen → Benachrichtigungen** schaltest du Hinweise einzeln ein: für Tage ohne Erfassung, eine sehr lange laufende Arbeitszeit, Grenzwerte beim Gleitzeitkonto, das erreichte Tagessoll (Feierabend) und jeden Tagesabschluss von Hand. Anfangs ist alles aus. Sie kommen per E-Mail und als Push-Nachricht auf jedes Gerät, auf dem du Push einschaltest, auf Wunsch auch an die [ntfy-App](ntfy.md). Auf dem iPhone geht das nur in der App auf dem Home-Bildschirm. Die Nachrichten enthalten keine Zeiten oder Salden. Zusätzlich kann die Administration dir eigene Mitteilungen schicken, zum Beispiel vor einer Wartung. [Mehr dazu](notifications.md)
 
 ### Darstellung
 
@@ -378,6 +378,8 @@ Der Ablauf prüft den Git-Stand, erstellt vor der Aktualisierung ein verschlüss
 Mit **Entwicklungsversion prüfen** installierst du auf Wunsch den neuesten Stand des Branches `dev`. Er enthält Neuerungen früher, ist aber nicht fertig geprüft und muss deshalb eigens bestätigt werden. Normale Updates gibt es danach erst wieder, wenn die normale Version diesen Stand enthält.
 
 Details, Voraussetzungen und Rückfallverhalten stehen in der [Installationsanleitung](installation.md#updates-installieren).
+
+Unter **Administration → Nachrichtencenter** schreibst du allen oder einzelnen Konten eine Nachricht per Push, E-Mail, ntfy oder auf mehreren Wegen zugleich. [Mehr dazu](notifications.md#nachrichten-der-administration)
 
 Unter **Administration → Backups** siehst du alle Datenbank-Backups auf dem Server, erstellst sofort ein neues und löschst ausgewählte. Das neueste bleibt immer erhalten. Dafür muss die Verwaltung auf dem Server einmal [eingerichtet](installation.md#backups-in-der-weboberfläche-verwalten) sein.
 

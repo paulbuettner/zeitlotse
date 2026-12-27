@@ -1,5 +1,5 @@
 import { MAX_AGE_HOURS, MAX_ATTEMPTS, retryDelay, type NotificationEvent } from "@/domain/notification/rules";
-import { notificationMail, notificationPush, ntfyLook } from "@/domain/notification/texts";
+import { adminMessageLook, adminMessageMail, notificationMail, notificationPush, ntfyLook } from "@/domain/notification/texts";
 import { pool } from "@/lib/db-pool";
 import { getRuntimeSmtpConfig } from "@/server/admin-settings";
 import { closeDueDays } from "@/server/close-workday";
@@ -39,12 +39,12 @@ export async function planNotifications(now = new Date(), mail = true): Promise<
   }
 }
 
-/** Takes the next due message, e-mails only with a mail server. SKIP LOCKED and the lease keep parallel workers from getting the same one. */
-async function claim(mail: boolean, withoutPush: string[]): Promise<{ id: string; user_id: string; subscription_id: string | null; event: NotificationEvent; local_date: string; attempts: number } | undefined> {
+/** Takes the next due message (`event` has no meaning if `message_id` is set), e-mails only with a mail server. SKIP LOCKED and the lease keep parallel workers from getting the same one. */
+async function claim(mail: boolean, withoutPush: string[]): Promise<{ id: string; user_id: string; subscription_id: string | null; message_id: string | null; event: NotificationEvent; local_date: string; attempts: number } | undefined> {
   return (await pool.query(
     `UPDATE notification_outbox SET attempts = attempts + 1, next_attempt_at = now() + make_interval(mins => $1)
      WHERE id = (SELECT id FROM notification_outbox WHERE status = 'pending' AND next_attempt_at <= now() AND CASE WHEN subscription_id IS NULL THEN $2 ELSE user_id <> ALL($3::uuid[]) END ORDER BY next_attempt_at, id LIMIT 1 FOR UPDATE SKIP LOCKED)
-     RETURNING id, user_id, subscription_id, event, local_date, attempts`,
+     RETURNING id, user_id, subscription_id, message_id, event, local_date, attempts`,
     [LEASE_MINUTES, mail, withoutPush],
   )).rows[0];
 }
@@ -64,19 +64,20 @@ export async function deliverNotifications(send: Sender = sendMail, push: typeof
       pool.query("UPDATE notification_outbox SET status = $3, last_error = $4, finished_at = now() WHERE id = $1 AND attempts = $2 AND status = 'pending'", [mail.id, mail.attempts, status, error]);
     try {
       const user = (await pool.query(
-        `SELECT u.email, s.email AS by_mail FROM app_users u JOIN notification_settings s ON s.user_id = u.id WHERE u.id = $1 AND u.email_verified AND u.locked_at IS NULL`,
+        `SELECT u.email, s.email AS by_mail FROM app_users u LEFT JOIN notification_settings s ON s.user_id = u.id WHERE u.id = $1 AND u.email_verified AND u.locked_at IS NULL`,
         [mail.user_id],
       )).rows[0];
-      if (!user || !await stillApplies(mail.user_id, mail.event, mail.local_date)) { await finish("cancelled"); continue; }
+      const written = mail.message_id ? (await pool.query("SELECT title, body FROM admin_messages WHERE id = $1", [mail.message_id])).rows[0] as { title: string; body: string } | undefined : undefined;
+      if (!user || !written && !await stillApplies(mail.user_id, mail.event, mail.local_date)) { await finish("cancelled"); continue; }
       if (mail.subscription_id) {
         const device = (await pool.query("SELECT endpoint, p256dh, auth, ntfy FROM push_subscriptions WHERE id = $1", [mail.subscription_id])).rows[0];
         // Removed in the meantime, either here or at the push service: its entry is gone as well.
-        if (!device || !await push(device, { ...notificationPush(mail.event), tag: mail.id, look: ntfyLook[mail.event] })) continue;
+        if (!device || !await push(device, { ...(written ?? notificationPush(mail.event)), tag: mail.id, look: written ? adminMessageLook : ntfyLook[mail.event] })) continue;
         await finish("sent");
         continue;
       }
-      if (!user.by_mail) { await finish("cancelled"); continue; }
-      const content = notificationMail(mail.event, baseUrl, unsubscribeUrl(baseUrl, mail.user_id, mail.event));
+      if (!written && !user.by_mail) { await finish("cancelled"); continue; }
+      const content = written ? adminMessageMail(written, baseUrl) : notificationMail(mail.event, baseUrl, unsubscribeUrl(baseUrl, mail.user_id, mail.event));
       // The same Message-ID for every attempt lets mail programs recognise a repetition after a crash.
       await send(user.email, content, { timeoutMs: SMTP_TIMEOUT_MS, messageId: "<" + mail.id + "@" + new URL(baseUrl).hostname + ">" });
     } catch (error) {
@@ -104,6 +105,7 @@ const planDue = async () => planNotifications(new Date(), await mailConfigured()
 async function deliverAndTidy(): Promise<void> {
   await deliverNotifications();
   await pool.query("DELETE FROM notification_outbox WHERE status <> 'pending' AND finished_at < now() - make_interval(days => $1)", [KEEP_DAYS]);
+  await pool.query("DELETE FROM admin_messages WHERE created_at < now() - make_interval(days => $1)", [KEEP_DAYS]);
 }
 
 type WorkerGlobal = typeof globalThis & { __zeitlotseNotificationWorker?: boolean };

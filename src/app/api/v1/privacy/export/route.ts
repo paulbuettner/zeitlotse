@@ -26,7 +26,7 @@ export const GET = readRoute("Der Datenexport konnte nicht erstellt werden.", as
       standbyDays: await rows("SELECT * FROM standby_days WHERE user_id = $1 ORDER BY local_date"),
       calendarLinks: await rows("SELECT name, created_at FROM calendar_links WHERE user_id = $1 ORDER BY created_at"),
       notificationSettings: await rows("SELECT * FROM notification_settings WHERE user_id = $1"),
-      notifications: await rows("SELECT event, local_date, status, attempts, created_at, finished_at FROM notification_outbox WHERE user_id = $1 ORDER BY created_at"),
+      notifications: await rows("SELECT o.event, o.local_date, o.status, o.attempts, o.created_at, o.finished_at, m.title, m.body FROM notification_outbox o LEFT JOIN admin_messages m ON m.id = o.message_id WHERE o.user_id = $1 ORDER BY o.created_at"),
       pushDevices: await rows("SELECT CASE WHEN ntfy IS NULL THEN 'browser' ELSE 'ntfy' END AS kind, created_at FROM push_subscriptions WHERE user_id = $1 ORDER BY created_at"),
       vacationEntitlements: await rows("SELECT year, days, carried_days FROM vacation_entitlements WHERE user_id = $1 ORDER BY year"),
       dayNotes: await rows("SELECT local_date, note, updated_at FROM day_notes WHERE user_id = $1 ORDER BY local_date"),

@@ -10,6 +10,7 @@ import { formatPlainHours, parseHours, type TimeFormat } from "@/lib/format";
 import { missingPrivacyDetails, privacyFields } from "@/lib/privacy-details";
 import type { AdminSettings } from "@/server/admin-settings";
 import { BackupSection } from "./backup-section";
+import { MessageSection } from "./message-section";
 import { ModeSection } from "./mode-section";
 import { UpdateSection } from "./update-section";
 import { UserSection } from "./user-section";
@@ -92,6 +93,7 @@ export function AdminClient({ initialSettings }: { initialSettings: AdminSetting
       <UpdateSection />
       <BackupSection />
       <UserSection employer={employer} />
+      <MessageSection />
 
       <form onSubmit={save} className="mt-8 space-y-6">
         <section className="rounded-2xl border border-[var(--line)] p-5">

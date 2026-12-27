@@ -40,6 +40,7 @@
 - [x] Einrichtungsassistent für die Installation mit Vorgaben für neue Konten und Testmail.
 - [x] Push-Nachrichten je Gerät, auch ohne Mailserver ([Details](notifications.md)).
 - [x] Benachrichtigungen über ntfy ([Details](ntfy.md)).
+- [x] Nachrichtencenter: Administratoren schreiben Nutzern per Push, E-Mail oder ntfy ([Details](notifications.md#nachrichten-der-administration)).
 - [x] E-Mail-Benachrichtigungen mit Outbox, Schwellenwerten und Abmeldelink ([Details](notifications.md)).
 - [x] Resturlaub mit Übertrag und halbe Urlaubstage.
 - [x] Hinweise zum Arbeitszeitgesetz, auch für unter 18-Jährige.

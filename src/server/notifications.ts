@@ -68,7 +68,7 @@ export async function enqueueNotification(client: PoolClient, userId: string, ev
      CROSS JOIN LATERAL (SELECT NULL::uuid AS id WHERE s.email AND $4::boolean UNION ALL SELECT id FROM push_subscriptions p WHERE p.user_id = s.user_id) target
      WHERE s.user_id = $1 AND s.${switches[event]}
        AND NOT EXISTS (SELECT 1 FROM notification_outbox x WHERE x.user_id = $1 AND x.event = $2 AND x.local_date = $3::date AND x.status <> 'cancelled')
-     ON CONFLICT (user_id, event, local_date, subscription_id) DO UPDATE
+     ON CONFLICT (user_id, event, local_date, subscription_id, message_id) DO UPDATE
        SET status = 'pending', attempts = 0, next_attempt_at = now(), last_error = NULL, created_at = now(), finished_at = NULL
        WHERE o.status = 'cancelled'`,
     [userId, event, localDate, mail],

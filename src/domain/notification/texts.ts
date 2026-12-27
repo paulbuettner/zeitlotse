@@ -28,6 +28,14 @@ export const ntfyLook: Record<NotificationEvent, NtfyLook> = {
   target_reached: { tags: ["tada"], priority: 3 },
 };
 
+/** Written by an administrator, so its text does leave the app. */
+export const adminMessageLook: NtfyLook = { tags: ["loudspeaker"], priority: 3 };
+
+export const adminMessageMail = ({ title, body }: { title: string; body: string }, appUrl: string): RenderedMail => renderMail({
+  subject: title, title, text: body.split(/\n+/), action: { label: "Zeitlotse öffnen", url: appUrl },
+  note: "Diese Nachricht hat die Administration deiner Zeitlotse-Installation verschickt.",
+});
+
 export const notificationMail = (event: NotificationEvent, appUrl: string, unsubscribeUrl: string): RenderedMail => {
   const { name, subject, text } = texts[event];
   return renderMail({

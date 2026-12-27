@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as notifications from "@/app/api/v1/notifications/route";
 import * as pushRoute from "@/app/api/v1/notifications/push/route";
 import * as ntfyRoute from "@/app/api/v1/notifications/ntfy/route";
+import * as messages from "@/app/api/v1/admin/messages/route";
 import { POST as testNtfy } from "@/app/api/v1/notifications/ntfy/test/route";
 import { POST as testPush } from "@/app/api/v1/notifications/push/test/route";
 import * as exportRoute from "@/app/api/v1/privacy/export/route";
@@ -41,6 +42,7 @@ let user: TestUser;
 beforeEach(async () => {
   await pool.query("DELETE FROM notification_settings");
   await pool.query("DELETE FROM notification_outbox");
+  await pool.query("DELETE FROM admin_messages");
   await pool.query("DELETE FROM push_subscriptions");
   await pool.query("DELETE FROM app_settings WHERE key LIKE 'smtp_%'");
   mails.length = 0;
@@ -271,5 +273,68 @@ describe("ntfy", () => {
     expect((await shown(user)).topic).toBe(target.topic);
     await call(ntfyRoute.DELETE, user, "DELETE", {});
     expect(await rows(user)).toEqual([]);
+  });
+});
+
+describe("messages from the administration", () => {
+  const send = (admin: TestUser | null, value: Record<string, unknown>) => call(messages.POST, admin, "POST", { id: randomUUID(), title: "Wartung", body: "Heute ab 18 Uhr.\r\nBitte vorher ausstempeln.", channels: ["push"], userIds: null, currentPassword: PASSWORD, ...value });
+  const list = async (admin: TestUser) => (await call(messages.GET, admin, "GET")).body;
+
+  it("go out on the chosen ways only, whatever reminders are turned on", async () => {
+    await pool.query("DELETE FROM app_users");
+    const admin = await createUser({ role: "admin" });
+    const [reader, plain, locked] = [await createUser(), await createUser(), await createUser()];
+    await pool.query("UPDATE app_users SET locked_at = now() WHERE id = $1", [locked.id]);
+    const phone = device().data;
+    await add(reader, phone);
+    expect((await call(ntfyRoute.POST, reader, "POST", { server: "https://ntfy.example.com", topic: "mein-thema", currentPassword: PASSWORD })).status).toBe(201);
+    const { sent, push } = recorder();
+
+    for (const wrong of [{ channels: [] }, { channels: ["sms"] }, { title: "" }, { title: "a\nBcc: x@example.test" }, { body: " \n" }, { body: "x".repeat(1001) }, { userIds: [] }]) expect((await send(admin, wrong)).status).toBe(400);
+    expect((await send(admin, { currentPassword: "falsch-falsch-1" })).status).toBe(403);
+    expect((await send(reader, {})).status).toBe(403);
+    expect((await call(messages.GET, reader, "GET")).status).toBe(403);
+    // No mail server yet, and nobody to reach.
+    expect((await send(admin, { channels: ["push", "email"] })).status).toBe(409);
+    expect((await send(admin, { userIds: [plain.id] })).status).toBe(409);
+    expect(await list(admin)).toEqual({ mailReady: false, messages: [] });
+
+    // The same message twice, e.g. after a lost answer, and a second one on the same day.
+    const id = randomUUID();
+    expect((await send(admin, { id })).body.messages).toMatchObject([{ id, title: "Wartung", recipients: 1, waiting: 1, sent: 0 }]);
+    expect((await send(admin, { id })).status).toBe(200);
+    expect((await send(admin, { title: "Zweite" })).status).toBe(200);
+    await deliverNotifications(undefined, push);
+    expect(sent.map(({ endpoint }) => endpoint)).toEqual([phone.endpoint, phone.endpoint]);
+    expect(sent.map(({ message }) => message)).toContainEqual(expect.objectContaining({ title: "Wartung", body: "Heute ab 18 Uhr.\nBitte vorher ausstempeln." }));
+
+    vi.stubEnv("SMTP_PASSWORD", "test");
+    await configureSmtp();
+    sent.length = 0;
+    expect((await send(admin, { channels: ["email", "ntfy"], userIds: [reader.id, plain.id, locked.id] })).status).toBe(200);
+    await deliverNotifications(undefined, push);
+    expect(sent.map(({ endpoint }) => endpoint)).toEqual(["https://ntfy.example.com/"]);
+    expect(mails.map((mail) => mail.to).sort()).toEqual([reader.email, plain.email].sort());
+    expect(mails[0].text).toContain("Bitte vorher ausstempeln.");
+    expect(await list(admin)).toMatchObject({ mailReady: true, messages: [{ recipients: 2, sent: 3, waiting: 0, failed: 0 }, {}, {}] });
+    expect(JSON.stringify(await list(admin))).not.toContain(reader.email);
+
+    expect((await call(exportRoute.GET, plain, "GET")).body.notifications).toMatchObject([{ event: "admin_message", title: "Wartung", status: "sent" }]);
+    expect((await pool.query("SELECT details FROM audit_events WHERE user_id = $1 AND action = 'admin.message_sent' ORDER BY created_at DESC LIMIT 1", [admin.id])).rows[0].details).toMatchObject({ recipients: 2, everyone: false });
+    // Old messages disappear together with their entries.
+    await pool.query("UPDATE admin_messages SET created_at = now() - interval '91 days'");
+    await runNotifications();
+    expect((await pool.query("SELECT count(*)::int AS n FROM notification_outbox")).rows[0].n).toBe(0);
+  });
+
+  it("are not sent to an account locked in the meantime", async () => {
+    const admin = await createUser({ role: "admin" });
+    await add(user, device().data);
+    expect((await send(admin, { userIds: [user.id] })).status).toBe(200);
+    await pool.query("UPDATE app_users SET locked_at = now() WHERE id = $1", [user.id]);
+    const { sent, push } = recorder();
+    await deliverNotifications(undefined, push);
+    expect(sent).toEqual([]);
+    expect((await list(admin)).messages[0]).toMatchObject({ sent: 0, failed: 1 });
   });
 });

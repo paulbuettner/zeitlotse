@@ -33,11 +33,21 @@ Die Nachrichten laufen über den Push-Dienst des Browserherstellers (Apple, Goog
 
 Die Berechnung von Arbeitszeit und Saldo ist unverändert; die Prüfung liest nur `calculateDays` und das Gleitzeitjournal.
 
+## Nachrichten der Administration
+
+Administratoren schreiben unter **Administration → Nachrichtencenter** eigene Nachrichten, zum Beispiel vor einer Wartung. Sie wählen Push, E-Mail und ntfy einzeln oder zusammen und schicken an alle oder an einzelne Konten. Antworten sind nicht möglich.
+
+- Die Nachrichten kommen unabhängig von den eingeschalteten Ereignissen und haben keinen Abmeldelink. Nutze sie nur für Mitteilungen zum Betrieb, nicht für Werbung.
+- E-Mails gehen an jedes ausgewählte Konto mit bestätigter Adresse, auch wenn **Auch per E-Mail** aus ist. Push und ntfy erreichen nur, wer sie selbst eingerichtet hat. Gesperrte Konten bekommen nichts.
+- Der Versand beginnt innerhalb einer Minute und schafft etwa 50 Zustellungen je Minute.
+- Die Administration sieht nur Kontokennungen und die Zahl der Zustellungen, nicht, wer wie erreichbar ist. „Zugestellt“ heißt: vom Mailserver, Push-Dienst oder ntfy-Server angenommen.
+- Betreff und Nachricht stehen bis zu 90 Tage in der Datenbank und im Datenexport der Empfänger. Der Betreff bleibt im Protokoll des Administrators. Schreib nichts Vertrauliches hinein: Push-Nachrichten erscheinen auf dem Sperrbildschirm.
+
 ## Inhalt und Abmeldung
 
-E-Mails, Push- und ntfy-Nachrichten nennen weder Datum, Dauer, Saldo noch Namen. Alle E-Mails von Zeitlotse nutzen dasselbe Layout aus `src/lib/mail-layout.ts`. Das Logo steckt als kleines PNG in der E-Mail selbst (`src/lib/mail-logo.ts`). Beim Öffnen wird nichts von einem Server geladen, Zählpixel gibt es nicht.
+Erinnerungen per E-Mail, Push und ntfy nennen weder Datum, Dauer, Saldo noch Namen. Alle E-Mails von Zeitlotse nutzen dasselbe Layout aus `src/lib/mail-layout.ts`. Das Logo steckt als kleines PNG in der E-Mail selbst (`src/lib/mail-logo.ts`). Beim Öffnen wird nichts von einem Server geladen, Zählpixel gibt es nicht.
 
-Jede E-Mail enthält einen Abmeldelink, der ohne Anmeldung funktioniert. Er ist mit einem aus `AUTH_SECRET` abgeleiteten HMAC signiert, gilt unbegrenzt und kann nur Benachrichtigungen dieses Kontos abschalten. Das Ereignis ist danach auch für Push und ntfy aus. Willst du nur keine E-Mails mehr, schalte in den Einstellungen **Auch per E-Mail** aus. Wird `AUTH_SECRET` geändert, werden alte Links ungültig.
+Jede Erinnerung per E-Mail enthält einen Abmeldelink, der ohne Anmeldung funktioniert. Er ist mit einem aus `AUTH_SECRET` abgeleiteten HMAC signiert, gilt unbegrenzt und kann nur Benachrichtigungen dieses Kontos abschalten. Das Ereignis ist danach auch für Push und ntfy aus. Willst du nur keine E-Mails mehr, schalte in den Einstellungen **Auch per E-Mail** aus. Wird `AUTH_SECRET` geändert, werden alte Links ungültig.
 
 - Das Token steht hinter `#`. Browser senden diesen Teil nicht mit, es landet daher in keinem Zugriffsprotokoll eines Servers oder Proxys.
 - Erst der Knopf auf der Seite meldet ab. Mailscanner, die Links vorab öffnen, ändern nichts.
@@ -46,7 +56,7 @@ Jede E-Mail enthält einen Abmeldelink, der ohne Anmeldung funktioniert. Er ist 
 ## Technik
 
 1. Der Worker läuft im App-Prozess (`src/instrumentation.ts`, nur im Produktionsbetrieb) und prüft jede Minute alle Konten mit eingeschalteten Ereignissen. Davor schließt er einmal täglich je Konto die erfassten Tage ab. Der Abschluss von Hand legt seinen Eintrag in derselben Transaktion ab. Anfragen verschicken nie selbst eine E-Mail.
-2. Einträge stehen in `notification_outbox`, eindeutig über Konto, Ereignis, lokales Datum und Empfänger (E-Mail oder Gerät). Adresse und Text werden erst beim Versand ermittelt und nicht gespeichert.
+2. Einträge stehen in `notification_outbox`, eindeutig über Konto, Ereignis, lokales Datum und Empfänger (E-Mail oder Gerät). Adresse und Text werden erst beim Versand ermittelt und nicht gespeichert. Nachrichten der Administration verweisen zusätzlich auf ihren Text in `admin_messages`; die Kennung kommt vom Browser, damit eine wiederholte Anfrage nichts doppelt verschickt.
 3. Der Versand holt jeden Eintrag einzeln mit `FOR UPDATE SKIP LOCKED` und reserviert ihn für 10 Minuten. Mehrere Prozesse stören sich deshalb nicht.
 4. Nach einem Fehler folgen Versuche nach 5 Minuten, 15 Minuten, 1 Stunde und 4 Stunden. Nach dem fünften Fehlversuch ist der Status `failed`.
 5. Einträge, die älter als 48 Stunden sind, entfallen (`cancelled`). Ohne Mailserver werden keine E-Mails geplant, Push-Nachrichten schon. Erledigte Einträge werden nach 90 Tagen gelöscht.
