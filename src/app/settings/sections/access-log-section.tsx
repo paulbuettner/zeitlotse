@@ -12,7 +12,7 @@ const changes: Record<string, string> = {
   "employer.account_created": "Konto angelegt", "employer.invited_again": "Einladung erneut verschickt", "employer.requested": "Zuordnung angefragt", "employer.request_withdrawn": "Anfrage zurückgezogen",
   "employer.person_changed": "Name oder E-Mail-Adresse geändert", "employer.mode_changed": "Arbeitgebermodus ein- oder ausgeschaltet", "employer.mail_server_changed": "E-Mail-Versand der Installation geändert",
   "employer.admin_added": "Neuer Administrator", "employer.admin_removed": "Administrator entfernt",
-  "account.lock": "Konto gesperrt", "account.unlock": "Konto entsperrt", "account.sign_out": "Überall abgemeldet", "account.make_admin": "Zum Administrator gemacht", "account.make_user": "Adminrechte entzogen",
+  "account.lock": "Konto gesperrt", "account.unlock": "Konto entsperrt", "account.sign_out": "Überall abgemeldet", "account.make_admin": "Zum Administrator gemacht", "account.make_user": "Adminrechte entzogen", "account.password_reset": "Passwort zurückgesetzt",
   "calendar.entries_created": "Kalendereintrag angelegt", "calendar.imported": "Kalendereinträge übernommen", "public_holidays.imported": "Feiertage eingetragen", "vacation.entitlement_saved": "Urlaubsanspruch geändert",
   "workday.closed": "Arbeitstag abgeschlossen", "workday.finalized": "Automatischen Tagesabschluss endgültig gemacht", "workday.reopened": "Arbeitstag wieder geöffnet", "workday.deleted": "Arbeitstag gelöscht",
   "workday.corrected": "Tagessaldo korrigiert", "account.adjusted": "Gleitzeitkonto angepasst", "time_entry.manual_created": "Zeitbuchung nachgetragen", "profile.updated": "Angaben zur Person geändert",

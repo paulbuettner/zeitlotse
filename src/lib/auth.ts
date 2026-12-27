@@ -79,8 +79,14 @@ export const auth = betterAuth({
     minPasswordLength: 12,
     maxPasswordLength: 128,
     password: { hash: hashPassword, verify: verifyPassword },
-    // Shown to employees at the next sign-in: someone else could have intercepted the mail.
-    onPasswordReset: async ({ user }) => { await pool.query("UPDATE app_users SET password_reset_at = now() WHERE id = $1 AND employer_from IS NOT NULL", [user.id]); },
+    // Shown to employees at the next sign-in: someone else could have intercepted the mail. The entry in their log stays after they have seen it.
+    onPasswordReset: async ({ user }) => {
+      await pool.query(
+        `WITH reset AS (UPDATE app_users SET password_reset_at = now() WHERE id = $1 AND employer_from IS NOT NULL RETURNING id)
+         INSERT INTO audit_events (user_id, action, entity_type, entity_id, details) SELECT id, 'account.password_reset', 'account', id, '{"actorName": "Link per E-Mail"}' FROM reset`,
+        [user.id],
+      );
+    },
     sendResetPassword: async ({ user, url }) => {
       if (!mayMail("reset", user.email)) return;
       await sendMail(user.email, renderMail({

@@ -416,6 +416,7 @@ describe("accounts", () => {
     expect(await seen()).toBe(false);
     await call(answer, person, "POST", { action: "password_seen" });
     expect(await seen()).toBe(true);
+    expect((await call(accessLog, person, "GET")).body).toContainEqual(expect.objectContaining({ action: "account.password_reset", actor: "Link per E-Mail" }));
   });
 });
 
