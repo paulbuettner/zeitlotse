@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import { expect, it, vi } from "vitest";
 import { GET } from "@/app/api/v1/privacy/export/route";
 import { call, createUser, pool, type TestUser } from "./helpers";
@@ -66,8 +67,21 @@ it("is a download, needs a session and hides the cause of a failure", async () =
   expect(response.headers.get("Content-Disposition")).toBe('attachment; filename="zeitlotse-datenexport.json"');
   expect(response.headers.get("Cache-Control")).toContain("no-store");
 
-  const query = pool.query.bind(pool);
-  const spy = vi.spyOn(pool, "query").mockImplementation(((...args: Parameters<typeof query>) => String(args[0]).includes("FROM day_notes") ? Promise.reject(new Error("interne Ursache")) : query(...args)) as typeof pool.query);
+  // The parts are read on one connection, so that an export never takes the whole pool.
+  const query = vi.spyOn(pool, "query");
+  await call(GET, user, "GET");
+  expect(query.mock.calls.filter(([sql]) => String(sql).includes("day_notes"))).toEqual([]);
+  query.mockRestore();
+
+  const connect = pool.connect.bind(pool) as () => Promise<PoolClient>;
+  const spy = vi.spyOn(pool, "connect").mockImplementation((async () => {
+    const client = await connect();
+    const run = client.query.bind(client) as (...args: unknown[]) => unknown;
+    const broken = vi.spyOn(client, "query").mockImplementation(((...args: unknown[]) => String(args[0]).includes("FROM day_notes") ? Promise.reject(new Error("interne Ursache")) : run(...args)) as typeof client.query);
+    const release = client.release.bind(client);
+    client.release = (error) => { broken.mockRestore(); client.release = release; release(error); };
+    return client;
+  }) as typeof pool.connect);
   const failed = await call(GET, user, "GET").finally(() => spy.mockRestore());
   expect(failed).toMatchObject({ status: 500, body: { error: "Der Datenexport konnte nicht erstellt werden.", requestId: expect.any(String) } });
   expect(JSON.stringify(failed.body)).not.toContain("interne Ursache");
