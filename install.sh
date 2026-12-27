@@ -94,6 +94,9 @@ EOF
   fi
 fi
 
+# A last line without a line break would swallow the first entry added below.
+[[ -z "$(tail -c 1 .env)" ]] || echo >> .env
+
 if ! grep -q '^BOOTSTRAP_TOKEN=.' .env; then
   ADMIN_SETUP_KEY="$(openssl rand -hex 32)"
   printf '\nBOOTSTRAP_TOKEN=%s\n' "$ADMIN_SETUP_KEY" >> .env
