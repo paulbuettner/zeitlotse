@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useHours, useTimeFormat } from "@/components/time-format";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { applyPendingClockActions, CLOCK_TIMEOUT_MS, discardClockAction, enqueueClockAction, listPendingClockActions, syncPendingClockActions, type PendingClockAction, readClockAnswer } from "@/lib/offline-queue";
+import { applyPendingClockActions, bookClockAction, discardClockAction, enqueueClockAction, listPendingClockActions, syncPendingClockActions, type PendingClockAction } from "@/lib/offline-queue";
 import { useAccount } from "@/components/account";
 import { DayNote } from "@/components/day-note";
 import { InstallHint } from "@/components/install-hint";
@@ -140,25 +140,17 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
         await synchronize();
         return;
       }
-      let response: Response;
-      try {
-        response = await fetch("/api/v1/clock", { method: "POST", signal: AbortSignal.timeout(CLOCK_TIMEOUT_MS), headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-          // Online the server's clock counts, so a wrong clock on the device does no harm.
-          action, idempotencyKey: event.idempotencyKey, accountId: userId,
-        }) });
-      } catch {
-        await keepLocally("Verbindung unterbrochen. Buchung wurde lokal gespeichert.");
-        return;
-      }
-      const { outcome, error } = await readClockAnswer(response);
+      const { outcome, error, status } = await bookClockAction(event, userId);
       if (outcome === "booked") { await refresh(); return; }
-      if (!error || (outcome === "waiting" && response.status !== 403)) {
-        await keepLocally(response.status === 401 ? "Deine Anmeldung ist abgelaufen. Die Buchung ist lokal gespeichert und wird übertragen, sobald du wieder angemeldet bist." : "Zeitlotse antwortet gerade nicht. Buchung wurde lokal gespeichert.");
+      if (outcome === "waiting") {
+        setQueue(await listPendingClockActions(userId));
+        setMessage(!status ? "Verbindung unterbrochen. Buchung wurde lokal gespeichert."
+          : status === 401 ? "Deine Anmeldung ist abgelaufen. Die Buchung ist lokal gespeichert und wird übertragen, sobald du wieder angemeldet bist."
+          : "Zeitlotse antwortet gerade nicht. Buchung wurde lokal gespeichert.");
         return;
       }
-
-      setMessage(error);
-      if (response.status === 403) await refresh();
+      setMessage(error ?? "");
+      if (status === 403) await refresh();
     } catch {
       setMessage("Buchung konnte nicht gespeichert werden. Bitte Verbindung prüfen und erneut versuchen.");
     } finally {

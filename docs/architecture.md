@@ -82,7 +82,7 @@ Versionierter Präfix: /api/v1. Schreiboperationen erhalten Idempotency Keys, we
 ## PWA und Offline
 - Offline-Erfassung wird lokal als ausstehende Operation gespeichert und an die angemeldete Benutzer-ID gebunden. Der Service Worker überträgt nur Einträge dieses Kontos; ältere Einträge ohne Kontozuordnung werden nicht automatisch synchronisiert.
 - Jede Operation besitzt eine stabile UUID/Idempotency Key.
-- Jede Buchung nennt das Konto, für das sie gedacht ist (`accountId`); der Server lehnt sie mit 403 ab, wenn ein anderes angemeldet ist. Als erledigt gilt sie nur bei der JSON-Antwort der App, nicht bei Antworten von Proxys oder WLAN-Anmeldeseiten.
+- Jede Buchung nennt das Konto, für das sie gedacht ist (`accountId`); der Server lehnt sie mit 403 ab, wenn ein anderes angemeldet ist. Auch online wird sie zuerst lokal gespeichert, damit sie beim Schließen der App nicht verloren geht. Als erledigt gilt sie nur bei der JSON-Antwort der App, nicht bei Antworten von Proxys oder WLAN-Anmeldeseiten.
 - Synchronisation ist wiederholbar und serverseitig idempotent. Die Reihenfolge folgt Zeitpunkt und laufender Nummer; endgültig abgelehnte Einträge bleiben zur Klärung gespeichert und halten die übrigen nicht auf.
 - Konflikte werden sichtbar gemacht und nicht stillschweigend überschrieben.
 - Synchronisationsstatus wird im Client eindeutig dargestellt.

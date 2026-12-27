@@ -132,6 +132,34 @@ function exclusive<T>(work: () => Promise<T>): Promise<T> {
   return navigator.locks ? navigator.locks.request("zeitlotse-clock-sync", work) as Promise<T> : work();
 }
 
+/**
+ * Books right away. The action is stored first, so it is not lost when the app is closed while the
+ * answer is on its way. Nobody else sends it meanwhile; the same key rules out a second booking anyway.
+ */
+export function bookClockAction(action: Pick<PendingClockAction, "idempotencyKey" | "action" | "occurredAt">, ownerUserId: string): Promise<{ outcome: "booked" | "rejected" | "waiting"; error?: string; status?: number }> {
+  return exclusive(async () => {
+    // Some browsers refuse the storage, e.g. in private windows. Booking online still has to work there.
+    const stored = await enqueueClockAction(action, ownerUserId).then(() => true, () => false);
+    let result: { outcome: "booked" | "rejected" | "waiting"; error?: string; status?: number };
+    try {
+      const response = await fetch("/api/v1/clock", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        // Online the server's clock counts, so a wrong clock on the device does no harm.
+        body: JSON.stringify({ action: action.action, idempotencyKey: action.idempotencyKey, accountId: ownerUserId }),
+        signal: AbortSignal.timeout(CLOCK_TIMEOUT_MS),
+      });
+      result = { ...await readClockAnswer(response), status: response.status };
+      // The person sees the reason right now, e.g. that someone else has signed in here.
+      if (response.status === 403 && result.error) result.outcome = "rejected";
+    } catch { result = { outcome: "waiting" }; }
+    if (result.outcome === "waiting" && !stored) throw new Error("Offline-Buchung konnte nicht gespeichert werden.");
+    if (result.outcome !== "waiting" && stored) await discardClockAction(action.idempotencyKey);
+    return result;
+  });
+}
+
 /** Keep the behaviour in line with syncClockQueue in public/sw.js. */
 export function syncPendingClockActions(ownerUserId: string): Promise<SyncResult> {
   return exclusive(async () => {
