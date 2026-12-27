@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth, pool } from "@/lib/auth";
 import { isOtherAccount, OTHER_ACCOUNT } from "@/lib/page-account";
+import { withTransaction } from "@/server/api";
+import { endPushOfSessions } from "@/server/push";
 import { isTrustedRequestOrigin } from "@/server/security";
 import { readJson } from "@/server/request-body";
 
@@ -30,10 +32,14 @@ export async function DELETE(request: Request) {
   const parsed = schema.safeParse(await readJson(request));
   if (!parsed.success) return NextResponse.json({ error: "Ungültige Sitzung." }, { status: 400 });
   const id = "id" in parsed.data ? parsed.data.id : null;
-  const result = await pool.query(
-    "DELETE FROM session WHERE user_id = $1 AND id <> $2 AND ($3::text IS NULL OR id = $3)",
-    [session.user.id, session.session.id, id],
-  );
+  const result = await withTransaction(async (client) => {
+    const revoked = await client.query(
+      "DELETE FROM session WHERE user_id = $1 AND id <> $2 AND ($3::text IS NULL OR id = $3)",
+      [session.user.id, session.session.id, id],
+    );
+    if (!id || revoked.rowCount) await endPushOfSessions(client, session.user.id, { sessionId: id ?? undefined, keep: session.session.id });
+    return revoked;
+  });
   if (id && !result.rowCount) return NextResponse.json({ error: "Sitzung nicht gefunden." }, { status: 404 });
   return NextResponse.json({ success: true, revoked: result.rowCount });
 }

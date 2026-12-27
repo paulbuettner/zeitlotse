@@ -3,6 +3,7 @@ import { APIError, createAuthMiddleware, getIP, getSessionFromCtx } from "better
 import { pool } from "@/lib/db-pool";
 import { getRuntimeSmtpConfig } from "@/server/admin-settings";
 import { AttemptLimiter } from "@/server/attempt-limiter";
+import { endPushOfSessions } from "@/server/push";
 import { getEmployerStatus, isManaged } from "@/server/employer";
 import { hasRecentConfirmation } from "@/server/confirmation";
 import { passwordChecks } from "@/server/reauth";
@@ -37,6 +38,12 @@ function accountKey(body: unknown): string | null {
 const clientKey = (key: string, ctx: Parameters<typeof getSessionFromCtx>[0]) => key + "|" + (ctx.headers && getIP(ctx.headers, ctx.context.options) || "");
 
 /** Must be registered after the two-factor plugin, because it narrows that plugin's response. */
+/** All other devices were signed out. This one may have got a new session in place of the previous one. */
+async function keepPushOf({ user, session }: { user: { id: string }; session: { id: string } }, previousId?: string) {
+  if (previousId) await pool.query("UPDATE push_subscriptions SET session_id = $3 WHERE user_id = $1 AND session_id = $2", [user.id, previousId, session.id]);
+  await endPushOfSessions(pool, user.id, { keep: session.id });
+}
+
 export function authPolicy() {
   return {
     id: "zeitlotse-policy",
@@ -174,6 +181,14 @@ export function authPolicy() {
             await pool.query("DELETE FROM session WHERE user_id = $1 AND token <> $2", [current.user.id, current.session.token]);
             // Also ends devices trusted before this was refused, and logins still waiting for their code.
             await pool.query("DELETE FROM verification WHERE value = $1", [current.user.id]);
+            await keepPushOf(current, ctx.context.session?.session.id);
+          }),
+        },
+        {
+          // Without a new session the other devices were not signed out.
+          matcher: (ctx) => ctx.path === "/change-password",
+          handler: createAuthMiddleware(async (ctx) => {
+            if (ctx.context.newSession && !(ctx.context.returned instanceof APIError)) await keepPushOf(ctx.context.newSession, ctx.context.session?.session.id);
           }),
         },
       ],

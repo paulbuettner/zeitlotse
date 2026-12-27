@@ -1,8 +1,11 @@
 import { createHmac } from "node:crypto";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { auth } from "@/lib/auth";
+import { POST as changeUser } from "@/app/api/v1/admin/users/route";
+import * as pushRoute from "@/app/api/v1/notifications/push/route";
+import * as sessions from "@/app/api/v1/sessions/route";
 import { POST as confirmPasskey } from "@/app/api/v1/passkey-confirm/route";
-import { authRequest, call, configureSmtp, createUser, mails, ORIGIN, PASSWORD, pool, signIn } from "./helpers";
+import { authRequest, call, configureSmtp, createUser, mails, ORIGIN, PASSWORD, pool, signIn, type TestUser } from "./helpers";
 
 function base32Decode(value: string): Buffer {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -211,5 +214,57 @@ describe("registration and password reset", () => {
     expect(known).toMatchObject({ status: unknown.status, body: unknown.body });
     await flush();
     expect(mails.map((mail) => mail.to)).toEqual([user.email]);
+  });
+});
+
+describe("push messages", () => {
+  const devices = async (user: TestUser) => (await pool.query("SELECT endpoint FROM push_subscriptions WHERE user_id = $1 ORDER BY endpoint", [user.id])).rows.map((row) => row.endpoint.slice(-1)).join("");
+  const add = async (user: TestUser, name: string, cookie = user.cookie) =>
+    expect((await call(pushRoute.POST, { ...user, cookie }, "POST", { endpoint: "https://push.example.com/" + user.id + name, p256dh: "p".repeat(87), auth: "a".repeat(22) })).status).toBe(201);
+  const login = async (user: TestUser) => (await signIn(user.email)).cookie;
+  const sessionOf = async (user: TestUser, name: string) => (await pool.query("SELECT session_id FROM push_subscriptions WHERE endpoint = $1", ["https://push.example.com/" + user.id + name])).rows[0].session_id;
+
+  it("end on a device that is signed out, and on those whose sign-in is unknown", async () => {
+    const user = await createUser();
+    const other = await login(user);
+    for (const [name, cookie] of [["a", user.cookie], ["b", other], ["c", await login(user)], ["d", user.cookie]] as const) await add(user, name, cookie);
+    await pool.query("UPDATE push_subscriptions SET session_id = NULL WHERE endpoint LIKE $1", ["%" + user.id + "d"]);
+    expect((await call(sessions.DELETE, user, "DELETE", { id: await sessionOf(user, "b") })).status).toBe(200);
+    expect(await devices(user)).toBe("ac");
+    expect((await call(sessions.DELETE, user, "DELETE", { id: "unknown" })).status).toBe(404);
+    expect((await call(sessions.DELETE, user, "DELETE", { allOthers: true })).status).toBe(200);
+    expect(await devices(user)).toBe("a");
+  });
+
+  it("stay on a device that has signed in again and opened the app", async () => {
+    const user = await createUser();
+    await add(user, "a");
+    await pool.query("DELETE FROM session WHERE user_id = $1", [user.id]);
+    const again = { ...user, cookie: await login(user) };
+    expect((await call(pushRoute.PATCH, again, "PATCH", { endpoint: "https://push.example.com/" + user.id + "a" })).status).toBe(200);
+    expect((await call(sessions.DELETE, again, "DELETE", { allOthers: true })).status).toBe(200);
+    expect(await devices(user)).toBe("a");
+  });
+
+  it("stay only on the own device after a new password or a second factor", async () => {
+    const user = await createUser();
+    await add(user, "a");
+    await add(user, "b", await login(user));
+    const changed = await authRequest("/change-password", { currentPassword: PASSWORD, newPassword: PASSWORD + "-neu", revokeOtherSessions: true }, { cookie: user.cookie });
+    expect(changed.status).toBe(200);
+    expect(await devices(user)).toBe("a");
+
+    const second = { ...user, cookie: (await signIn(user.email, PASSWORD + "-neu")).cookie };
+    await add(user, "c", second.cookie);
+    const setup = await authRequest("/two-factor/enable", { password: PASSWORD + "-neu", method: "totp" }, { cookie: changed.cookie });
+    expect((await authRequest("/two-factor/verify-totp", { code: totp(setup.body.totpURI) }, { cookie: setup.cookie })).status).toBe(200);
+    expect(await devices(user)).toBe("a");
+  });
+
+  it("end everywhere when an administrator signs the account out", async () => {
+    const user = await createUser();
+    await add(user, "a");
+    expect((await call(changeUser, await createUser({ role: "admin" }), "POST", { userId: user.id, action: "sign_out", currentPassword: PASSWORD })).status).toBe(200);
+    expect(await devices(user)).toBe("");
   });
 });

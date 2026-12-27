@@ -4,7 +4,7 @@ Zeitlotse kann per Push-Nachricht und E-Mail an Dinge erinnern, die sonst unterg
 
 ## Push-Nachrichten
 
-Push-Nachrichten schaltest du auf jedem Gerät einzeln ein, höchstens zehn je Konto. **Testnachricht senden** prüft den ganzen Weg. Beim Abmelden endet der Empfang auf diesem Gerät. **Überall ausschalten** hilft bei einem verlorenen Gerät.
+Push-Nachrichten schaltest du auf jedem Gerät einzeln ein, höchstens zehn je Konto. **Testnachricht senden** prüft den ganzen Weg. Der Empfang endet mit der Anmeldung: beim Abmelden, wenn du das Gerät unter **Sicherheit** abmeldest, nach einem neuen Passwort oder einer Änderung am zweiten Faktor auf allen anderen Geräten und wenn ein Administrator dein Konto abmeldet oder sperrt. Läuft eine Anmeldung nur ab, kommen Erinnerungen weiter.
 
 - **iPhone/iPad:** ab iOS 16.4 und nur in der App auf dem Home-Bildschirm. Zeitlotse in Safari öffnen → Teilen → **Zum Home-Bildschirm**, die App dort öffnen und Push einschalten.
 - **Android und Desktop:** in aktuellen Browsern, auch ohne Installation.

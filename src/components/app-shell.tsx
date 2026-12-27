@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/brand";
 import { Icon, type IconName } from "@/components/icon";
 import { apiFetch, errorText } from "@/lib/api-client";
+import { currentPushSubscription } from "@/lib/push";
 import { signOutAndClear } from "@/lib/sign-out";
 import { useOnline } from "@/lib/use-online";
 
@@ -35,6 +36,13 @@ export function AppShell({ userId, isAdmin, employer, notice, children }: { user
   const link = (item: Item, className: string) => (
     <Link key={item.href} href={item.href} aria-current={isActive(item) ? "page" : undefined} className={className}><Icon name={item.icon} size={20} /><span>{item.label}</span></Link>
   );
+
+  // A new sign-in on this device takes over its push messages, so that they end with this one.
+  useEffect(() => {
+    void currentPushSubscription()
+      .then((subscription) => subscription && apiFetch("/api/v1/notifications/push", { method: "PATCH", body: { endpoint: subscription.endpoint } }))
+      .catch(() => undefined);
+  }, [userId]);
 
   async function signOut() {
     setError("");

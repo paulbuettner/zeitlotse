@@ -126,14 +126,14 @@ export function postRoute<S extends z.ZodType>(options: WriteOptions<S>, handler
   };
 }
 
-type WriteHandler<V> = (context: { client: PoolClient; userId: string; value: V; employer?: EmployerView }) => Promise<WriteResult>;
+type WriteHandler<V> = (context: { client: PoolClient; userId: string; value: V; sessionId?: string; employer?: EmployerView }) => Promise<WriteResult>;
 type ReadHandler = (context: { userId: string; query: URLSearchParams; employer?: EmployerView }) => Promise<unknown>;
 
 /** Origin, session, validation, then the handler inside a transaction. */
 export function writeRoute<S extends z.ZodType>(options: WriteOptions<S>, handler: WriteHandler<z.infer<S>>) {
-  const route = postRoute(options, ({ userId, value }) => {
+  const route = postRoute(options, ({ userId, sessionId, value }) => {
     const released = typeof options.employees === "function" ? options.employees(value) : options.employees;
-    return (released ? withUserTransaction : withOwnTransaction)(userId, (client) => handler({ client, userId, value }));
+    return (released ? withUserTransaction : withOwnTransaction)(userId, (client) => handler({ client, userId, value, sessionId }));
   });
   // employerWriteRoute runs the same handler for an assigned account.
   return Object.assign(route, { options: options as WriteOptions<z.ZodType>, handler: handler as WriteHandler<unknown> });

@@ -5,6 +5,7 @@ import { lockAdminChanges } from "@/server/admin";
 import { adminReadRoute, adminWriteRoute } from "@/server/admin-api";
 import { actAs, getOperationMode, isSecured, tellEmployees } from "@/server/employer";
 import { ApiError, audit, withTransaction } from "@/server/api";
+import { endPushOfSessions } from "@/server/push";
 
 export const runtime = "nodejs";
 
@@ -46,7 +47,10 @@ export const POST = adminWriteRoute({ schema, invalid: "Ungültige Aktion.", fai
     if (action === "lock") await client.query("UPDATE app_users SET locked_at = COALESCE(locked_at, now()), updated_at = now() WHERE id = $1", [userId]);
     if (action === "unlock") await client.query("UPDATE app_users SET locked_at = NULL, updated_at = now() WHERE id = $1", [userId]);
     if (action === "make_admin" || action === "make_user") await client.query("UPDATE app_users SET role = $2, updated_at = now() WHERE id = $1", [userId, action === "make_admin" ? "admin" : "user"]);
-    if (action === "lock" || action === "sign_out") await client.query('DELETE FROM "session" WHERE user_id = $1', [userId]);
+    if (action === "lock" || action === "sign_out") {
+      await client.query('DELETE FROM "session" WHERE user_id = $1', [userId]);
+      await endPushOfSessions(client, userId, {});
+    }
     await audit(client, adminId, { action: "admin.user_" + action, entityType: "account", entityId: userId });
     if (action === "delete") return { success: true };
     await actAs(client, adminId);

@@ -12,6 +12,7 @@ import { getAdminSettings, getRuntimeSmtpConfig } from "@/server/admin-settings"
 import { renderMail } from "@/lib/mail-layout";
 import { sendMail } from "@/server/mail";
 import { AttemptLimiter } from "@/server/attempt-limiter";
+import { endPushOfSessions } from "@/server/push";
 import { authPolicy } from "@/lib/auth-policy";
 
 const connectionString = process.env.DATABASE_URL;
@@ -81,6 +82,7 @@ export const auth = betterAuth({
     password: { hash: hashPassword, verify: verifyPassword },
     // Shown to employees at the next sign-in: someone else could have intercepted the mail. The entry in their log stays after they have seen it.
     onPasswordReset: async ({ user }) => {
+      await endPushOfSessions(pool, user.id, {});
       await pool.query(
         `WITH reset AS (UPDATE app_users SET password_reset_at = now() WHERE id = $1 AND employer_from IS NOT NULL RETURNING id)
          INSERT INTO audit_events (user_id, action, entity_type, entity_id, details) SELECT id, 'account.password_reset', 'account', id, '{"actorName": "Link per E-Mail"}' FROM reset`,

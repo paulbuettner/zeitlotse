@@ -1,4 +1,4 @@
-import type { PoolClient } from "pg";
+import type { Pool, PoolClient } from "pg";
 import { generateRequestDetails, generateVAPIDKeys } from "web-push";
 import { pool } from "@/lib/db-pool";
 import { postPublic } from "@/server/public-fetch";
@@ -28,13 +28,13 @@ export async function getVapidKeys(): Promise<{ publicKey: string; privateKey: s
 export const listPushEndpoints = async (userId: string): Promise<string[]> =>
   (await pool.query("SELECT endpoint FROM push_subscriptions WHERE user_id = $1 ORDER BY created_at", [userId])).rows.map((row) => row.endpoint);
 
-export async function savePushSubscription(client: PoolClient, userId: string, { endpoint, p256dh, auth }: PushSubscriptionData): Promise<void> {
+export async function savePushSubscription(client: PoolClient, userId: string, { endpoint, p256dh, auth }: PushSubscriptionData, sessionId?: string): Promise<void> {
   // Someone else used this browser before. Deleting also drops messages still waiting for that account.
   await client.query("DELETE FROM push_subscriptions WHERE endpoint = $1 AND user_id <> $2", [endpoint, userId]);
   await client.query(
-    `INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES ($1, $2, $3, $4)
-     ON CONFLICT (endpoint) DO UPDATE SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth WHERE push_subscriptions.user_id = EXCLUDED.user_id`,
-    [userId, endpoint, p256dh, auth],
+    `INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, session_id) VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (endpoint) DO UPDATE SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, session_id = EXCLUDED.session_id WHERE push_subscriptions.user_id = EXCLUDED.user_id`,
+    [userId, endpoint, p256dh, auth, sessionId ?? null],
   );
   await client.query("DELETE FROM push_subscriptions WHERE user_id = $1 AND endpoint <> $2 AND id NOT IN (SELECT id FROM push_subscriptions WHERE user_id = $1 ORDER BY created_at DESC, id LIMIT $3)", [userId, endpoint, MAX_DEVICES]);
 }
@@ -42,6 +42,19 @@ export async function savePushSubscription(client: PoolClient, userId: string, {
 /** Removes one device or, without an address, all devices of the account. */
 export async function deletePushSubscriptions(client: PoolClient, userId: string, endpoint?: string): Promise<void> {
   await client.query("DELETE FROM push_subscriptions WHERE user_id = $1 AND ($2::text IS NULL OR endpoint = $2)", [userId, endpoint ?? null]);
+}
+
+/**
+ * Push messages end together with the sign-in of their device, or a lost phone and a stolen session would
+ * keep receiving them. `sessionId` stands for one device that was signed out; without it only the devices of
+ * `keep` stay. Devices whose sign-in is unknown or gone cannot be told apart and are removed as well.
+ */
+export async function endPushOfSessions(db: Pool | PoolClient, userId: string, { sessionId, keep }: { sessionId?: string; keep?: string }): Promise<void> {
+  await db.query(
+    `DELETE FROM push_subscriptions p WHERE user_id = $1 AND session_id IS DISTINCT FROM $3
+       AND ($2::text IS NULL OR session_id = $2 OR NOT EXISTS (SELECT 1 FROM session s WHERE s.id = p.session_id))`,
+    [userId, sessionId ?? null, keep ?? "none"],
+  );
 }
 
 /**
