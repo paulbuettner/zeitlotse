@@ -155,7 +155,8 @@ export function employerWriteRoute(own: Pick<ReturnType<typeof writeRoute>, "opt
         if (!firstDay && !undated) throw new ApiError("Eintrag nicht gefunden.", 404);
         await actAs(client, admin.userId, given);
         const result = await own.handler({ client, userId: accountId, value, employer });
-        const reopened = (result.body as { reopenedDates?: string[] }).reopenedDates?.length;
+        // Asked of the log and not of the answer: many changes reopen days without saying so.
+        const reopened = given.length < 5 && (await client.query("SELECT 1 FROM audit_events WHERE user_id = $1 AND action = 'workday.reopened' AND created_at = now() LIMIT 1", [accountId])).rowCount;
         if ((reason || reopened) && given.length < 5) throw new ApiError("Bitte gib eine Begründung mit mindestens fünf Zeichen an. Die Person sieht sie in ihrem Protokoll.", 400);
         return json(answer(result.body), result.status);
       });

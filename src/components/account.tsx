@@ -51,7 +51,7 @@ export function EmployeeAccount({ id, children }: { id: string; children: React.
       <div className="zeit-settings-page mx-auto max-w-4xl" style={{ paddingBottom: 0 }}><section className="rounded-2xl border border-[var(--line)] bg-white p-5" aria-label="Für Änderungen">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field ref={password} label="Dein Passwort für Änderungen" type="password" autoComplete="current-password" />
-          <Field ref={reason} label="Grund (Pflicht beim Löschen von Zeiten)" maxLength={500} autoComplete="off" />
+          <Field ref={reason} label="Grund (Pflicht beim Löschen von Zeiten und wenn abgeschlossene Tage sich ändern)" maxLength={500} autoComplete="off" />
         </div>
         <Hint>Die Person sieht jeden Aufruf, jede Änderung und den Grund in ihrem Protokoll, mit deinem Namen.</Hint>
       </section></div>

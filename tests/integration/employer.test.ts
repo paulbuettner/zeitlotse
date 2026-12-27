@@ -261,6 +261,17 @@ describe("what the employer changes", () => {
     expect((await pool.query("SELECT 1 FROM absences WHERE id = ANY($1::uuid[])", [[old, theirs]])).rowCount).toBe(2);
   });
 
+  it("needs a reason whenever closed days are reopened", async () => {
+    await employer("time-entries/manual", "POST", booking(day(-3)));
+    expect((await employer("workdays/close-range", "POST", { from: day(-3), to: day(-3) })).status).toBe(200);
+    await pool.query("UPDATE workdays SET closed_automatically = true WHERE user_id = $1", [person.id]);
+    const entry = { kind: "vacation", startsOn: day(-3), endsOn: day(-3), idempotencyKey: randomUUID() };
+    expect((await employer("calendar", "POST", entry)).body.error).toContain("Begründung");
+    expect((await pool.query("SELECT status FROM workdays WHERE user_id = $1", [person.id])).rows).toEqual([{ status: "closed" }]);
+    expect((await employer("calendar", "POST", { ...entry, changeReason: "Urlaub nachgereicht" })).status).toBeLessThan(300);
+    expect((await events(person, "workday.reopened")).at(-1)).toMatchObject({ reason: "Urlaub nachgereicht" });
+  });
+
   it("keeps a private text the employer cannot see when the entry is edited", async () => {
     const id = (await pool.query("INSERT INTO absences (user_id, absence_type, starts_on, ends_on, description, description_private, idempotency_key) VALUES ($1, 'vacation', $2, $2, 'privat', true, gen_random_uuid()) RETURNING id", [person.id, day(5)])).rows[0].id;
     const edited = await employer("absences", "PATCH", { id, startsOn: day(6), endsOn: day(6), description: null });
