@@ -61,7 +61,8 @@ if [[ -e .env ]]; then
   log "Vorhandene .env erkannt – bestehende Zugangsdaten werden nicht überschrieben."
 else
   log "Erzeuge lokale Konfiguration und kryptografisch zufällige Zugangsdaten."
-  umask 077
+  # Before anything secret is written to it.
+  install -m 600 /dev/null .env
   POSTGRES_PASSWORD="$(openssl rand -hex 32)"
   APP_DB_PASSWORD="$(openssl rand -hex 32)"
   AUTH_SECRET="$(openssl rand -hex 48)"
@@ -129,6 +130,9 @@ if ! grep -q '^BACKUP_ENCRYPTION_PASSPHRASE=.' .env; then
 fi
 
 chmod 600 .env
+
+# Read inside the database container by another user; a strict umask during git clone would lock it out.
+chmod -R a+rX database/init
 
 [[ -f docker-compose.yml ]] || fail "docker-compose.yml fehlt."
 [[ -f Dockerfile ]] || fail "Dockerfile fehlt."

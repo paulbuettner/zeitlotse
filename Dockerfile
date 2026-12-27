@@ -14,7 +14,8 @@ ENV BETTER_AUTH_URL=http://localhost:3180
 ENV WEBAUTHN_RP_ID=localhost
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+# The app runs as another user, and files from a server with a strict umask would not be readable for it.
+RUN npm run build && chmod -R a+rX .next public database scripts LICENSE THIRD_PARTY_NOTICES.md
 
 FROM base AS runner
 ENV NODE_ENV=production

@@ -3,6 +3,8 @@ set -Eeuo pipefail
 
 APP_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$APP_DIR"
+# With a stricter setting git would write files that neither the app nor the database container may read.
+umask 022
 
 log() { printf '\n[Zeitlotse-Update] %s\n' "$*"; }
 fail() { printf '\n[Zeitlotse-Update] FEHLER: %s\n' "$*" >&2; exit 1; }
