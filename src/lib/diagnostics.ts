@@ -1,4 +1,8 @@
+import { pageAccount } from "@/lib/page-account";
+
 export type ClientDiagnosticEvent = {
+  /** Whose page it happened on. Several people may use the same browser. */
+  account?: string;
   timestamp: string;
   type: "runtime_error" | "unhandled_rejection" | "api_failure";
   message: string;
@@ -38,6 +42,7 @@ export function recordClientDiagnostic(event: Omit<ClientDiagnosticEvent, "times
   if (typeof window === "undefined") return;
   const safeEvent: ClientDiagnosticEvent = {
     ...event,
+    account: pageAccount(),
     timestamp: new Date().toISOString(),
     message: sanitizeDiagnosticText(event.message),
     ...(event.path ? { path: safePath(event.path) } : {}),
@@ -54,8 +59,10 @@ export function recordClientDiagnostic(event: Omit<ClientDiagnosticEvent, "times
   }
 }
 
+/** Only the events of the account that is signed in. Storing the next one drops those of others. */
 export function readClientDiagnostics(): ClientDiagnosticEvent[] {
   if (typeof window === "undefined") return [];
+  const account = pageAccount();
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "[]");
     if (!Array.isArray(parsed)) return [];
@@ -63,7 +70,8 @@ export function readClientDiagnostics(): ClientDiagnosticEvent[] {
       Boolean(item && typeof item === "object" &&
         typeof item.timestamp === "string" &&
         typeof item.message === "string" &&
-        ["runtime_error", "unhandled_rejection", "api_failure"].includes(item.type)),
+        ["runtime_error", "unhandled_rejection", "api_failure"].includes(item.type) &&
+        item.account === account),
     ).slice(-MAX_EVENTS);
   } catch {
     return [];

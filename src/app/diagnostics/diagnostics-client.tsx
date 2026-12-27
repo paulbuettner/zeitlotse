@@ -112,7 +112,7 @@ export function DiagnosticsClient() {
       database: refreshed.serverInfo?.database ?? { status: "Diagnose nicht verfügbar" },
       health: refreshed.health,
       serverDiagnosticEvents: refreshed.serverInfo?.recentErrors ?? [],
-      clientDiagnosticEvents: readClientDiagnostics(),
+      clientDiagnosticEvents: readClientDiagnostics().map((event) => ({ ...event, account: undefined })),
       serverDiagnosticError: refreshed.serverError || null,
     };
     const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json;charset=utf-8" });

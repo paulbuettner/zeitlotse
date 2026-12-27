@@ -1,5 +1,26 @@
-import { describe, expect, it } from "vitest";
-import { sanitizeDiagnosticText } from "./diagnostics";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { readClientDiagnostics, recordClientDiagnostic, sanitizeDiagnosticText } from "./diagnostics";
+
+describe("error log of the browser", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+  it("is kept apart for each account", () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal("window", { localStorage: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => stored.set(key, value) } });
+    const open = (account?: string) => vi.stubGlobal("document", { querySelector: () => account ? { dataset: { account } } : null });
+    const record = (message: string) => recordClientDiagnostic({ type: "runtime_error", message });
+    const messages = () => readClientDiagnostics().map((event) => event.message);
+
+    open("first");
+    record("one");
+    record("two");
+    expect(messages()).toEqual(["one", "two"]);
+    open("second");
+    expect(messages()).toEqual([]);
+    record("three");
+    expect(messages()).toEqual(["three"]);
+    expect([...stored.values()].join()).not.toContain("one");
+  });
+});
 
 describe("sanitizeDiagnosticText", () => {
   it("redacts email addresses and bearer tokens", () => {
