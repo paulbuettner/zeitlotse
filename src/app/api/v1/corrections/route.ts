@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { calendarDateSchema } from "@/lib/date-validation";
 import { ApiError, audit, writeRoute } from "@/server/api";
+import { finalizeWorkdays } from "@/server/close-workday";
 
 export const runtime = "nodejs";
 
@@ -15,7 +16,7 @@ export const POST = writeRoute({ schema, invalid: "Ungültige Korrektur.", faile
   const day = (await client.query("SELECT id, status FROM workdays WHERE user_id = $1 AND local_date = $2 FOR UPDATE", [userId, value.localDate])).rows[0];
   if (day?.status !== "closed") throw new ApiError("Nur abgeschlossene Arbeitstage können korrigiert werden.");
   // Reopening would undo the correction, so the day is final from now on.
-  await client.query("UPDATE workdays SET closed_automatically = false WHERE id = $1 AND user_id = $2", [day.id, userId]);
+  await finalizeWorkdays(client, userId, value.localDate, value.localDate);
   const current = (await client.query("SELECT COALESCE(SUM(amount_minutes), 0)::int AS amount FROM ledger_entries WHERE user_id = $1 AND workday_id = $2", [userId, day.id])).rows[0].amount as number;
   const deltaMinutes = value.correctedBalanceMinutes - current;
   // The target balance makes repeats harmless: the second request finds no difference.

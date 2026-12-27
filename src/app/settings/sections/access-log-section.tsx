@@ -14,7 +14,7 @@ const changes: Record<string, string> = {
   "employer.admin_added": "Neuer Administrator", "employer.admin_removed": "Administrator entfernt",
   "account.lock": "Konto gesperrt", "account.unlock": "Konto entsperrt", "account.sign_out": "Überall abgemeldet", "account.make_admin": "Zum Administrator gemacht", "account.make_user": "Adminrechte entzogen",
   "calendar.entries_created": "Kalendereintrag angelegt", "calendar.imported": "Kalendereinträge übernommen", "public_holidays.imported": "Feiertage eingetragen", "vacation.entitlement_saved": "Urlaubsanspruch geändert",
-  "workday.closed": "Arbeitstag abgeschlossen", "workday.reopened": "Arbeitstag wieder geöffnet", "workday.deleted": "Arbeitstag gelöscht",
+  "workday.closed": "Arbeitstag abgeschlossen", "workday.finalized": "Automatischen Tagesabschluss endgültig gemacht", "workday.reopened": "Arbeitstag wieder geöffnet", "workday.deleted": "Arbeitstag gelöscht",
   "workday.corrected": "Tagessaldo korrigiert", "account.adjusted": "Gleitzeitkonto angepasst", "time_entry.manual_created": "Zeitbuchung nachgetragen", "profile.updated": "Angaben zur Person geändert",
 };
 const things: Record<string, string> = { absence: "Abwesenheit", school_day: "Berufsschultag", standby_day: "Bereitschaft", school_template: "Berufsschulvorlage", work_schedule: "Arbeitszeitmodell", time_entry: "Zeitbuchung" };

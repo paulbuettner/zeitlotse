@@ -272,6 +272,15 @@ describe("what the employer changes", () => {
     expect((await events(person, "workday.reopened")).at(-1)).toMatchObject({ reason: "Urlaub nachgereicht" });
   });
 
+  it("records when an automatic closing becomes final", async () => {
+    for (const offset of [-4, -3]) await employer("time-entries/manual", "POST", booking(day(offset)));
+    await employer("workdays/close-range", "POST", { from: day(-4), to: day(-3) });
+    await pool.query("UPDATE workdays SET closed_automatically = true WHERE user_id = $1", [person.id]);
+    await employer("workdays/close-range", "POST", { from: day(-4), to: day(-4) });
+    await employer("corrections", "POST", { localDate: day(-3), correctedBalanceMinutes: 0, reason: "Nur bestätigt" });
+    expect((await events(person, "workday.finalized")).map((row) => [row.actor_user_id, row.details.localDate])).toEqual([[admin.id, day(-4)], [admin.id, day(-3)]]);
+  });
+
   it("keeps a private text the employer cannot see when the entry is edited", async () => {
     const id = (await pool.query("INSERT INTO absences (user_id, absence_type, starts_on, ends_on, description, description_private, idempotency_key) VALUES ($1, 'vacation', $2, $2, 'privat', true, gen_random_uuid()) RETURNING id", [person.id, day(5)])).rows[0].id;
     const edited = await employer("absences", "PATCH", { id, startsOn: day(6), endsOn: day(6), description: null });

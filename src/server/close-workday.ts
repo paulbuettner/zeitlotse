@@ -42,13 +42,20 @@ export async function closeWorkday(client: PoolClient, userId: string, localDate
   return { localDate, actualMinutes, targetMinutes, balanceMinutes };
 }
 
+/** Days the server closed can still be reopened by a change. From now on they cannot; returns them. */
+export async function finalizeWorkdays(client: PoolClient, userId: string, from: string, to: string): Promise<string[]> {
+  const days = (await client.query("UPDATE workdays SET closed_automatically = false, updated_at = now() WHERE user_id = $1 AND closed_automatically AND local_date BETWEEN $2::date AND $3::date RETURNING id, local_date", [userId, from, to])).rows;
+  for (const day of days) await audit(client, userId, { action: "workday.finalized", entityType: "workday", entityId: day.id, details: { localDate: day.local_date } });
+  return days.map((day) => day.local_date);
+}
+
 /**
  * Closes every past day of the period that has something to close, and names the days that cannot be closed yet.
  * The server leaves working days without any booking open: nobody should lose a day's hours unnoticed.
  */
 export async function closeWorkdays(client: PoolClient, userId: string, from: string, to: string, automatic = false) {
   const today = (await client.query("SELECT (now() AT TIME ZONE timezone)::date AS today FROM app_users WHERE id = $1", [userId])).rows[0].today as string;
-  if (!automatic) await client.query("UPDATE workdays SET closed_automatically = false WHERE user_id = $1 AND closed_automatically AND local_date BETWEEN $2::date AND $3::date", [userId, from, to]);
+  if (!automatic) await finalizeWorkdays(client, userId, from, to);
   const closed = new Set((await client.query("SELECT local_date FROM workdays WHERE user_id = $1 AND status = 'closed' AND local_date BETWEEN $2::date AND $3::date", [userId, from, to])).rows.map((row) => row.local_date as string));
   const dates: string[] = [];
   const skipped: Array<{ date: string; reason: string }> = [];
