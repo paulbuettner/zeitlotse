@@ -306,14 +306,14 @@ button:disabled { cursor: not-allowed; }
 [data-decor="easter"] { --decor-top: url(/decor/easter.svg); --decor-fall: url(/decor/petal.svg); }
 [data-decor="halloween"] { --decor-top: url(/decor/halloween.svg); --decor-fall: url(/decor/bat.svg); }
 [data-decor="christmas"] { --decor-top: url(/decor/christmas.svg); --decor-fall: url(/decor/flake.svg); }
-[data-decor="newyear"] { --decor-top: url(/decor/newyear.svg); --decor-fall: url(/decor/star.svg); }
+[data-decor="newyear"] { --decor-top: url(/decor/newyear.svg); --decor-fall: url(/decor/firework.svg); }
 [data-decor] :is(.zeit-stat-primary, .zeit-panel) { position: relative; }
 /* Sits on the edge of the card, in the gap above it. */
 [data-decor] :is(.zeit-stat-primary, .zeit-panel)::before { content: ""; position: absolute; right: 20px; bottom: 100%; width: 60px; height: 15px; background: var(--decor-top) bottom / contain no-repeat; pointer-events: none; }
 :is([data-decor="winter"], [data-decor="christmas"]) :is(.zeit-stat-primary, .zeit-panel)::before { inset: -6px 7px auto; width: auto; height: 26px; border-radius: 6px; background: var(--decor-top) top left / auto repeat-x; }
 .zeit-decor-fall { position: absolute; inset: 0 0 auto; z-index: -1; height: 96px; overflow: hidden; pointer-events: none; mask-image: linear-gradient(#000 55%, transparent); }
 .zeit-mobile-header .zeit-decor-fall { height: 100%; }
-.zeit-decor-fall i { position: absolute; top: -14px; left: 6%; width: 11px; height: 11px; background: var(--decor-fall) center / contain no-repeat; opacity: .6; animation: zeit-fall 11s linear infinite; }
+.zeit-decor-fall i { position: absolute; top: -14px; left: 6%; width: 11px; height: 11px; background: var(--decor-fall) center / contain no-repeat; opacity: .75; animation: zeit-fall 11s linear infinite; }
 .zeit-decor-fall i:nth-child(2) { left: 21%; width: 8px; animation-duration: 14s; animation-delay: -5s; }
 .zeit-decor-fall i:nth-child(3) { left: 37%; animation-duration: 12s; animation-delay: -9s; }
 .zeit-decor-fall i:nth-child(4) { left: 52%; width: 9px; animation-duration: 15s; animation-delay: -2s; }
@@ -321,6 +321,22 @@ button:disabled { cursor: not-allowed; }
 .zeit-decor-fall i:nth-child(6) { left: 80%; width: 8px; animation-duration: 11s; animation-delay: -3s; }
 .zeit-decor-fall i:nth-child(7) { left: 92%; animation-duration: 16s; animation-delay: -11s; }
 @keyframes zeit-fall { 50% { transform: translate(9px, 55px) rotate(90deg); } to { transform: translate(-4px, 112px) rotate(200deg); } }
+/* Fireworks burst in place instead of falling. */
+[data-decor="newyear"] .zeit-decor-fall i { width: 26px; height: 26px; top: 12px; animation-name: zeit-burst; animation-duration: 5.5s; animation-timing-function: ease-out; }
+[data-decor="newyear"] .zeit-decor-fall i:nth-child(even) { top: 32px; filter: hue-rotate(160deg); }
+[data-decor="newyear"] .zeit-decor-fall i:nth-child(3n) { top: 4px; filter: hue-rotate(290deg); }
+@keyframes zeit-burst { 0% { transform: scale(.1); opacity: 0; } 8% { opacity: .85; } 30% { transform: scale(1); opacity: .7; } 45%, to { transform: scale(1.15); opacity: 0; } }
+/* The pictures only move when they are asked for with this fragment. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-decor="spring"] { --decor-top: url(/decor/spring.svg#move); }
+  [data-decor="summer"] { --decor-top: url(/decor/summer.svg#move); }
+  [data-decor="autumn"] { --decor-top: url(/decor/autumn.svg#move); }
+  [data-decor="valentine"] { --decor-top: url(/decor/valentine.svg#move); }
+  [data-decor="easter"] { --decor-top: url(/decor/easter.svg#move); }
+  [data-decor="halloween"] { --decor-top: url(/decor/halloween.svg#move); }
+  [data-decor="christmas"] { --decor-top: url(/decor/christmas.svg#move); }
+  [data-decor="newyear"] { --decor-top: url(/decor/newyear.svg#move); }
+}
 @media (prefers-reduced-motion: reduce) { .zeit-decor-fall { display: none; } }
 
 /* Pages before signing in */

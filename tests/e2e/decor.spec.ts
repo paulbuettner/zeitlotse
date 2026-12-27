@@ -24,3 +24,19 @@ test("decoration follows the day, stays out of the way and respects reduced moti
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(fall).toBeHidden();
 });
+
+test("pictures move, except with reduced motion", async ({ page }) => {
+  await page.goto("/login");
+  // Above the page and outside of React, which would remove it again.
+  await page.evaluate(() => document.documentElement.insertAdjacentHTML("beforeend", '<div data-decor="newyear" style="position:fixed;inset:0;z-index:99;background:var(--background)"><div class="zeit-panel" style="margin:60px;height:60px"></div></div>'));
+  const frames = async (reducedMotion: "reduce" | "no-preference") => {
+    await page.emulateMedia({ reducedMotion });
+    await page.waitForTimeout(500);
+    const clip = { x: 0, y: 40, width: page.viewportSize()!.width, height: 24 };
+    const first = await page.screenshot({ clip });
+    await page.waitForTimeout(700);
+    return first.equals(await page.screenshot({ clip }));
+  };
+  expect(await frames("no-preference")).toBe(false);
+  expect(await frames("reduce")).toBe(true);
+});
