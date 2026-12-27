@@ -102,7 +102,8 @@ if ! grep -q '^BOOTSTRAP_TOKEN=.' .env; then
   printf '\nBOOTSTRAP_TOKEN=%s\n' "$ADMIN_SETUP_KEY" >> .env
 else
   # Read only the hex token value; never source the .env file as shell code.
-  ADMIN_SETUP_KEY="$(awk -F= '$1 == "BOOTSTRAP_TOKEN" { print $2; exit }' .env)"
+  # The last filled entry counts: a repeated installation adds one below an empty line from .env.example.
+  ADMIN_SETUP_KEY="$(awk -F= '$1 == "BOOTSTRAP_TOKEN" && $2 != "" { key = $2 } END { print key }' .env)"
 fi
 
 if grep -Eq '^(POSTGRES_PASSWORD|APP_DB_PASSWORD|AUTH_SECRET|BACKUP_ENCRYPTION_PASSPHRASE|BOOTSTRAP_TOKEN)=(replace-me|generated-by-installer)' .env; then
