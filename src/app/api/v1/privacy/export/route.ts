@@ -1,3 +1,4 @@
+import { accountCode } from "@/lib/account-code";
 import { pool } from "@/lib/auth";
 import { NO_STORE, readRoute } from "@/server/api";
 
@@ -14,7 +15,7 @@ export const GET = readRoute("Der Datenexport konnte nicht erstellt werden.", as
     pool.query("SELECT * FROM school_day_templates WHERE user_id = $1 ORDER BY valid_from", [userId]),
     pool.query("SELECT * FROM school_days WHERE user_id = $1 ORDER BY local_date", [userId]),
     pool.query("SELECT * FROM ledger_entries WHERE user_id = $1 ORDER BY created_at", [userId]),
-    pool.query("SELECT action, entity_type, entity_id, reason, details, created_at, COALESCE(details->>'actorName', CASE WHEN actor_user_id = user_id THEN 'Du selbst' END) AS actor FROM audit_events WHERE user_id = $1 ORDER BY created_at", [userId]),
+    pool.query("SELECT action, entity_type, entity_id, reason, details, created_at, COALESCE(details->>'actorName', CASE WHEN actor_user_id = user_id THEN 'Du selbst' END) AS actor, actor_user_id FROM audit_events WHERE user_id = $1 ORDER BY created_at", [userId]),
     // Metadata only: tokens and key material are secrets, not disclosure content.
     pool.query("SELECT created_at, updated_at, expires_at, ip_address, user_agent FROM session WHERE user_id = $1 ORDER BY created_at", [userId]),
     pool.query("SELECT name, device_type, backed_up, created_at FROM passkey WHERE user_id = $1 ORDER BY created_at", [userId]),
@@ -45,7 +46,8 @@ export const GET = readRoute("Der Datenexport konnte nicht erstellt werden.", as
     vacationEntitlements: vacationEntitlements.rows,
     dayNotes: dayNotes.rows,
     ledgerEntries: ledger.rows,
-    auditEvents: audit.rows,
+    // The code of the acting account stays the same when its name changes.
+    auditEvents: audit.rows.map(({ actor_user_id: actorId, ...event }) => ({ ...event, actorCode: actorId && accountCode(actorId) })),
     sessions: sessions.rows,
     passkeys: passkeys.rows,
   };

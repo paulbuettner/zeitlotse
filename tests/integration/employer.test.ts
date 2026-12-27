@@ -198,7 +198,7 @@ describe("what the employer sees", () => {
     expect(views[0]).toMatchObject({ actor_user_id: admin.id, entity_type: "summary", details: { actorName: "Test Person", from: day(-5), to: day(0) } });
     const { body } = await call(accessLog, person, "GET");
     expect(body).toMatchObject([{ action: "employer.viewed", area: "summary", actor: "Test Person", count: 2 }]);
-    expect((await call(exportData, person, "GET")).body.auditEvents[0]).toMatchObject({ actor: "Test Person" });
+    expect((await call(exportData, person, "GET")).body.auditEvents[0]).toMatchObject({ actor: "Test Person", actorCode: accountCode(admin.id) });
   });
 
   it("names the account behind a changed name, and never loses a change among many views", async () => {
