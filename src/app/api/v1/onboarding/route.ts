@@ -1,7 +1,9 @@
+import type { Pool, PoolClient } from "pg";
 import { z } from "zod";
 import type { PublicHoliday } from "@/domain/holiday/public-holidays";
 import { addDays } from "@/domain/time/calendar";
 import { calendarDateSchema } from "@/lib/date-validation";
+import { pool } from "@/lib/db-pool";
 import { ApiError, audit, postRoute, withOwnTransaction } from "@/server/api";
 import { bookAdjustment } from "@/server/balance-adjustments";
 import { insertPublicHolidays, loadPublicHolidays } from "@/server/holidays";
@@ -33,8 +35,14 @@ function holidayYears(startsOn: string): number[] {
   return [last - 2, last - 1, last].filter((year) => year >= first);
 }
 
+const findResult = async (db: Pool | PoolClient, userId: string, key: string): Promise<Result | undefined> =>
+  (await db.query("SELECT details FROM audit_events WHERE user_id = $1 AND action = 'onboarding.completed' AND entity_id = $2", [userId, key])).rows[0]?.details;
+
 /** Saves everything from the assistant at once, or nothing. Skipping it sends no data and only marks it as done. */
 export const POST = postRoute({ schema, invalid: "Bitte prüfe deine Angaben.", failed: "Die Einrichtung konnte nicht gespeichert werden. Es wurden keine Änderungen übernommen." }, async ({ userId, value }) => {
+  // Before anything is asked of the holiday service.
+  const earlier = await findResult(pool, userId, value.idempotencyKey);
+  if (earlier) return { body: earlier };
   let holidays: PublicHoliday[] = [];
   let holidaysFailed = false;
   if (value.holidays && value.profile?.federalState) {
@@ -44,8 +52,8 @@ export const POST = postRoute({ schema, invalid: "Bitte prüfe deine Angaben.", 
     catch { holidaysFailed = true; }
   }
   return withOwnTransaction(userId, async (client) => {
-    const done = (await client.query("SELECT details FROM audit_events WHERE user_id = $1 AND action = 'onboarding.completed' AND entity_id = $2", [userId, value.idempotencyKey])).rows[0];
-    if (done) return { body: done.details as Result };
+    const done = await findResult(client, userId, value.idempotencyKey);
+    if (done) return { body: done };
 
     // The time zone first: it is fixed as soon as a day exists. Holidays before school, so school leaves them out.
     if (value.profile && Object.values(value.profile).some((field) => field !== undefined)) await updateProfile(client, userId, value.profile);

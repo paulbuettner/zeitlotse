@@ -6,6 +6,7 @@ import { POST as addEntry } from "@/app/api/v1/calendar/route";
 import { GET as getProfile, PATCH as updateProfile } from "@/app/api/v1/profile/route";
 import { defaultScheduleName } from "@/domain/schedule/week";
 import { getAccountCalendarSettings, getOnboardingAccount, getTimeFormat, needsOnboarding } from "@/server/account";
+import { holidayCache } from "@/server/holidays";
 import { call, createUser, pool, type TestUser } from "./helpers";
 
 const schedule = { name: "Arbeitszeitmodell", validFrom: "2027-01-01", mondayMinutes: 480, tuesdayMinutes: 480, wednesdayMinutes: 480, thursdayMinutes: 480, fridayMinutes: 300, saturdayMinutes: 0, sundayMinutes: 0 };
@@ -15,6 +16,7 @@ const count = async (table: string, id: string) => Number((await pool.query(`SEL
 let user: TestUser;
 beforeEach(async () => {
   user = await createUser({ schedule: false });
+  holidayCache.clear();
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     const year = url.slice(-4);
     return Response.json([holiday(year + "-01-01", "Neujahr"), holiday(year + "-01-06", "Heilige Drei Könige", "DE-BY"), holiday(year + "-05-01", "Tag der Arbeit"), holiday(year + "-11-01", "Allerheiligen", "DE-NW")]);
@@ -123,6 +125,14 @@ describe("onboarding", () => {
     expect((await call(onboard, user, "POST", { ...base, school: { weekdays: [1], creditMinutes: 480, endsOn: "2027-01-01" } })).status).toBe(400);
     expect((await call(onboard, null, "POST", base)).status).toBe(401);
     expect(await needsOnboarding(user.id)).toBe(true);
+  });
+
+  it("asks the holiday service once per year for all accounts, and again after a failure", async () => {
+    const load = async (federalState: string) => (await call(importHolidays, await createUser(), "POST", { federalState, year: 2027 })).status;
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 503 }));
+    expect(await load("BY")).toBe(502);
+    expect(await Promise.all([load("BY"), load("NW"), load("BE")])).toEqual([200, 200, 200]);
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("still imports holidays from the calendar", async () => {
