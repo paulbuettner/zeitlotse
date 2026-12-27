@@ -152,7 +152,11 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
       }
       const { outcome, error } = await readClockAnswer(response);
       if (outcome === "booked") { await refresh(); return; }
-      if (!error) { await keepLocally("Zeitlotse antwortet gerade nicht. Buchung wurde lokal gespeichert."); return; }
+      if (!error || (outcome === "waiting" && response.status !== 403)) {
+        await keepLocally(response.status === 401 ? "Deine Anmeldung ist abgelaufen. Die Buchung ist lokal gespeichert und wird übertragen, sobald du wieder angemeldet bist." : "Zeitlotse antwortet gerade nicht. Buchung wurde lokal gespeichert.");
+        return;
+      }
+
       setMessage(error);
       if (response.status === 403) await refresh();
     } catch {
