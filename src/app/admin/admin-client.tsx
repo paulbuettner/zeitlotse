@@ -5,6 +5,7 @@ import Link from "next/link";
 import { federalStates } from "@/app/calendar/holiday-import";
 import { Field, inputClass, secondaryButton, Select } from "@/app/settings/ui";
 import { apiFetch, errorText } from "@/lib/api-client";
+import { accountHeader } from "@/lib/page-account";
 import { formatPlainHours, parseHours, type TimeFormat } from "@/lib/format";
 import { missingPrivacyDetails, privacyFields } from "@/lib/privacy-details";
 import type { AdminSettings } from "@/server/admin-settings";
@@ -36,7 +37,7 @@ export function AdminClient({ initialSettings }: { initialSettings: AdminSetting
       if (!defaultWeekMinutes || defaultWeekMinutes < 60) throw new Error("Bitte gib die Wochenstunden zum Beispiel als 39 oder 38,5 ein.");
       const response = await fetch("/api/v1/admin/config", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...accountHeader() },
         body: JSON.stringify({
           smtpHost: settings.smtpHost,
           smtpPort: settings.smtpPort,

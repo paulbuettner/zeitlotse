@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as absences from "@/app/api/v1/absences/route";
+import { GET as listUsers } from "@/app/api/v1/admin/users/route";
 import * as calendar from "@/app/api/v1/calendar/route";
 import * as clock from "@/app/api/v1/clock/route";
 import * as notes from "@/app/api/v1/day-notes/route";
 import { POST as confirmPasskey } from "@/app/api/v1/passkey-confirm/route";
 import * as profile from "@/app/api/v1/profile/route";
+import { DELETE as revoke } from "@/app/api/v1/sessions/route";
 import * as summary from "@/app/api/v1/summary/route";
 import * as manual from "@/app/api/v1/time-entries/manual/route";
 import * as vacation from "@/app/api/v1/vacation/route";
@@ -15,7 +17,8 @@ import { POST as close } from "@/app/api/v1/workdays/close/route";
 import { zonedDateTimeToIso } from "@/domain/time/zoned-date-time";
 import { auth } from "@/lib/auth";
 import { ApiError, takeTurn } from "@/server/api";
-import { authRequest, call, createUser, day, ORIGIN, PASSWORD, pool, signIn, type TestUser } from "./helpers";
+import { asAdmin } from "@/server/employer-api";
+import { authRequest, call, context, createUser, day, ORIGIN, PASSWORD, pool, signIn, type TestUser } from "./helpers";
 
 let user: TestUser;
 beforeEach(async () => { user = await createUser(); });
@@ -33,6 +36,23 @@ describe("bookings", () => {
     expect((await pool.query("SELECT 1 FROM time_entries WHERE user_id = $1", [user.id])).rowCount).toBe(0);
     expect((await book(user.id)).status).toBe(200);
     expect((await call(clock.GET, user, "GET")).body.account_id).toBe(user.id);
+  });
+
+  it("and every other request notice that someone else has signed in since the page was opened", async () => {
+    const [opened, now] = [await createUser({ role: "admin" }), await createUser({ role: "admin" })];
+    const send = async (handler: (request: Request) => Promise<Response>, method: string, body: unknown, page: TestUser) => {
+      // Sets the session; the header is added for the second call.
+      await call(notes.POST, now, "POST", {});
+      context.headers.set("X-Zeitlotse-Account", page.id);
+      return (await handler(new Request(ORIGIN + "/api/v1/test", { method, headers: { Origin: ORIGIN }, ...(body ? { body: JSON.stringify(body) } : {}) }))).status;
+    };
+    for (const [page, expected] of [[opened, 403], [now, 200]] as const) {
+      expect(await send(notes.POST, "POST", { localDate: day(-1), note: "Notiz" }, page)).toBe(expected);
+      expect(await send(profile.GET, "GET", undefined, page)).toBe(expected);
+      expect(await send(revoke, "DELETE", { allOthers: true }, page)).toBe(expected);
+      expect(await send(listUsers, "GET", undefined, page)).toBe(expected);
+      expect(await send((request) => asAdmin(request, "", async () => ({})), "GET", undefined, page)).toBe(expected);
+    }
   });
 
   it("cannot end before a break that is already recorded", async () => {

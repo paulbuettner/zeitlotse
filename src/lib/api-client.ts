@@ -1,3 +1,5 @@
+import { accountHeader } from "@/lib/page-account";
+
 /** Calls the own API and throws the server's German message, so callers never work with an error body. */
 export async function apiFetch<T>(path: string, options: { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown } = {}): Promise<T> {
   let response: Response;
@@ -5,7 +7,8 @@ export async function apiFetch<T>(path: string, options: { method?: "GET" | "POS
     response = await fetch(path, {
       method: options.method ?? "GET",
       cache: "no-store",
-      ...(options.body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(options.body) }),
+      headers: { ...accountHeader(), ...(options.body === undefined ? {} : { "Content-Type": "application/json" }) },
+      ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
     });
   } catch {
     throw new Error("Keine Verbindung zum Server.");
@@ -37,7 +40,7 @@ export function saveFile(blob: Blob, name: string) {
 
 /** Downloads a file from the own API; a failure throws the server's message instead of saving it as a file. */
 export async function downloadFile(path: string, fallbackName: string) {
-  const response = await fetch(path, { cache: "no-store" }).catch(() => { throw new Error("Keine Verbindung zum Server."); });
+  const response = await fetch(path, { cache: "no-store", headers: accountHeader() }).catch(() => { throw new Error("Keine Verbindung zum Server."); });
   if (response.status === 401) throw new Error("Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.");
   if (!response.ok) {
     const data = await response.json().catch(() => null) as { error?: string; requestId?: string } | null;

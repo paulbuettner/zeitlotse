@@ -2,14 +2,17 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import type { z } from "zod";
 import { auth, pool } from "@/lib/auth";
+import { isOtherAccount } from "@/lib/page-account";
 import { ApiError, NO_STORE, serverError } from "@/server/api";
 import { confirmPassword } from "@/server/reauth";
 import { readJson } from "@/server/request-body";
 import { isTrustedRequestOrigin } from "@/server/security";
 
 export async function requireAdminApi(): Promise<{ userId: string } | null> {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return null;
+  const sent = await headers();
+  const session = await auth.api.getSession({ headers: sent });
+  // Also when another administrator has signed in since the page was opened.
+  if (!session || isOtherAccount(sent, session.user.id)) return null;
   const result = await pool.query(
     "SELECT role FROM app_users WHERE id = $1 AND locked_at IS NULL",
     [session.user.id],

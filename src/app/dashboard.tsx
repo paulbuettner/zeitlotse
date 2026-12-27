@@ -5,6 +5,7 @@ import { useHours, useTimeFormat } from "@/components/time-format";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { applyPendingClockActions, bookClockAction, discardClockAction, enqueueClockAction, listPendingClockActions, syncPendingClockActions, type PendingClockAction } from "@/lib/offline-queue";
+import { accountHeader } from "@/lib/page-account";
 import { useAccount } from "@/components/account";
 import { DayNote } from "@/components/day-note";
 import { InstallHint } from "@/components/install-hint";
@@ -179,7 +180,7 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
     try {
       const response = await fetch("/api/v1/workdays/close", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...accountHeader() },
         body: JSON.stringify({ localDate }),
       });
       const result = await response.json() as { error?: string; balanceMinutes?: number };

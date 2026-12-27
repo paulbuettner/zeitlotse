@@ -11,7 +11,7 @@ export async function AccountShell({ userId, children }: { userId: string; child
   if (status.from && !status.informed) redirect("/assignment");
   const { privacy } = await getAdminSettings();
   return (
-    <AppShell isAdmin={status.admin} employer={status.mode === "employer"} notice={status.requested ? "request" : status.passwordReset ? "password" : null}>
+    <AppShell userId={userId} isAdmin={status.admin} employer={status.mode === "employer"} notice={status.requested ? "request" : status.passwordReset ? "password" : null}>
       <OwnAccount managedBy={status.managed && status.from ? { name: privacy.name, contact: privacy.email, since: status.from } : null}>{children}</OwnAccount>
     </AppShell>
   );

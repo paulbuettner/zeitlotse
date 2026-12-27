@@ -5,6 +5,7 @@ import type { z } from "zod";
 import { auth, pool } from "@/lib/auth";
 import { AttemptLimiter } from "@/server/attempt-limiter";
 import { getEmployerStatus, isManaged } from "@/server/employer";
+import { isOtherAccount, OTHER_ACCOUNT } from "@/lib/page-account";
 import { recordServerDiagnostic } from "@/server/diagnostics";
 import { readJson } from "@/server/request-body";
 import { isTrustedRequestOrigin } from "@/server/security";
@@ -90,6 +91,8 @@ type WriteResult = { body: unknown; status?: number };
 const MANAGED = "Dein Arbeitgeber verwaltet deine Arbeitszeiten. Änderungen nimmt er vor.";
 const managedAccount = () => NextResponse.json({ error: MANAGED }, { status: 403, headers: NO_STORE });
 
+const otherAccount = () => NextResponse.json({ error: OTHER_ACCOUNT }, { status: 403, headers: NO_STORE });
+
 /** Checks once more inside the transaction: the person may have been assigned since the request arrived. For routes not released for employees. */
 export const withOwnTransaction = <T>(userId: string, work: (client: PoolClient) => Promise<T>) => withUserTransaction(userId, async (client) => {
   if ((await getEmployerStatus(userId, client)).managed) throw new ApiError(MANAGED, 403);
@@ -100,9 +103,11 @@ export const withOwnTransaction = <T>(userId: string, work: (client: PoolClient)
 export function postRoute<S extends z.ZodType>(options: WriteOptions<S>, handler: (context: { userId: string; sessionId: string; value: z.infer<S> }) => Promise<WriteResult>) {
   return async (request: Request): Promise<Response> => {
     if (!isTrustedRequestOrigin(request)) return NextResponse.json({ error: "Ungültiger Request-Ursprung." }, { status: 403 });
-    const session = await auth.api.getSession({ headers: await headers() });
+    const sent = await headers();
+    const session = await auth.api.getSession({ headers: sent });
     if (!session) return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
     const userId = session.user.id;
+    if (isOtherAccount(sent, userId)) return otherAccount();
     // 429 keeps a waiting offline booking in its queue.
     if (writes.isBlocked(userId)) return NextResponse.json({ error: "Zu viele Änderungen in kurzer Zeit. Versuche es in 15 Minuten erneut." }, { status: 429, headers: NO_STORE });
     writes.record(userId);
@@ -137,8 +142,10 @@ export function writeRoute<S extends z.ZodType>(options: WriteOptions<S>, handle
 /** Session check and error handling for reads. Anything but a Response is sent as JSON. Results are always limited to the returned user id. */
 export function readRoute(failed: string, handler: ReadHandler) {
   const route = async (request: Request): Promise<Response> => {
-    const session = await auth.api.getSession({ headers: await headers() });
+    const sent = await headers();
+    const session = await auth.api.getSession({ headers: sent });
     if (!session) return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+    if (isOtherAccount(sent, session.user.id)) return otherAccount();
     try {
       const body = await takeTurn(session.user.id, () => handler({ userId: session.user.id, query: new URL(request.url).searchParams }));
       if (body instanceof Response) return body;

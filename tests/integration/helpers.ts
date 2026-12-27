@@ -7,7 +7,7 @@ export { pool };
 export const ORIGIN = "http://localhost:3180";
 export const PASSWORD = "Integrationstest-Passwort-1";
 export const mails = (globalThis as unknown as { __testMails: Array<{ to: string; text: string; options: Record<string, unknown> }> }).__testMails;
-const context = (globalThis as unknown as { __testContext: { headers: Headers } }).__testContext;
+export const context = (globalThis as unknown as { __testContext: { headers: Headers } }).__testContext;
 
 export type TestUser = { id: string; email: string; cookie: string };
 

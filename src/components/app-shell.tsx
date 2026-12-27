@@ -25,7 +25,7 @@ const employerItem: Item = { href: "/employer", label: "Mitarbeitende", icon: "u
 const adminItem: Item = { href: "/admin", label: "Administration", icon: "server" };
 
 /** Navigation around every page of a signed-in account: a sidebar, on phones a bar at the bottom. */
-export function AppShell({ isAdmin, employer, notice, children }: { isAdmin: boolean; employer: boolean; notice: "request" | "password" | null; children: React.ReactNode }) {
+export function AppShell({ userId, isAdmin, employer, notice, children }: { userId: string; isAdmin: boolean; employer: boolean; notice: "request" | "password" | null; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const online = useOnline();
@@ -54,7 +54,7 @@ export function AppShell({ isAdmin, employer, notice, children }: { isAdmin: boo
   const status = <span className={"zeit-connection" + (online ? "" : " is-offline")}><i />{online ? "Verbunden" : "Offline"}</span>;
 
   return (
-    <div className="zeit-app zeit-shell">
+    <div className="zeit-app zeit-shell" data-account={userId}>
       <aside className="zeit-sidebar">
         <BrandLogo variant="compact" className="zeit-sidebar-brand" />
         <nav className="zeit-nav" aria-label="Hauptnavigation">{[...mainItems, ...more].map((item) => link(item, "zeit-nav-link"))}</nav>

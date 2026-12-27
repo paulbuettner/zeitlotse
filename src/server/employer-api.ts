@@ -5,6 +5,7 @@ import { z } from "zod";
 import { refuseEmployerAccess, type Refusal } from "@/domain/employer/access";
 import { auth, pool } from "@/lib/auth";
 import { isValidCalendarDate } from "@/lib/date-validation";
+import { isOtherAccount, OTHER_ACCOUNT } from "@/lib/page-account";
 import { ApiError, audit, NO_STORE, serverError, takeTurn, withTransaction, withUserTransaction, type EmployerView, type readRoute, type writeRoute } from "@/server/api";
 import { actAs, getOperationMode, isSecured } from "@/server/employer";
 import { confirmPassword } from "@/server/reauth";
@@ -50,9 +51,11 @@ const json = (body: unknown, status = 200) => NextResponse.json(body, { status, 
 
 /** Session and errors around every employer request. The rule itself is checked by the work. */
 export async function asAdmin(request: Request, failed: string, work: (admin: Requester) => Promise<unknown>): Promise<Response> {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const sent = await headers();
+  const session = await auth.api.getSession({ headers: sent });
   if (!session) return json({ error: "Nicht angemeldet." }, 401);
   const userId = session.user.id;
+  if (isOtherAccount(sent, userId)) return json({ error: OTHER_ACCOUNT }, 403);
   try {
     const body = await takeTurn(userId, () => work({ userId }));
     return body instanceof Response ? body : json(body);

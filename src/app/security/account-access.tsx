@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { authErrorText } from "@/lib/auth-request";
 import { authClient } from "@/lib/auth-client";
+import { accountHeader } from "@/lib/page-account";
 
 type SessionInfo = { id: string; created_at: string; user_agent: string | null; current: boolean };
 type Outcome = { error: { code?: string; message?: string } | null };
 
 async function revoke(target: { id: string } | { allOthers: true }): Promise<Outcome> {
-  const response = await fetch("/api/v1/sessions", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify(target) });
+  const response = await fetch("/api/v1/sessions", { method: "DELETE", headers: { "Content-Type": "application/json", ...accountHeader() }, body: JSON.stringify(target) });
   if (response.ok) return { error: null };
   const body = await response.json().catch(() => ({})) as { error?: string };
   return { error: { message: body.error } };

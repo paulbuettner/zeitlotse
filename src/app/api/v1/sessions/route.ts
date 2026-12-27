@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth, pool } from "@/lib/auth";
+import { isOtherAccount, OTHER_ACCOUNT } from "@/lib/page-account";
 import { isTrustedRequestOrigin } from "@/server/security";
 import { readJson } from "@/server/request-body";
 
@@ -22,8 +23,10 @@ export async function GET() {
 
 export async function DELETE(request: Request) {
   if (!isTrustedRequestOrigin(request)) return NextResponse.json({ error: "Ungültiger Request-Ursprung." }, { status: 403 });
-  const session = await auth.api.getSession({ headers: await headers() });
+  const sent = await headers();
+  const session = await auth.api.getSession({ headers: sent });
   if (!session) return NextResponse.json({ error: "Nicht angemeldet." }, { status: 401 });
+  if (isOtherAccount(sent, session.user.id)) return NextResponse.json({ error: OTHER_ACCOUNT }, { status: 403 });
   const parsed = schema.safeParse(await readJson(request));
   if (!parsed.success) return NextResponse.json({ error: "Ungültige Sitzung." }, { status: 400 });
   const id = "id" in parsed.data ? parsed.data.id : null;
