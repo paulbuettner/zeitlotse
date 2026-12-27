@@ -2,10 +2,12 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as backups from "@/app/api/v1/admin/backups/route";
+import { POST as invite } from "@/app/api/v1/admin/invitations/route";
 import * as update from "@/app/api/v1/admin/update/route";
 import * as users from "@/app/api/v1/admin/users/route";
+import { POST as redeem } from "@/app/api/invitation/route";
 import * as calendar from "@/app/api/v1/calendar/route";
 import { POST as importEvents } from "@/app/api/v1/calendar/import/route";
 import * as links from "@/app/api/v1/calendar/links/route";
@@ -15,13 +17,57 @@ import * as standby from "@/app/api/v1/standby-days/route";
 import * as workdays from "@/app/api/v1/workdays/route";
 import { POST as close } from "@/app/api/v1/workdays/close/route";
 import { accountCode } from "@/lib/account-code";
+import { isPrivateInvitation } from "@/server/invitations";
 import { loadDayDetails } from "@/server/report-details";
-import { call, createUser, day, PASSWORD, pool, signIn, type TestUser } from "./helpers";
+import { call, configureSmtp, createUser, day, mails, PASSWORD, pool, signIn, type TestUser } from "./helpers";
 
 let user: TestUser;
 beforeEach(async () => { user = await createUser(); });
 const add = (body: object) => call(calendar.POST, user, "POST", { idempotencyKey: randomUUID(), ...body });
 const list = async (from: string, to = from) => (await call(calendar.GET, user, "GET", undefined, `?from=${from}&to=${to}`)).body.entries as Array<Record<string, unknown>>;
+
+describe("invitations", () => {
+  beforeEach(async () => { vi.stubEnv("SMTP_PASSWORD", "geheim"); await configureSmtp(); });
+  afterEach(async () => { vi.unstubAllEnvs(); await pool.query("DELETE FROM app_settings"); });
+  const send = (admin: TestUser, email: string) => call(invite, admin, "POST", { email, currentPassword: PASSWORD });
+  const token = () => /invitation\?token=([\w-]+)/.exec(mails.at(-1)!.text)![1];
+
+  it("lead to a private account whose owner sets name and password", async () => {
+    const admin = await createUser({ role: "admin" });
+    const email = randomUUID() + "@example.test";
+    vi.stubEnv("SMTP_PASSWORD", "");
+    expect((await send(admin, email)).body.error).toContain("E-Mail-Versand");
+    vi.stubEnv("SMTP_PASSWORD", "geheim");
+    expect((await send(user, email)).status).toBe(403);
+    expect((await call(invite, admin, "POST", { email, currentPassword: "falsch" })).status).toBe(403);
+    const sent = await send(admin, email.toUpperCase());
+    expect(sent).toMatchObject({ status: 200, body: { mailSent: true } });
+    expect(mails.at(-1)!.to).toBe(email);
+    expect(JSON.stringify(sent.body)).not.toContain("@");
+    const first = token();
+    // Inviting again replaces the link instead of failing.
+    expect((await send(admin, email)).body.code).toBe(sent.body.code);
+    expect((await call(redeem, null, "POST", { token: first, password: PASSWORD, name: "Neue Person" })).status).toBe(410);
+    const listed = (await call(users.GET, admin, "GET")).body as Array<{ code: string; invited: boolean }>;
+    expect(listed.find((row) => row.code === sent.body.code)!.invited).toBe(true);
+    expect(JSON.stringify(listed)).not.toContain(email);
+
+    expect(await isPrivateInvitation(token())).toBe(true);
+    expect((await call(redeem, null, "POST", { token: token(), password: PASSWORD })).status).toBe(400);
+    expect((await call(redeem, null, "POST", { token: token(), password: PASSWORD, name: "Neue Person" })).status).toBe(200);
+    expect((await signIn(email)).status).toBe(200);
+    expect((await pool.query("SELECT name, role, employer_from, onboarded_at, (SELECT count(*)::int FROM work_schedules WHERE user_id = u.id) AS schedules FROM app_users u WHERE email = $1", [email])).rows[0])
+      .toEqual({ name: "Neue Person", role: "user", employer_from: null, onboarded_at: null, schedules: 1 });
+    // The account belongs to someone now: no second invitation, no new password.
+    expect((await send(admin, email)).status).toBe(409);
+  });
+
+  it("are refused in employer mode, where accounts are created with their data", async () => {
+    const admin = await createUser({ role: "admin" });
+    await pool.query("INSERT INTO app_settings (key, value) VALUES ('operation_mode', 'employer')");
+    expect((await send(admin, randomUUID() + "@example.test")).body.error).toContain("Mitarbeitende");
+  });
+});
 
 describe("standby", () => {
   it("coincides with vacation and counts only the credited hours", async () => {
@@ -107,7 +153,7 @@ describe("account administration", () => {
     expect((await call(users.GET, null, "GET")).status).toBe(403);
     const body = (await call(users.GET, admin, "GET")).body as Array<Record<string, unknown>>;
     const entry = body.find((item) => item.id === user.id)!;
-    expect(Object.keys(entry).sort()).toEqual(["code", "createdMonth", "id", "locked", "role", "secured", "self", "verified"]);
+    expect(Object.keys(entry).sort()).toEqual(["code", "createdMonth", "id", "invited", "locked", "role", "secured", "self", "verified"]);
     expect(entry).toMatchObject({ code: accountCode(user.id), role: "user", locked: false, self: false });
     expect(JSON.stringify(body)).not.toContain("@");
     expect(JSON.stringify(body)).not.toContain("Test Person");

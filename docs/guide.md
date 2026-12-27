@@ -56,14 +56,14 @@ Der Assistent erscheint dem Administrator einer neuen Installation nach der erst
 | Adresse und Zeitzone | Zeigt die hinterlegte Adresse und warnt, wenn sie nicht zur geöffneten passt oder nicht verschlüsselt ist; Zeitzone für neue Konten |
 | E-Mail-Versand | Zugangsdaten des Mailservers (SMTP), auf Wunsch später |
 | Vorgaben und Dekoration | Für neue Konten: Wochenstunden, Bundesland, Arbeitgeber und Stundenanzeige. Für alle: [Dekoration](#dekoration) an oder aus |
-| Nutzung und Registrierung | **Einzelnutzung** oder **Arbeitgeber**. Bei Einzelnutzung: ob sich weitere Personen selbst registrieren dürfen, und wenn ja, die Angaben für die Datenschutzseite (freiwillig). Bei Arbeitgeber: die Pflichtangaben für die Datenschutzseite, siehe [Arbeitgebermodus](#arbeitgebermodus). Für beides ist der E-Mail-Versand nötig |
+| Nutzung und Registrierung | **Einzelnutzung** oder **Arbeitgeber**. Bei Einzelnutzung: ob nur eingeladene Personen ein Konto bekommen oder sich jeder selbst registrieren darf, und dann die Angaben für die Datenschutzseite (freiwillig). Bei Arbeitgeber: die Pflichtangaben für die Datenschutzseite, siehe [Arbeitgebermodus](#arbeitgebermodus). Für beides ist der E-Mail-Versand nötig |
 | Prüfen | Übersicht; gespeichert wird erst hier, mit deinem aktuellen Passwort |
 
 Danach kannst du dir eine Testmail schicken und kommst direkt zu Backups, Nachrichtencenter und Updates. Die Vorgaben gelten für Konten, die danach entstehen, und für dein eigenes, solange du es noch nicht eingerichtet hast. Jede Person kann sie für sich ändern, außer im Arbeitgebermodus. Mit **Später einrichten** überspringst du den Assistenten, es gilt dann Einzelnutzung. Du findest ihn und alle Werte jederzeit unter **Administration**.
 
 Unter **Administration → Angaben für die Datenschutzseite** trägst du Name, Anschrift und Kontakt des Betreibers, Rechtsgrundlage, Speicherdauer und eingesetzte Dienstleister ein, auf Wunsch auch Telefon, Datenschutzbeauftragte, Aufsichtsbehörde und zusätzliche Schutzmaßnahmen wie einen verschlüsselten Server-Datenträger. Die Angaben stehen öffentlich unter `/privacy`. Solange etwas Nötiges fehlt, nennt die Seite es. Hinweise zu Privatsphäre und Verschlüsselung stehen dort bereits. Ob der Text für deinen Einsatz ausreicht, musst du rechtlich selbst prüfen.
 
-SMTP-Zugangsdaten können in der Administration hinterlegt werden. Das SMTP-Passwort wird verschlüsselt in PostgreSQL gespeichert und für Passwort-Resets sowie E-Mail-MFA verwendet. Weitere Benutzerkonten sind standardmäßig deaktiviert. Wenn du die Registrierung in `/admin` freischaltest, benötigen neue Konten einen funktionierenden SMTP-Versand und eine E-Mail-Bestätigung.
+SMTP-Zugangsdaten können in der Administration hinterlegt werden. Das SMTP-Passwort wird verschlüsselt in PostgreSQL gespeichert und für Passwort-Resets sowie E-Mail-MFA verwendet. Weitere Personen kannst du jederzeit [per E-Mail einladen](#nutzerverwaltung); die Registrierung ist anfangs geschlossen. Wenn du die Registrierung in `/admin` freischaltest, benötigen neue Konten einen funktionierenden SMTP-Versand und eine E-Mail-Bestätigung.
 
 ### Einrichtungsassistent
 
@@ -414,6 +414,16 @@ Unter **Administration → Backups** siehst du alle Datenbank-Backups auf dem Se
 
 Unter **Administration → Nutzerverwaltung** sehen Administratoren alle Konten, aber keine Namen, E-Mail-Adressen, Arbeitszeiten oder Anmeldezeitpunkte. Jedes Konto hat eine kurze Kennung, die jede Person in den eigenen Einstellungen findet. Angezeigt werden außerdem Rolle, Monat der Anlage, Bestätigung der E-Mail, zusätzlicher Anmeldeschutz und Sperre.
 
+#### Personen einladen
+
+Unter **Person einladen** gibst du eine E-Mail-Adresse ein. Die Person bekommt einen Link, legt Namen und Passwort selbst fest und richtet ihr Konto danach mit dem Assistenten ein. Das geht auch bei geschlossener Registrierung, braucht aber den E-Mail-Versand.
+
+- Der Link gilt sieben Tage und nur einmal. Lädst du dieselbe Adresse noch einmal ein, ersetzt ein neuer Link den alten.
+- Bis dahin steht das Konto als „Eingeladen“ in der Liste. Mit **Löschen** ziehst du die Einladung zurück. Notiere dir dafür die angezeigte Kennung.
+- Du siehst auch von eingeladenen Personen später weder Namen noch Zeiten.
+
+#### Konten verwalten
+
 | Aktion | Wirkung |
 |---|---|
 | Überall abmelden | Beendet alle Sitzungen des Kontos |
@@ -421,7 +431,7 @@ Unter **Administration → Nutzerverwaltung** sehen Administratoren alle Konten,
 | Adminrechte geben / entziehen | Ändert die Rolle |
 | Löschen | Entfernt das Konto mit allen Daten endgültig |
 
-Jede Aktion verlangt dein aktuelles Passwort und wird protokolliert. Das eigene Konto lässt sich dort nicht ändern, damit immer ein Administrator übrig bleibt. Neue Konten entstehen über die Registrierung, im Arbeitgebermodus unter **Mitarbeitende**. Wer Zugriff auf Server und Datenbank hat, kann gespeicherte Daten technisch weiterhin einsehen.
+Jede Aktion verlangt dein aktuelles Passwort und wird protokolliert. Das eigene Konto lässt sich dort nicht ändern, damit immer ein Administrator übrig bleibt. Neue Konten entstehen durch eine Einladung oder über die Registrierung, im Arbeitgebermodus unter **Mitarbeitende**. Wer Zugriff auf Server und Datenbank hat, kann gespeicherte Daten technisch weiterhin einsehen.
 
 ## Arbeitgebermodus
 
@@ -539,7 +549,7 @@ Wenn du einen anderen `APP_PORT` verwendest, ersetze `3180` durch diesen Port. D
 
 ### Registrierung lässt sich nicht starten oder SMTP-Hinweis erscheint
 
-Die erste Admin-Ersteinrichtung benötigt kein SMTP. Für zusätzliche Benutzerkonten muss die Registrierung zuerst in `/admin` freigeschaltet und ein funktionierender SMTP-Dienst eingerichtet werden. Hinterlege Host, Port, TLS-Modus, Benutzername, Absender und Passwort in der Administration. Das Passwort wird verschlüsselt gespeichert; beim nächsten App-Neustart übernimmt der Startprozess die gespeicherten Einstellungen. Alternativ kannst du die Werte in `.env` konfigurieren.
+Die erste Admin-Ersteinrichtung benötigt kein SMTP. Für zusätzliche Benutzerkonten brauchst du einen funktionierenden SMTP-Dienst. Dann lädst du Personen in der Nutzerverwaltung ein oder schaltest die Registrierung in `/admin` frei. Hinterlege Host, Port, TLS-Modus, Benutzername, Absender und Passwort in der Administration. Das Passwort wird verschlüsselt gespeichert; beim nächsten App-Neustart übernimmt der Startprozess die gespeicherten Einstellungen. Alternativ kannst du die Werte in `.env` konfigurieren.
 
 Kontrolliere bei Versandproblemen die SMTP-Vorgaben deines Mailanbieters und Spam-/Junk-Ordner. Zeitlotse kann ohne SMTP keine Verifizierungs-, Passwort-Reset- oder E-Mail-MFA-Nachrichten versenden.
 

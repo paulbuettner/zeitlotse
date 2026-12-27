@@ -28,7 +28,7 @@ Bestehende Technologie wird nicht ohne technischen Grund ersetzt.
 - API-Endpunkte leiten die Benutzer-ID ausschließlich aus der authentifizierten Sitzung ab.
 - Fremde Datensatz-IDs müssen stets zusammen mit `user_id` abgefragt werden.
 - Datenbank-Constraints und Trigger verhindern insbesondere die Verknüpfung eines Berufsschultags mit einer Vorlage eines anderen Kontos.
-- Kontoübergreifende Zugriffe gibt es nur an zwei Stellen: im Arbeitgebermodus (siehe unten) und in der Nutzerverwaltung. Die Nutzerverwaltung (`/api/v1/admin/users`) liefert ausschließlich Kontokennung, Rolle, Sperre und Schutzmerkmale, keine Namen, E-Mail-Adressen oder Zeitdaten.
+- Kontoübergreifende Zugriffe gibt es nur an zwei Stellen: im Arbeitgebermodus (siehe unten) und in der Nutzerverwaltung. Die Nutzerverwaltung (`/api/v1/admin/users`) liefert ausschließlich Kontokennung, Rolle, Sperre, offene Einladung und Schutzmerkmale, keine Namen, E-Mail-Adressen oder Zeitdaten. Einladungen (`/api/v1/admin/invitations`) nehmen eine E-Mail-Adresse nur entgegen und antworten mit der Kontokennung.
 
 ### Arbeitgebermodus
 Der Modus steht als `operation_mode` in `app_settings` (`single` oder `employer`, fehlend gilt als `single`) und wird nur bei der Ersteinrichtung oder über `/api/v1/admin/mode` mit Bestätigungswort und Passwort gewechselt. Konzept und Feldliste: [employer-mode.md](employer-mode.md).

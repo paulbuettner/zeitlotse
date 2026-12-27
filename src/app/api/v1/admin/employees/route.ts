@@ -11,8 +11,7 @@ import { ApiError, audit, withTransaction } from "@/server/api";
 import { actAs } from "@/server/employer";
 import { EMAIL_TAKEN, isDuplicate, personEmail, personName } from "@/server/employer-changes";
 import { refuseEmployer } from "@/server/employer-api";
-import { createInvitation, sendInvitation } from "@/server/invitations";
-import { errorCode } from "@/server/mail";
+import { createInvitation, trySendInvitation } from "@/server/invitations";
 import { createSchedule } from "@/server/schedules";
 
 export const runtime = "nodejs";
@@ -73,7 +72,5 @@ export const POST = adminWriteRoute({ schema, invalid: "Bitte gib Name und E-Mai
     await audit(client, value.userId, { action: "employer.invited_again", entityType: "account", entityId: value.userId });
     return { userId: value.userId, token: await createInvitation(client, value.userId) };
   });
-  // After the commit: the account stays when the mail server refuses, and the invitation can be sent again.
-  const mailSent = await sendInvitation(userId, token).then(() => true, (error) => { console.error("[Zeitlotse] Einladung nicht verschickt:", errorCode(error)); return false; });
-  return { success: true, code: accountCode(userId), mailSent };
+  return { success: true, code: accountCode(userId), mailSent: await trySendInvitation(userId, token) };
 });

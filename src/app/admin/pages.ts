@@ -4,7 +4,7 @@ type Page = { slug: string; title: string; text: string; icon: IconName };
 
 export const adminPages = {
   people: [
-    { slug: "users", title: "Nutzerverwaltung", text: "Konten sperren, löschen und Adminrechte vergeben", icon: "users" },
+    { slug: "users", title: "Nutzerverwaltung", text: "Personen einladen, Konten sperren, Adminrechte vergeben", icon: "users" },
     { slug: "messages", title: "Nachrichtencenter", text: "Nutzern eine Nachricht schicken", icon: "message" },
     { slug: "new-accounts", title: "Neue Konten", text: "Registrierung und Vorgaben zum Start", icon: "user" },
   ],

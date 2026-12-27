@@ -49,6 +49,7 @@
 - [x] Eigenes Konto löschen.
 - [x] Datenexport des eigenen Kontos als JSON (Art. 20 DSGVO), Vollständigkeit und Kontotrennung getestet.
 - [x] Nutzerverwaltung ohne personenbezogene Daten.
+- [x] Personen per E-Mail einladen.
 - [x] Arbeitgebermodus: Konten anlegen, Zeiten der Mitarbeitenden ansehen und verwalten, Zugriffsprotokoll ([Konzept](employer-mode.md)).
 - [ ] Rechtliche Prüfung des Arbeitgebermodus, vorher keine Übernahme nach `main` ([offene Punkte](architecture.md#offene-rechtliche-punkte)).
 - [ ] Anträge von Mitarbeitenden auf Urlaub und Zeitkorrekturen.

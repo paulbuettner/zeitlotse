@@ -264,7 +264,7 @@ bash scripts/restore.sh backups/zeitlotse-JJJJMMDDTHHMMSSZ.dump.gpg
 Das Skript verlangt die Eingabe von `RESTORE` (oder `--yes` ohne Terminal) und arbeitet so:
 
 1. Das Backup wird entschlüsselt und vollständig in eine **neue** Datenbank eingelesen. Scheitert das, bleibt die bisherige Datenbank unverändert.
-2. Die App wird kurz gestoppt. Alle Anmeldungen und Einladungslinks aus dem Backup werden entfernt (offene Einladungen danach unter **Mitarbeitende** erneut senden), und Konten, die heute gesperrt sind, bleiben gesperrt. Danach werden die Datenbanken per Umbenennung getauscht.
+2. Die App wird kurz gestoppt. Alle Anmeldungen und Einladungslinks aus dem Backup werden entfernt (offene Einladungen danach unter **Mitarbeitende** erneut senden, bei Einzelnutzung die Adresse in der **Nutzerverwaltung** noch einmal einladen), und Konten, die heute gesperrt sind, bleiben gesperrt. Danach werden die Datenbanken per Umbenennung getauscht.
 3. App und Migrationen starten neu; ältere Backups erhalten dabei das aktuelle Schema.
 4. Wird die App nicht gesund, wechselt das Skript automatisch zur bisherigen Datenbank zurück.
 
@@ -452,7 +452,7 @@ Die erste Kontoerstellung erfordert:
 - den einmaligen Admin-Einrichtungsschlüssel aus der Ausgabe von `install.sh`,
 - ein Passwort mit mindestens 12 Zeichen.
 
-SMTP ist für das erste Admin-Konto nicht erforderlich. Der Schlüssel wird in der Datenbank nur als Hash gespeichert und nach erfolgreicher Kontoerstellung verbraucht. Ist bereits ein Konto vorhanden, ist `/setup` geschlossen. Weitere Konten können nur angelegt werden, wenn der Administrator die Registrierung in `/admin` freischaltet und SMTP korrekt konfiguriert ist.
+SMTP ist für das erste Admin-Konto nicht erforderlich. Der Schlüssel wird in der Datenbank nur als Hash gespeichert und nach erfolgreicher Kontoerstellung verbraucht. Ist bereits ein Konto vorhanden, ist `/setup` geschlossen. Weitere Konten können nur angelegt werden, wenn SMTP korrekt konfiguriert ist und der Administrator Personen einlädt oder die Registrierung in `/admin` freischaltet.
 
 ### Bestätigungs-, Reset- oder MFA-E-Mail kommt nicht an
 

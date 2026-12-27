@@ -127,7 +127,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
     { name: "E-Mail-Versand", text: mail ? smtp.host + ":" + smtp.port + " als " + smtp.from : "Später", step: 2 },
     { name: "Vorgaben für neue Konten", text: [week + " h pro Woche", federalStates.find(([code]) => code === state)?.[1] ?? "kein Bundesland", employer.trim() || "kein Arbeitgeber", timeFormat === "decimal" ? "Dezimalstunden" : "Stunden und Minuten"].join(" · "), step: 3 },
     { name: "Dekoration", text: [decor.seasonDecor && "Jahreszeiten", decor.holidayDecor && "Feiertage"].filter(Boolean).join(" und ") || "Aus", step: 3 },
-    { name: "Nutzung und Registrierung", text: managed ? "Arbeitgeber. Nur Administratoren legen Konten an" : opens ? "Neue Personen können sich selbst registrieren" : "Geschlossen", step: 4 },
+    { name: "Nutzung und Registrierung", text: managed ? "Arbeitgeber. Nur Administratoren legen Konten an" : opens ? "Neue Personen können sich selbst registrieren" : "Nur eingeladene Personen", step: 4 },
   ];
 
   return (
@@ -156,6 +156,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
               {opens && <li>Neue Personen registrieren sich unter <strong className="select-all break-all">{settings.betterAuthUrl.replace(/\/$/, "")}/register</strong></li>}
               {managed && <li><Link href="/employer" className="text-[var(--brand)] underline">Konten für Mitarbeitende anlegen</Link> (dafür brauchst du zuerst einen zweiten Faktor)</li>}
               {opens && missingPrivacyDetails(privacy).length > 0 && <li><Link href="/admin/privacy" className="text-[var(--brand)] underline">Fehlende Angaben für die Datenschutzseite ergänzen</Link></li>}
+              {!managed && mail && <li><Link href="/admin/users" className="text-[var(--brand)] underline">Personen per E-Mail einladen</Link></li>}
               <li><Link href="/admin/backups" className="text-[var(--brand)] underline">Tägliche Backups</Link> (einmalig auf dem Server einschalten)</li>
               <li><Link href="/admin/messages" className="text-[var(--brand)] underline">Nachrichtencenter: allen Nutzern schreiben</Link></li>
               <li><Link href="/admin/updates" className="text-[var(--brand)] underline">Updates über die Weboberfläche</Link> (einmalig auf dem Server freischalten)</li>
@@ -188,7 +189,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
                 <Hint>Für Registrierung, vergessene Passwörter und Anmeldecodes verschickt Zeitlotse E-Mails. Die Zugangsdaten bekommst du von deinem Mailanbieter.</Hint>
                 <div className="mt-4 grid gap-2 sm:grid-cols-2">
                   <Choice name="mail" checked={mail} onChange={() => setMail(true)} title="Jetzt einrichten">Am Ende kannst du eine Testmail senden</Choice>
-                  <Choice name="mail" checked={!mail} onChange={() => setMail(false)} title="Später">Ohne E-Mail ist keine Registrierung möglich</Choice>
+                  <Choice name="mail" checked={!mail} onChange={() => setMail(false)} title="Später">Ohne E-Mail sind keine Einladungen und keine Registrierung möglich</Choice>
                 </div>
                 {mail && (
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -235,10 +236,10 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
                 </> : <>
                 <h2 className="mt-5 font-bold">Wer darf ein Konto anlegen?</h2>
                 <div className="mt-4 grid gap-2">
-                  <Choice name="registration" checked={!opens} onChange={() => setRegistration(false)} title="Niemand">Bestehende Konten melden sich weiter an</Choice>
+                  <Choice name="registration" checked={!opens} onChange={() => setRegistration(false)} title="Nur eingeladene Personen">Du lädst sie in der Administration per E-Mail ein</Choice>
                   <Choice name="registration" checked={opens} disabled={!mail} onChange={() => setRegistration(true)} title="Alle, die die Adresse kennen">Jede Person bestätigt ihre E-Mail-Adresse</Choice>
                 </div>
-                {mail ? <Hint>Tipp: Öffne die Registrierung nur, bis alle ein Konto haben, und schließe sie danach in der Administration.</Hint> : <Hint>Für die Registrierung ist der E-Mail-Versand nötig.</Hint>}
+                {mail ? <Hint>Beides lässt sich später in der Administration ändern.</Hint> : <Hint>Für Einladungen und die Registrierung ist der E-Mail-Versand nötig.</Hint>}
                 {opens && <>
                   <h2 className="mt-5 font-bold">Angaben für die Datenschutzseite</h2>
                   <Hint>Wer sich registriert, sieht dort, wer Zeitlotse betreibt. Die Seite ist öffentlich. Was du noch nicht weißt, ergänzt du später in der Administration.</Hint>
