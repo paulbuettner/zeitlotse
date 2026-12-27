@@ -33,7 +33,7 @@ Dieser Code of Conduct gilt in den Projekt-Repositories, bei Issues, Pull Reques
 
 Melde problematisches Verhalten vertraulich über die Kontaktmöglichkeit auf dem GitHub-Profil des Projektverantwortlichen:
 
-https://github.com/paulipauli130
+https://github.com/paulbuettner
 
 Bitte veröffentliche sensible persönliche Informationen oder vertrauliche Vorfallsberichte nicht in öffentlichen Issues. Beschreibe bei einer Meldung möglichst sachlich, was passiert ist, wann es passiert ist und welche Beteiligten oder öffentlichen Beiträge betroffen sind.
 

@@ -20,7 +20,7 @@ Bei Fehlern helfen insbesondere:
 
 Entferne vor dem Teilen von Logs oder Screenshots immer Passwörter, Tokens, E-Mail-Adressen, personenbezogene Daten, interne Hostnamen und andere vertrauliche Informationen.
 
-Sicherheitslücken gehören **nicht** in öffentliche Issues. Melde sie vertraulich über die Kontaktmöglichkeit auf dem [GitHub-Profil des Projektverantwortlichen](https://github.com/paulipauli130).
+Sicherheitslücken gehören **nicht** in öffentliche Issues. Melde sie vertraulich über die Kontaktmöglichkeit auf dem [GitHub-Profil des Projektverantwortlichen](https://github.com/paulbuettner).
 
 ## Entwicklungsumgebung
 
@@ -28,7 +28,7 @@ Zeitlotse verwendet Node.js 22, npm, PostgreSQL und Docker Compose. Für die vol
 
 1. Repository klonen:
    ```bash
-   git clone https://github.com/paulipauli130/zeitlotse.git
+   git clone https://github.com/paulbuettner/zeitlotse.git
    cd zeitlotse
    ```
 2. Abhängigkeiten installieren:

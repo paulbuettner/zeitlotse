@@ -6,7 +6,7 @@
 
 - Project: Zeitlotse
 - Purpose: self-hosted personal working-time tracking web application
-- Repository: https://github.com/paulipauli130/zeitlotse
+- Repository: https://github.com/paulbuettner/zeitlotse
 - Default branch: main
 - Repository visibility: public; cloning does not require GitHub authentication.
 - License: GNU Affero General Public License v3.0 only (`AGPL-3.0-only`); see `LICENSE` for the complete terms.
@@ -46,14 +46,14 @@ The repository is public. No GitHub account, token or deploy key is required to 
 SSH example:
 
 ```bash
-git clone git@github.com:paulipauli130/zeitlotse.git
+git clone git@github.com:paulbuettner/zeitlotse.git
 cd zeitlotse
 ```
 
 HTTPS can be used directly because the repository is public:
 
 ```bash
-git clone https://github.com/paulipauli130/zeitlotse.git
+git clone https://github.com/paulbuettner/zeitlotse.git
 cd zeitlotse
 ```
 
@@ -188,7 +188,7 @@ The installed version is shown in the dashboard footer and in the settings. Admi
 
 When describing same-day closure, mention that today's workday requires at least one completed work interval or an active absence/school credit before it can be closed. Past workdays can still be closed without entries. The server closes past days with recorded work, absences or credits by itself every morning from 8:00 in the account timezone. Days closed this way stay editable: a later change reopens them and they are closed again the next morning. Closing by hand or correcting the balance makes a day final. Working days without any entry stay open as "Ohne Buchung" until they are filled or closed by hand. Days without scheduled hours are not listed in the report unless something was worked, credited or noted.
 
-Run `bash scripts/update.sh` on the server in the original repository checkout, on branch `main`, with a clean Git working tree. No GitHub login is needed. The script fetches the latest main, lists the new commits and asks for confirmation (`--yes` for unattended runs), requires a fast-forward and 2 GB of free disk space, creates an encrypted PostgreSQL backup, rebuilds/restarts the app and checks health. It preserves `.env` and the named PostgreSQL Docker volume. It rolls back the application code after build or health-check failure, but it does not automatically reverse database migrations that have already run.
+Run `bash scripts/update.sh` on the server in the original repository checkout, on branch `main`, with a clean Git working tree. No GitHub login is needed. Checkouts that still point to the former address `paulipauli130/zeitlotse` are switched to `paulbuettner/zeitlotse` automatically. The script fetches the latest main, lists the new commits and asks for confirmation (`--yes` for unattended runs), requires a fast-forward and 2 GB of free disk space, creates an encrypted PostgreSQL backup, rebuilds/restarts the app and checks health. It preserves `.env` and the named PostgreSQL Docker volume. It rolls back the application code after build or health-check failure, but it does not automatically reverse database migrations that have already run.
 
 `bash scripts/update.sh --dev` installs the latest `dev` branch instead. It is unfinished; recommend it only when the user asks for it. Normal updates refuse to run until `main` contains the installed commit.
 

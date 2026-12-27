@@ -67,7 +67,7 @@ Zeitlotse unterstützt getrennte Benutzerkonten. Arbeitszeitdaten werden kontoab
 Zeitlotse ist für die Installation auf einem Debian-Server vorbereitet. Das Installationsskript richtet bei Bedarf Docker Engine und Compose v2 ein, erzeugt lokale Secrets und startet Web-App sowie PostgreSQL.
 
 ```bash
-git clone https://github.com/paulipauli130/zeitlotse.git
+git clone https://github.com/paulbuettner/zeitlotse.git
 cd zeitlotse
 bash install.sh
 ```

@@ -36,7 +36,7 @@ Wenn du bereits als Root angemeldet bist, lässt du `sudo` weg.
 ## 3. Repository herunterladen
 
 ```bash
-git clone https://github.com/paulipauli130/zeitlotse.git
+git clone https://github.com/paulbuettner/zeitlotse.git
 cd zeitlotse
 ```
 
@@ -181,7 +181,7 @@ Du musst das Repository nach der Erstinstallation nicht erneut klonen und keine 
 bash scripts/update.sh
 ```
 
-Das Skript zeigt die neuen Commits und fragt nach, bevor es etwas ändert. Für geplante Aufrufe ohne Terminal gibt es `bash scripts/update.sh --yes`. Ablauf:
+Zeigt die Installation noch auf die frühere Adresse `paulipauli130/zeitlotse`, stellt das Skript sie auf `paulbuettner/zeitlotse` um. Das Skript zeigt die neuen Commits und fragt nach, bevor es etwas ändert. Für geplante Aufrufe ohne Terminal gibt es `bash scripts/update.sh --yes`. Ablauf:
 
 1. Prüft Branch `main`, die GitHub-Adresse, dass keine lokalen Änderungen vorliegen und mindestens 2 GB frei sind.
 2. Erstellt ein verschlüsseltes Datenbank-Backup.
@@ -365,7 +365,7 @@ Es muss eine Ausgabe mit einer Compose-Version erscheinen. Wenn Docker bereits i
 Das Repository ist öffentlich, ein GitHub-Konto ist zum Klonen nicht nötig. Prüfe Internetzugang, DNS und Schreibweise der Adresse.
 
 ```bash
-git ls-remote https://github.com/paulipauli130/zeitlotse.git
+git ls-remote https://github.com/paulbuettner/zeitlotse.git
 ```
 
 Bei SSH-Zugriff stattdessen die konfigurierte SSH-Remote verwenden und den SSH-Key testen. Zugangstoken niemals in die Remote-URL eintragen, in Shell-Verläufen speichern oder in Support-Ausgaben veröffentlichen.
