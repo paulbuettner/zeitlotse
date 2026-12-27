@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { addDays } from "@/domain/time/calendar";
 import { useAccount } from "@/components/account";
 import { errorText } from "@/lib/api-client";
@@ -52,10 +52,17 @@ export function useList<T>(path: string | null) {
   const { api } = useAccount();
   const [items, setItems] = useState<T[]>([]);
   const [error, setError] = useState("");
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const request = ++latest.current;
     if (!path) return;
-    try { setItems(await api<T[]>(path)); setError(""); }
-    catch (reason) { setError(errorText(reason)); }
+    try {
+      const loaded = await api<T[]>(path);
+      // A slow answer for an earlier period must not replace the newer list.
+      if (request !== latest.current) return;
+      setItems(loaded);
+      setError("");
+    } catch (reason) { if (request === latest.current) setError(errorText(reason)); }
   }, [api, path]);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
   return { items, load, error: error && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p> };
