@@ -33,10 +33,11 @@ export async function updateProfile(client: PoolClient, userId: string, value: z
     "UPDATE app_users SET timezone = $2, federal_state = $3, employer = $4, personnel_number = $5, time_card_number = $6, time_format = $7, entry_kinds = $8, updated_at = now() WHERE id = $1",
     [userId, next.timezone, next.federalState, next.employer, next.personnelNumber, next.timeCardNumber, next.timeFormat, next.entryKinds],
   );
+  // The log only says that it changed, because the date is a date of birth in effect.
+  const minorUntilChanged = value.minorUntil !== undefined && value.minorUntil !== user.minor_until;
   if (value.labourHints !== undefined || value.minorUntil !== undefined) {
-    // Not in the audit log below, because the date is a date of birth in effect.
     await client.query("UPDATE app_users SET labour_hints = $2, minor_until = $3 WHERE id = $1", [userId, value.labourHints ?? user.labour_hints, value.minorUntil === undefined ? user.minor_until : value.minorUntil]);
   }
-  await audit(client, userId, { action: "profile.updated", entityType: "app_user", entityId: userId, details: { previous, ...next } });
+  await audit(client, userId, { action: "profile.updated", entityType: "app_user", entityId: userId, details: { previous, ...next, ...(minorUntilChanged && { minorUntilChanged }) } });
   return next;
 }

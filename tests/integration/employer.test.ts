@@ -321,6 +321,13 @@ describe("what the employer changes", () => {
     expect((await call(clock, person, "POST", { action: "clock_in", idempotencyKey: randomUUID() })).status).toBeLessThan(300);
   });
 
+  it("records that the end of youth protection was changed, but not the date", async () => {
+    expect((await employer("profile", "PATCH", { minorUntil: "2030-05-06" })).status).toBe(200);
+    const [event] = await events(person, "profile.updated");
+    expect(event.details.minorUntilChanged).toBe(true);
+    expect(JSON.stringify(event)).not.toContain("2030-05-06");
+  });
+
   it("changes personal details and tells the old address", async () => {
     mails.length = 0;
     const email = randomUUID() + "@example.test";
