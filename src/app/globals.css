@@ -341,9 +341,12 @@ button:disabled { cursor: not-allowed; }
   .zeit-panel { padding: 18px; }
   .zeit-clock-state { margin: 16px 0; }
 }
+/* The header must also fit with a wider fallback font. */
+@media (max-width: 400px) {
+  .zeit-mobile-header .zeit-connection { font-size: 0; gap: 0; }
+}
 @media (max-width: 380px) {
   .zeit-mobile-header { gap: 10px; }
-  .zeit-mobile-header .zeit-connection { font-size: 0; gap: 0; }
   .zeit-tab { font-size: 10px; }
   .zeit-stat-card { padding: 14px; }
   .zeit-stat-card > strong { font-size: 25px; }
