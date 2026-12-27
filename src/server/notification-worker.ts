@@ -94,8 +94,14 @@ export async function deliverNotifications(send: Sender = sendMail, push: typeof
 }
 
 export async function runNotifications(): Promise<void> {
-  // Without a mail server no mails are planned, or they would all go out once one is set up.
-  await planNotifications(new Date(), await mailConfigured());
+  await planDue();
+  await deliverAndTidy();
+}
+
+/** Without a mail server no mails are planned, or they would all go out once one is set up. */
+const planDue = async () => planNotifications(new Date(), await mailConfigured());
+
+async function deliverAndTidy(): Promise<void> {
   await deliverNotifications();
   await pool.query("DELETE FROM notification_outbox WHERE status <> 'pending' AND finished_at < now() - make_interval(days => $1)", [KEEP_DAYS]);
 }
@@ -107,14 +113,19 @@ export function startNotificationWorker(): void {
   const root = globalThis as WorkerGlobal;
   if (root.__zeitlotseNotificationWorker) return;
   root.__zeitlotseNotificationWorker = true;
+  repeat(async () => {
+    // First, so that a reminder about the balance already knows the new days.
+    for (const { userId, error } of await closeDueDays()) log("Tage konnten nicht automatisch abgeschlossen werden, neuer Versuch morgen.", { userId, error: errorCode(error) });
+    await planDue();
+  });
+  // On its own, because waiting for slow mail and push servers must not delay the closing of days.
+  repeat(deliverAndTidy);
+}
+
+function repeat(work: () => Promise<void>): void {
   let lastError = "";
   const run = async () => {
-    try {
-      // First, so that a reminder about the balance already knows the new days.
-      for (const { userId, error } of await closeDueDays()) log("Tage konnten nicht automatisch abgeschlossen werden, neuer Versuch morgen.", { userId, error: errorCode(error) });
-      await runNotifications();
-      lastError = "";
-    }
+    try { await work(); lastError = ""; }
     catch (error) {
       const code = errorCode(error);
       // A lasting problem, e.g. an unreachable database, is logged once instead of every minute.
