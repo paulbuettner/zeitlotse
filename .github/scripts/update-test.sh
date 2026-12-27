@@ -128,7 +128,36 @@ sudo bash scripts/enable-auto-backup.sh || { sudo journalctl -u zeitlotse-backup
 systemctl is-active zeitlotse-backup.timer
 docker compose exec -T app sh -c 'test -e update-bridge/status/auto-backup && test -e update-bridge/status/backup'
 [[ -z "$(git status --porcelain)" ]]
+
+step "Backups requested by the app"
+# As the app does it: complete first, then renamed.
+request_backup() {
+  sudo rm -f update-bridge/status/backup-state
+  printf '%s\n' "$@" | docker compose exec -T app sh -c 'cat > update-bridge/request/backup.new && mv update-bridge/request/backup.new update-bridge/request/backup'
+  for _ in $(seq 1 60); do
+    if [[ ! -e update-bridge/request/backup ]] && grep -Eqs '^(success|failed) ' update-bridge/status/backup-state; then break; fi
+    sleep 1
+  done
+  cat update-bridge/status/backup-state
+}
+backup_failed() { sudo journalctl -u zeitlotse-backup-request --no-pager | tail -30; exit 1; }
+count="$(find backups -name 'zeitlotse-2*.dump.gpg' | wc -l)"
+[[ "$(request_backup create)" == "success "* ]] || backup_failed
+[[ "$(find backups -name 'zeitlotse-2*.dump.gpg' | wc -l)" -eq $((count + 1)) ]]
+newest="$(find backups -name '*.dump.gpg' -printf '%T@ %f\n' | sort -rn | head -n 1 | cut -d' ' -f2)"
+docker compose exec -T app grep -q "$newest" update-bridge/status/backup-list
+[[ "$(request_backup delete zeitlotse-daily3.dump.gpg zeitlotse-daily4.dump.gpg)" == "success "* ]] || backup_failed
+[[ ! -e backups/zeitlotse-daily3.dump.gpg && ! -e backups/zeitlotse-daily4.dump.gpg && -e backups/zeitlotse-daily5.dump.gpg ]]
+if docker compose exec -T app grep -q daily3 update-bridge/status/backup-list; then echo "The list still shows a deleted backup"; exit 1; fi
+# Neither the newest backup nor anything outside the folder may go, whatever the app asks for.
+[[ "$(request_backup delete "$newest" ../.env ../backups/zeitlotse-daily5.dump.gpg)" == "failed "* ]] || backup_failed
+[[ -e "backups/$newest" && -e .env && -e backups/zeitlotse-daily5.dump.gpg ]]
+[[ "$(request_backup 'create; touch /tmp/zeitlotse-injected')" == "failed "* ]] || backup_failed
+[[ ! -e /tmp/zeitlotse-injected ]]
+[[ -z "$(git status --porcelain)" ]]
+
 sudo bash scripts/enable-auto-backup.sh --disable
+if systemctl is-active zeitlotse-backup-request.path; then echo "Backup requests are still accepted"; exit 1; fi
 if systemctl is-active zeitlotse-backup.timer; then echo "The timer is still active"; exit 1; fi
 
 step "The development version is installed only on request"

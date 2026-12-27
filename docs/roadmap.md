@@ -81,6 +81,7 @@
 - [ ] Docker-Deployment auf dem Zielserver (isoliert von bestehenden Diensten).
 - [ ] Caddy-Routing, Domain und HTTPS nach Prüfung.
 - [x] Backup- und Restore-Skripte, tägliches Backup mit Aufbewahrungsfrist.
+- [x] Backups in der Administration ansehen, erstellen und löschen.
 - [ ] Automatisierter Restore-Test, Monitoring und Sicherheitsreview.
 - [ ] Sicherheitsreview vor Produktivbetrieb.
 

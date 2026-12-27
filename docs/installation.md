@@ -233,7 +233,18 @@ sudo bash scripts/enable-auto-backup.sh
 
 Das Skript erstellt sofort ein Backup und richtet danach einen systemd-Timer für etwa 3:15 Uhr ein. War der Server aus, wird das Backup nachgeholt. Backups in `backups/`, die älter als 90 Tage sind, werden nach jedem erfolgreichen neuen Backup gelöscht, auch von Hand und vor Updates erstellte. Die sieben neuesten bleiben immer erhalten. Eine andere Frist trägst du in `.env` ein, zum Beispiel `BACKUP_KEEP_DAYS=30`. Dateien in anderen Ordnern bleiben unberührt.
 
-Unter **Administration → Version und Updates** steht das letzte Backup. Fehlt es länger als 36 Stunden, erscheint dort eine Warnung. Die Ursache zeigt `journalctl -u zeitlotse-backup`. Abschalten: `sudo bash scripts/enable-auto-backup.sh --disable`.
+Unter **Administration → Backups** steht das letzte Backup. Fehlt es länger als 36 Stunden, erscheint dort eine Warnung. Die Ursache zeigt `journalctl -u zeitlotse-backup`. Abschalten: `sudo bash scripts/enable-auto-backup.sh --disable`.
+
+#### Backups in der Weboberfläche verwalten
+
+Dasselbe Skript richtet die Verwaltung unter **Administration → Backups** ein. Lief es schon vor Version 0.8.0, führe es einmal erneut aus. Administratoren sehen dort alle Dateien `backups/*.dump.gpg` mit Zeit und Größe, erstellen ein neues Backup und löschen ausgewählte. Beides verlangt das Passwort und steht im Protokoll.
+
+- Die App hat weiterhin keinen Zugriff auf die Backups. Sie legt nur einen Auftrag in `update-bridge/request` ab. Der Dienst `zeitlotse-backup-request` prüft ihn und führt `scripts/web-backup.sh` aus. Angenommen werden nur „erstellen“ und „löschen“ mit einfachen Dateinamen aus `backups/`.
+- Das neueste Backup lässt sich dort nicht löschen.
+- Gelöschte Backups sind endgültig weg. Wer ein Administratorkonto oder die App übernimmt, könnte ältere Backups löschen. Bewahre deshalb Kopien außerhalb des Servers auf.
+- Herunterladen und Wiederherstellen geht nur direkt auf dem Server.
+- Löschst du Dateien von Hand, stimmt die Liste nach dem nächsten Backup wieder.
+- Fehlersuche: `journalctl -u zeitlotse-backup-request`
 
 Warnt das Skript, dass der Dienst als root läuft, das Verzeichnis aber einem anderen Konto gehört: Wer in dieses Konto gelangt, könnte die Skripte ändern und damit den ganzen Server übernehmen. Die Warnung nennt den Befehl, der das Verzeichnis root übergibt. Danach verwaltest du Zeitlotse mit `sudo`, zum Beispiel `sudo bash scripts/update.sh`. Dasselbe gilt für `scripts/enable-web-update.sh`.
 

@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { mkdtemp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as backups from "@/app/api/v1/admin/backups/route";
 import * as update from "@/app/api/v1/admin/update/route";
 import * as users from "@/app/api/v1/admin/users/route";
 import * as calendar from "@/app/api/v1/calendar/route";
@@ -140,6 +141,56 @@ describe("account administration", () => {
     expect((await act(winner[0], winner[1], "delete")).status).toBe(404);
     const log = await pool.query("SELECT action FROM audit_events WHERE user_id = $1 AND action = 'admin.user_delete'", [winner[0].id]);
     expect(log.rowCount).toBe(1);
+  });
+});
+
+describe("backups", () => {
+  it("are listed, and only requested from the server", async () => {
+    const admin = await createUser({ role: "admin" });
+    const directory = await mkdtemp(join(tmpdir(), "zeitlotse-bridge-"));
+    await mkdir(join(directory, "request"));
+    await mkdir(join(directory, "status"));
+    vi.stubEnv("UPDATE_BRIDGE_DIR", directory);
+    try {
+      const get = async () => (await call(backups.GET, admin, "GET")).body;
+      const create = (currentPassword = PASSWORD) => call(backups.POST, admin, "POST", { currentPassword });
+      const remove = (...names: string[]) => call(backups.DELETE, admin, "DELETE", { currentPassword: PASSWORD, names });
+      const request = () => readFile(join(directory, "request/backup"), "utf8");
+      const [newest, older, oldest] = ["zeitlotse-20260103T031500Z.dump.gpg", "zeitlotse-update-20260102T100000Z.dump.gpg", "vor-umzug.dump.gpg"];
+      for (const [route, method] of [[backups.GET, "GET"], [backups.POST, "POST"], [backups.DELETE, "DELETE"]] as const) {
+        expect((await call(route, user, method, method === "GET" ? undefined : { currentPassword: PASSWORD, names: [older] })).status).toBe(403);
+      }
+      await writeFile(join(directory, "status/backup-list"), [`1767410100.5 2500000 ${newest}`, `1767348000.0 900 ${older}`, `1700000000.0 5 ${oldest}`, "1 1 ../../etc/passwd", "1 1 x y.dump.gpg", ""].join("\n"));
+      // Not set up yet, although a manual backup has already written the list.
+      expect(await get()).toMatchObject({ backups: null, job: "idle", automatic: false });
+      expect((await create()).status).toBe(409);
+      await writeFile(join(directory, "status/web-backup"), "");
+      expect((await get()).backups).toEqual([{ name: newest, createdAt: "2026-01-03T03:15:00.000Z", bytes: 2500000 }, { name: older, createdAt: "2026-01-02T10:00:00.000Z", bytes: 900 }, { name: oldest, createdAt: expect.any(String), bytes: 5 }]);
+
+      expect((await create("falsch-falsch-1")).status).toBe(403);
+      expect((await remove()).status).toBe(400);
+      expect((await remove("../.env")).status).toBe(404);
+      expect((await remove(older, "zeitlotse-unbekannt.dump.gpg")).status).toBe(404);
+      expect((await remove(older, newest)).status).toBe(409);
+      expect(await readdir(join(directory, "request"))).toEqual([]);
+
+      expect((await remove(older, oldest)).body.job).toBe("requested");
+      expect(await request()).toBe(`delete\n${older}\n${oldest}\n`);
+      expect((await create()).status).toBe(409);
+      await rm(join(directory, "request/backup"));
+      await writeFile(join(directory, "status/backup-state"), "running " + new Date().toISOString() + "\n");
+      expect((await create()).status).toBe(409);
+      await writeFile(join(directory, "status/backup-state"), "success " + new Date().toISOString() + "\n");
+      expect((await get()).job).toBe("success");
+      expect((await create()).status).toBe(200);
+      expect(await request()).toBe("create\n");
+      // Refused requests leave no trace, accepted ones do.
+      expect((await pool.query("SELECT action, details FROM audit_events WHERE user_id = $1 ORDER BY created_at", [admin.id])).rows)
+        .toEqual([{ action: "admin.backups_deleted", details: { names: [older, oldest] } }, { action: "admin.backup_requested", details: {} }]);
+    } finally {
+      vi.unstubAllEnvs();
+      await rm(directory, { recursive: true });
+    }
   });
 });
 

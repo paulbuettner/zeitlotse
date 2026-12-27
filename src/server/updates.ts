@@ -10,8 +10,8 @@ import { ApiError } from "@/server/api";
  */
 const REPOSITORY = "https://api.github.com/repos/paulbuettner/zeitlotse";
 const bridge = () => process.env.UPDATE_BRIDGE_DIR || "";
-const file = (name: string) => bridge() + "/" + name;
-const exists = (name: string) => bridge() ? stat(/* turbopackIgnore: true */ file(name)).then((info) => info, () => null) : Promise.resolve(null);
+export const file = (name: string) => bridge() + "/" + name;
+export const exists = (name: string) => bridge() ? stat(/* turbopackIgnore: true */ file(name)).then((info) => info, () => null) : Promise.resolve(null);
 
 export const installedVersion = () => ({ version: process.env.APP_VERSION || "unbekannt", commit: process.env.APP_COMMIT || null });
 
@@ -19,7 +19,7 @@ export type UpdateState = "idle" | "requested" | "running" | "success" | "curren
 export type UpdateStatus = { enabled: boolean; state: UpdateState; changedAt: string | null; log: string[] };
 
 const RUN_LIMIT_MS = 60 * 60_000;
-const PICKUP_LIMIT_MS = 60_000;
+export const PICKUP_LIMIT_MS = 60_000;
 
 export async function getUpdateStatus(now = Date.now()): Promise<UpdateStatus> {
   if (!await exists("status/enabled")) return { enabled: false, state: "idle", changedAt: null, log: [] };
@@ -32,14 +32,6 @@ export async function getUpdateStatus(now = Date.now()): Promise<UpdateStatus> {
   // Only the script's own messages; build output stays on the server.
   const messages = [...log.matchAll(/^\[Zeitlotse-Update\] (.+)$/gm)].map((match) => match[1].slice(0, 300));
   return { enabled: true, state, changedAt, log: messages.slice(-12) };
-}
-
-export type BackupStatus = { automatic: boolean; lastAt: string | null; overdue: boolean };
-
-/** scripts/backup.sh leaves the time of the last backup in the status folder, if it may write there. */
-export async function getBackupStatus(now = Date.now()): Promise<BackupStatus> {
-  const [automatic, last] = await Promise.all([exists("status/auto-backup"), exists("status/backup")]);
-  return { automatic: Boolean(automatic), lastAt: last?.mtime.toISOString() ?? null, overdue: Boolean(automatic) && now - (last ?? automatic)!.mtimeMs > 36 * 60 * 60_000 };
 }
 
 /** "main" is the normal version, "dev" the unfinished one an administrator has to confirm. */

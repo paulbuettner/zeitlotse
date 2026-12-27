@@ -379,6 +379,8 @@ Mit **Entwicklungsversion prüfen** installierst du auf Wunsch den neuesten Stan
 
 Details, Voraussetzungen und Rückfallverhalten stehen in der [Installationsanleitung](installation.md#updates-installieren).
 
+Unter **Administration → Backups** siehst du alle Datenbank-Backups auf dem Server, erstellst sofort ein neues und löschst ausgewählte. Das neueste bleibt immer erhalten. Dafür muss die Verwaltung auf dem Server einmal [eingerichtet](installation.md#backups-in-der-weboberfläche-verwalten) sein.
+
 ### Nutzerverwaltung
 
 Unter **Administration → Nutzerverwaltung** sehen Administratoren alle Konten, aber keine Namen, E-Mail-Adressen, Arbeitszeiten oder Anmeldezeitpunkte. Jedes Konto hat eine kurze Kennung, die jede Person in den eigenen Einstellungen findet. Angezeigt werden außerdem Rolle, Monat der Anlage, Bestätigung der E-Mail, zusätzlicher Anmeldeschutz und Sperre.

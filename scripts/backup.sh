@@ -42,4 +42,5 @@ if [[ "$PRUNE" -eq 1 ]]; then
     find "$file" -mmin "+$((BACKUP_KEEP_DAYS * 1440))" -printf 'Altes Backup gelöscht: %p\n' -delete
   done
 fi
+bash "$APP_DIR/scripts/list-backups.sh" || true
 echo "Wichtig: .env separat und sicher sichern. Ohne BACKUP_ENCRYPTION_PASSPHRASE ist das Backup nicht wiederherstellbar."

@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# Creates a daily encrypted backup and deletes backups older than BACKUP_KEEP_DAYS (default 90). Run once as root.
+# Creates a daily encrypted backup and deletes backups older than BACKUP_KEEP_DAYS (default 90).
+# Administrators can then also see, create and delete backups in the web interface. Run once as root, and again after updates that ask for it.
 set -Eeuo pipefail
 
 APP_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$APP_DIR"
 UNIT_DIR=/etc/systemd/system
-STATUS_DIR="$APP_DIR/update-bridge/status"
+BRIDGE="$APP_DIR/update-bridge"
+STATUS_DIR="$BRIDGE/status"
+# User id of the app inside the container, see Dockerfile.
+APP_UID=1001
 
 log() { printf '\n[Zeitlotse] %s\n' "$*"; }
 fail() { printf '\n[Zeitlotse] FEHLER: %s\n' "$*" >&2; exit 1; }
@@ -17,9 +21,11 @@ case "${1:-}" in
   "") ;;
   --disable)
     systemctl disable --now zeitlotse-backup.timer >/dev/null 2>&1 || true
-    rm -f "$UNIT_DIR/zeitlotse-backup.timer" "$UNIT_DIR/zeitlotse-backup.service" "$STATUS_DIR/auto-backup"
+    systemctl disable --now zeitlotse-backup-request.path >/dev/null 2>&1 || true
+    rm -f "$UNIT_DIR/zeitlotse-backup.timer" "$UNIT_DIR/zeitlotse-backup.service" "$STATUS_DIR/auto-backup" \
+      "$UNIT_DIR/zeitlotse-backup-request.path" "$UNIT_DIR/zeitlotse-backup-request.service" "$STATUS_DIR/backup-list" "$STATUS_DIR/web-backup"
     systemctl daemon-reload
-    log "Automatische Backups sind abgeschaltet. Vorhandene Backups bleiben erhalten."
+    log "Automatische Backups und ihre Verwaltung in der Weboberfläche sind abgeschaltet. Vorhandene Backups bleiben erhalten."
     exit 0
     ;;
   *) echo "Aufruf: $0 [--disable]" >&2; exit 2 ;;
@@ -40,11 +46,14 @@ if [[ "$RUN_USER" == "root" && "$OWNER" != "root" ]]; then
   printf 'Abhilfe, wenn du Zeitlotse künftig mit sudo verwaltest: sudo chown -R root:root %s && sudo chown 1001:1001 %s/update-bridge/request\n' "$APP_DIR" "$APP_DIR"
 fi
 
-install -d -m 0755 "$APP_DIR/update-bridge"
+# The app may only write to "request". It can read "status".
+install -d -m 0755 "$BRIDGE"
+install -d -m 0755 -o "$APP_UID" -g "$APP_UID" "$BRIDGE/request"
 install -d -m 0755 -o "$RUN_USER" "$STATUS_DIR"
 [[ -d backups ]] || install -d -m 0700 -o "$RUN_USER" backups
 # A file left by another account would keep its old time.
 rm -f "$STATUS_DIR/backup"
+rm -rf "$BRIDGE/request/backup"
 
 cat > "$UNIT_DIR/zeitlotse-backup.service" <<UNIT
 [Unit]
@@ -75,13 +84,45 @@ Persistent=true
 WantedBy=timers.target
 UNIT
 
+cat > "$UNIT_DIR/zeitlotse-backup-request.service" <<UNIT
+[Unit]
+Description=Zeitlotse-Backup aus der Weboberfläche erstellen oder löschen
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+User=$RUN_USER
+WorkingDirectory=$APP_DIR
+# The request belongs to the app, so root moves it out of its reach. This also ends the trigger.
+ExecStartPre=+/bin/rm -rf -- $STATUS_DIR/backup-request
+ExecStartPre=+/bin/mv -T -- $BRIDGE/request/backup $STATUS_DIR/backup-request
+ExecStart=/bin/bash $APP_DIR/scripts/web-backup.sh
+TimeoutStartSec=2h
+UNIT
+
+cat > "$UNIT_DIR/zeitlotse-backup-request.path" <<UNIT
+[Unit]
+Description=Backup-Anforderung aus der Zeitlotse-Weboberfläche
+
+[Path]
+PathExists=$BRIDGE/request/backup
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
 systemctl daemon-reload
 log "Erstelle das erste Backup. So zeigt sich gleich, ob alles funktioniert."
 systemctl start zeitlotse-backup.service || fail "Das Backup ist fehlgeschlagen, der Zeitplan ist nicht aktiv. Ursache: journalctl -u zeitlotse-backup"
 systemctl enable --now zeitlotse-backup.timer >/dev/null 2>&1
 install -m 0644 -o "$RUN_USER" /dev/null "$STATUS_DIR/auto-backup"
+install -m 0644 -o "$RUN_USER" /dev/null "$STATUS_DIR/web-backup"
+systemctl enable zeitlotse-backup-request.path >/dev/null 2>&1
+systemctl restart zeitlotse-backup-request.path
 
 log "Fertig. Ab jetzt entsteht jede Nacht gegen 3:15 Uhr ein Backup in $APP_DIR/backups."
+printf 'Ansehen, erstellen und löschen: Administration → Backups\n'
 printf 'Aufbewahrung: 90 Tage, änderbar mit BACKUP_KEEP_DAYS in .env\n'
 printf 'Ausführendes Konto: %s\n' "$RUN_USER"
 printf 'Letzter Lauf: journalctl -u zeitlotse-backup\n'
