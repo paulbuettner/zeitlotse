@@ -6,6 +6,7 @@ import { GET as accessLog } from "@/app/api/v1/access-log/route";
 import { POST as employees } from "@/app/api/v1/admin/employees/route";
 import { PATCH as config } from "@/app/api/v1/admin/config/route";
 import { POST as changeMode } from "@/app/api/v1/admin/mode/route";
+import { DELETE as deleteOwnAccount } from "@/app/api/v1/account/route";
 import { GET as adminUsers, POST as changeUser } from "@/app/api/v1/admin/users/route";
 import { POST as answer } from "@/app/api/v1/assignment/route";
 import { POST as addEntry } from "@/app/api/v1/calendar/route";
@@ -470,13 +471,16 @@ describe("two administrators at the same time", () => {
 });
 
 describe("a change that is on its way while the person is assigned", () => {
-  it("is refused", async () => {
+  it.each([
+    ["an entry", () => call(addEntry, person, "POST", { kind: "day_off", startsOn: day(3), endsOn: day(3), idempotencyKey: randomUUID() })],
+    ["deleting the account", () => call(deleteOwnAccount, person, "DELETE", { currentPassword: PASSWORD })],
+  ])("is refused: %s", async (_name, change) => {
     await pool.query("UPDATE app_users SET employer_from = NULL, employer_informed_at = NULL WHERE id = $1", [person.id]);
     const other = await pool.connect();
     try {
       await other.query("BEGIN");
       await other.query("UPDATE app_users SET employer_from = current_date, employer_informed_at = now() WHERE id = $1", [person.id]);
-      const adding = call(addEntry, person, "POST", { kind: "day_off", startsOn: day(3), endsOn: day(3), idempotencyKey: randomUUID() });
+      const adding = change();
       await expect.poll(async () => (await pool.query("SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted")).rows[0].n).toBe(1);
       await other.query("COMMIT");
       expect((await adding).status).toBe(403);

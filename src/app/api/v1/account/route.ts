@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ApiError, postRoute, withTransaction } from "@/server/api";
 import { lockAdminChanges } from "@/server/admin";
+import { getEmployerStatus } from "@/server/employer";
 import { confirmPassword } from "@/server/reauth";
 
 export const runtime = "nodejs";
@@ -15,6 +16,8 @@ export const DELETE = postRoute({ schema, invalid: "Bitte gib dein aktuelles Pas
   return withTransaction(async (client) => {
     await lockAdminChanges(client);
     const { role } = (await client.query("SELECT role FROM app_users WHERE id = $1 FOR UPDATE", [userId])).rows[0] ?? {};
+    // The person may have been assigned to an employer since the request arrived.
+    if ((await getEmployerStatus(userId, client)).managed) throw new ApiError("Dein Arbeitgeber verwaltet dieses Konto. Nur er kann es löschen.", 403);
     if (role === "admin" && !(await client.query("SELECT 1 FROM app_users WHERE role = 'admin' AND locked_at IS NULL AND id <> $1 LIMIT 1", [userId])).rowCount) {
       throw new ApiError("Du bist der einzige Administrator. Mache zuerst unter Administration → Nutzerverwaltung ein anderes Konto zum Administrator.");
     }
