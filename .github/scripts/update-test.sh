@@ -141,6 +141,8 @@ request_backup() {
   cat update-bridge/status/backup-state
 }
 backup_failed() { sudo journalctl -u zeitlotse-backup-request --no-pager | tail -30; exit 1; }
+# The nightly backup above may be from this very second, and the file name only knows seconds.
+sleep 1
 count="$(find backups -name 'zeitlotse-2*.dump.gpg' | wc -l)"
 [[ "$(request_backup create)" == "success "* ]] || backup_failed
 [[ "$(find backups -name 'zeitlotse-2*.dump.gpg' | wc -l)" -eq $((count + 1)) ]]
