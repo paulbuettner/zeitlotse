@@ -453,6 +453,21 @@ describe("accounts", () => {
   });
 });
 
+describe("a change that is on its way while the person is assigned", () => {
+  it("is refused", async () => {
+    await pool.query("UPDATE app_users SET employer_from = NULL, employer_informed_at = NULL WHERE id = $1", [person.id]);
+    const other = await pool.connect();
+    try {
+      await other.query("BEGIN");
+      await other.query("UPDATE app_users SET employer_from = current_date, employer_informed_at = now() WHERE id = $1", [person.id]);
+      const adding = call(addEntry, person, "POST", { kind: "day_off", startsOn: day(3), endsOn: day(3), idempotencyKey: randomUUID() });
+      await expect.poll(async () => (await pool.query("SELECT count(*)::int AS n FROM pg_locks WHERE NOT granted")).rows[0].n).toBe(1);
+      await other.query("COMMIT");
+      expect((await adding).status).toBe(403);
+    } finally { other.release(); }
+  });
+});
+
 describe("the mode", () => {
   const change = (mode: string, confirmation: string, as = admin) => call(changeMode, as, "POST", { mode, confirmation, currentPassword: PASSWORD });
 

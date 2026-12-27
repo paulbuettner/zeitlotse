@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { PublicHoliday } from "@/domain/holiday/public-holidays";
 import { addDays } from "@/domain/time/calendar";
 import { calendarDateSchema } from "@/lib/date-validation";
-import { ApiError, audit, postRoute, withUserTransaction } from "@/server/api";
+import { ApiError, audit, postRoute, withOwnTransaction } from "@/server/api";
 import { bookAdjustment } from "@/server/balance-adjustments";
 import { insertPublicHolidays, loadPublicHolidays } from "@/server/holidays";
 import { profileFields, updateProfile } from "@/server/profile";
@@ -43,7 +43,7 @@ export const POST = postRoute({ schema, invalid: "Bitte prüfe deine Angaben.", 
     // The rest is worth saving without them; the calendar can add holidays at any time.
     catch { holidaysFailed = true; }
   }
-  return withUserTransaction(userId, async (client) => {
+  return withOwnTransaction(userId, async (client) => {
     const done = (await client.query("SELECT details FROM audit_events WHERE user_id = $1 AND action = 'onboarding.completed' AND entity_id = $2", [userId, value.idempotencyKey])).rows[0];
     if (done) return { body: done.details as Result };
 

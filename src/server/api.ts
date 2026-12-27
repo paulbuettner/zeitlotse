@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import type { PoolClient } from "pg";
 import type { z } from "zod";
 import { auth, pool } from "@/lib/auth";
-import { isManaged } from "@/server/employer";
+import { getEmployerStatus, isManaged } from "@/server/employer";
 import { recordServerDiagnostic } from "@/server/diagnostics";
 import { readJson } from "@/server/request-body";
 import { isTrustedRequestOrigin } from "@/server/security";
@@ -81,7 +81,14 @@ type WriteOptions<S> = {
 export type EmployerView = { from: string };
 type WriteResult = { body: unknown; status?: number };
 
-const managedAccount = () => NextResponse.json({ error: "Dein Arbeitgeber verwaltet deine Arbeitszeiten. Änderungen nimmt er vor." }, { status: 403, headers: NO_STORE });
+const MANAGED = "Dein Arbeitgeber verwaltet deine Arbeitszeiten. Änderungen nimmt er vor.";
+const managedAccount = () => NextResponse.json({ error: MANAGED }, { status: 403, headers: NO_STORE });
+
+/** Checks once more inside the transaction: the person may have been assigned since the request arrived. For routes not released for employees. */
+export const withOwnTransaction = <T>(userId: string, work: (client: PoolClient) => Promise<T>) => withUserTransaction(userId, async (client) => {
+  if ((await getEmployerStatus(userId, client)).managed) throw new ApiError(MANAGED, 403);
+  return work(client);
+});
 
 /** Origin, session and validation. For work that must not hold a transaction, e.g. calls to other servers. */
 export function postRoute<S extends z.ZodType>(options: WriteOptions<S>, handler: (context: { userId: string; sessionId: string; value: z.infer<S> }) => Promise<WriteResult>) {
@@ -110,7 +117,10 @@ type ReadHandler = (context: { userId: string; query: URLSearchParams; employer?
 
 /** Origin, session, validation, then the handler inside a transaction. */
 export function writeRoute<S extends z.ZodType>(options: WriteOptions<S>, handler: WriteHandler<z.infer<S>>) {
-  const route = postRoute(options, ({ userId, value }) => withUserTransaction(userId, (client) => handler({ client, userId, value })));
+  const route = postRoute(options, ({ userId, value }) => {
+    const released = typeof options.employees === "function" ? options.employees(value) : options.employees;
+    return (released ? withUserTransaction : withOwnTransaction)(userId, (client) => handler({ client, userId, value }));
+  });
   // employerWriteRoute runs the same handler for an assigned account.
   return Object.assign(route, { options: options as WriteOptions<z.ZodType>, handler: handler as WriteHandler<unknown> });
 }
