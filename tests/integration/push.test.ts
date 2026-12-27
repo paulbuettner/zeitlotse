@@ -277,7 +277,7 @@ describe("ntfy", () => {
 });
 
 describe("messages from the administration", () => {
-  const send = (admin: TestUser | null, value: Record<string, unknown>) => call(messages.POST, admin, "POST", { id: randomUUID(), title: "Wartung", body: "Heute ab 18 Uhr.\r\nBitte vorher ausstempeln.", channels: ["push"], userIds: null, currentPassword: PASSWORD, ...value });
+  const send = (admin: TestUser | null, value: Record<string, unknown>) => call(messages.POST, admin, "POST", { id: randomUUID(), title: "Wartung", body: "Heute ab 18 Uhr.\r\nBitte vorher ausstempeln.", channels: ["push"], userIds: null, ...value });
   const list = async (admin: TestUser) => (await call(messages.GET, admin, "GET")).body;
 
   it("go out on the chosen ways only, whatever reminders are turned on", async () => {
@@ -291,7 +291,7 @@ describe("messages from the administration", () => {
     const { sent, push } = recorder();
 
     for (const wrong of [{ channels: [] }, { channels: ["sms"] }, { title: "" }, { title: "a\nBcc: x@example.test" }, { body: " \n" }, { body: "x".repeat(1001) }, { userIds: [] }]) expect((await send(admin, wrong)).status).toBe(400);
-    expect((await send(admin, { currentPassword: "falsch-falsch-1" })).status).toBe(403);
+    expect((await send(null, {})).status).toBe(403);
     expect((await send(reader, {})).status).toBe(403);
     expect((await call(messages.GET, reader, "GET")).status).toBe(403);
     // No mail server yet, and nobody to reach.

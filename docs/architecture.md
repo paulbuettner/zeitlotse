@@ -56,7 +56,7 @@ Versionierter Präfix: /api/v1. Schreiboperationen erhalten Idempotency Keys, we
 - E-Mail-OTP: verifizierte E-Mail-Adresse, kurze Ablaufzeit, Einmalverwendung, verschlüsselte Speicherung des Codes, begrenzte Fehlversuche, Account-Lockout und Rate-Limits.
 - SMTP-Konfiguration über `/admin` (Passwort verschlüsselt gespeichert) oder Umgebungsvariablen. TLS ist Pflicht; eine Änderung des Mailservers verlangt die erneute Eingabe des SMTP-Passworts.
 - E-Mail-Codes gelten nur für Konten ohne eingerichtete Authenticator-App. Bei Verlust der App dienen Recovery-Codes als Ersatz.
-- Änderungen in der Administration verlangen das aktuelle Passwort. Änderungen an Passwort oder MFA melden alle anderen Geräte ab.
+- Änderungen in der Administration verlangen das aktuelle Passwort. Ausgenommen sind Nachrichten im Nachrichtencenter; sie ändern weder Konten noch Einstellungen. Änderungen an Passwort oder MFA melden alle anderen Geräte ab.
 - Passkeys: serverseitig validierte WebAuthn-Challenges mit Origin-/RP-ID-Prüfung, User Verification und Einmalverwendung; nur Credential Public Key und Metadaten speichern. Hinzufügen und Entfernen verlangen eine höchstens fünf Minuten alte Passwortbestätigung in derselben Sitzung (`POST /api/v1/passkey-confirm`).
 - TOTP-Secrets nach Enrollment-Verifikation verschlüsselt speichern; Better Auth verwendet dafür das Auth-Secret.
 - E-Mail-OTP-Codes und Recovery-Codes werden mit dem Auth-Secret verschlüsselt in PostgreSQL abgelegt. Verifikationskennungen (u. a. Passwort-Reset- und MFA-Challenge-IDs) werden vor der Speicherung gehasht.

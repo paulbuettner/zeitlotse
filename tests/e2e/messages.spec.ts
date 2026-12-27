@@ -23,7 +23,6 @@ test("an administrator writes to a single account", async ({ page, baseURL }) =>
   await section.getByLabel("ntfy").check();
   await section.getByLabel("Einzelne Konten").check();
   await section.getByText("(du)").click();
-  await section.getByLabel(/Passwort/).fill("E2E-Passwort-fuer-Tests-1");
   await section.getByRole("button", { name: "Nachricht verschicken" }).click();
   await expect(section.getByRole("status")).toContainText("an 1 Konto.");
   await expect(section.getByRole("listitem").first()).toContainText("Wartung heute Abend");

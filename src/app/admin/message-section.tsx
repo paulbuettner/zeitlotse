@@ -19,7 +19,6 @@ export function MessageSection() {
   const [channels, setChannels] = useState<MessageChannel[]>(["push"]);
   const [everyone, setEveryone] = useState(true);
   const [selected, setSelected] = useState<string[]>([]);
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const waiting = data?.messages.some((sent) => sent.waiting > 0);
@@ -44,12 +43,11 @@ export function MessageSection() {
     setBusy(true);
     setStatus("");
     try {
-      const { messages } = await apiFetch<Data>("/api/v1/admin/messages", { method: "POST", body: { ...message, channels, userIds: everyone ? null : selected, currentPassword: password } });
+      const { messages } = await apiFetch<Data>("/api/v1/admin/messages", { method: "POST", body: { ...message, channels, userIds: everyone ? null : selected } });
       setData((current) => current && { ...current, messages });
       const recipients = messages.find((sent) => sent.id === message.id)?.recipients;
       setStatus("Die Nachricht geht in der nächsten Minute an " + (recipients === 1 ? "1 Konto." : recipients + " Konten."));
       setMessage(emptyMessage());
-      setPassword("");
     } catch (error) { setStatus(errorText(error)); } finally { setBusy(false); }
   }
 
@@ -81,8 +79,7 @@ export function MessageSection() {
             </label>)}
           </div>}
         </fieldset>
-        <div className="grid sm:max-w-sm"><Field label="Dein aktuelles Passwort zur Bestätigung" type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></div>
-        <button disabled={busy || !password || !channels.length || !everyone && !selected.length} className={primaryButton + " justify-self-start"}>Nachricht verschicken</button>
+        <button disabled={busy || !channels.length || !everyone && !selected.length} className={primaryButton + " justify-self-start"}>Nachricht verschicken</button>
       </form>
       {status && <p role="status" className="mt-4 rounded-xl border border-[var(--line)] p-3 text-sm">{status}</p>}
       {data && data.messages.length > 0 && <>
