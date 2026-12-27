@@ -3,6 +3,7 @@ import { federalStates } from "@/app/calendar/holiday-import";
 import type { Profile, SectionProps } from "@/app/settings/types";
 import { Field, Hint, primaryButton, Section, Select } from "@/app/settings/ui";
 import { useAccount } from "@/components/account";
+import { refreshed } from "@/lib/api-client";
 
 export function PersonSection({ person, busy, run, onSaved }: SectionProps & { person: Profile; onSaved: () => Promise<void> }) {
   const { api } = useAccount();
@@ -20,8 +21,7 @@ export function PersonSection({ person, busy, run, onSaved }: SectionProps & { p
         if (moved && !window.confirm("Die Person meldet sich künftig mit " + form.email + " an und muss diese Adresse bestätigen. Ihre bisherige Adresse bekommt einen Hinweis. Ändern?")) return;
         void run(async () => {
           await api("/api/v1/profile", { method: "PATCH", body: { ...form, federalState: form.federalState || null, minorUntil: form.minorUntil || null } });
-          await onSaved();
-          return "Angaben zur Person gespeichert.";
+          return "Angaben zur Person gespeichert." + await refreshed(onSaved());
         });
       }}>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">

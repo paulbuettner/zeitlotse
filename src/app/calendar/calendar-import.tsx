@@ -5,6 +5,7 @@ import { deleteLink, editLink, Field, Hint, listClass, primaryButton, rowClass, 
 import { eachDay, kindLabels, type EntryKind } from "@/domain/calendar/entries";
 import type { ImportedEvent } from "@/domain/calendar/ical";
 import { useAccount } from "@/components/account";
+import { refreshed } from "@/lib/api-client";
 import { formatCalendarDate, parseDuration } from "@/lib/format";
 import type { CalendarEntry } from "./types";
 
@@ -62,8 +63,8 @@ export function CalendarImport({ offered, year, timezone, busy, run, entries, st
     requestRef.current = { content: "", key: "" };
     setEvents([]);
     setChoices({});
-    await onImported();
-    return result.created + (result.created === 1 ? " Tag" : " Tage") + " übernommen." + (result.skipped ? " " + result.skipped + " bereits belegte oder abgeschlossene Tage blieben unverändert." : "");
+    const stale = await refreshed(onImported());
+    return result.created + (result.created === 1 ? " Tag" : " Tage") + " übernommen." + (result.skipped ? " " + result.skipped + " bereits belegte oder abgeschlossene Tage blieben unverändert." : "") + stale;
   });
 
   return (

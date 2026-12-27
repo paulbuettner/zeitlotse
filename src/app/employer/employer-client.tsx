@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Disclosure, Field, Hint, listClass, primaryButton, rowClass, secondaryButton, Section } from "@/app/settings/ui";
 import { useHours } from "@/components/time-format";
-import { apiFetch, errorText } from "@/lib/api-client";
+import { apiFetch, errorText, refreshed } from "@/lib/api-client";
 import { formatCalendarDate, parseHours, todayIn } from "@/lib/format";
 
 type Employee = { id: string; name: string; email: string; personnelNumber: string | null; role: "admin" | "user"; locked: boolean; from: string; self: boolean; state: "active" | "uninformed" | "invited"; code: string };
@@ -47,8 +47,7 @@ export function EmployerClient({ timezone }: { timezone: string }) {
       if (weekMinutes === null) throw new Error("Bitte gib die Wochenstunden zum Beispiel als 39 oder 38,5 ein.");
       const result = await manage<{ code: string; mailSent: boolean }>({ action: "create", name: person.name, email: person.email, personnelNumber: person.personnelNumber, weekMinutes });
       setPerson(newPerson);
-      await load();
-      return invited(result);
+      return invited(result) + await refreshed(load());
     });
   };
 
@@ -122,11 +121,11 @@ export function EmployerClient({ timezone }: { timezone: string }) {
 
       <Disclosure title="Bestehendes Konto anfragen">
         <Hint>Wer Zeitlotse schon privat nutzt, findet unter Einstellungen die eigene Kontokennung. Erst wenn die Person zustimmt, siehst du ihre Daten, und nur ab diesem Tag.</Hint>
-        <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void run(async () => { await manage({ action: "request", code }); setCode(""); await load(); return "Anfrage gestellt. Die Person sieht sie beim nächsten Öffnen von Zeitlotse."; }); }}>
+        <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void run(async () => { await manage({ action: "request", code }); setCode(""); return "Anfrage gestellt. Die Person sieht sie beim nächsten Öffnen von Zeitlotse." + await refreshed(load()); }); }}>
           <Field label="Kontokennung" required placeholder="1A2B-3C4D" maxLength={20} value={code} onChange={(event) => setCode(event.target.value)} />
           <button disabled={busy || !password} className={secondaryButton}>Anfragen</button>
         </form>
-        {Boolean(staff?.requested.length) && <ul className={listClass}>{staff!.requested.map((account) => <li key={account} className={rowClass}><span>{account} · wartet auf Antwort</span><button disabled={busy || !password} onClick={() => void run(async () => { await manage({ action: "withdraw", code: account }); await load(); return "Anfrage zurückgezogen."; })} className={"text-sm " + secondaryButton}>Zurückziehen</button></li>)}</ul>}
+        {Boolean(staff?.requested.length) && <ul className={listClass}>{staff!.requested.map((account) => <li key={account} className={rowClass}><span>{account} · wartet auf Antwort</span><button disabled={busy || !password} onClick={() => void run(async () => { await manage({ action: "withdraw", code: account }); return "Anfrage zurückgezogen." + await refreshed(load()); })} className={"text-sm " + secondaryButton}>Zurückziehen</button></li>)}</ul>}
       </Disclosure>
     </main>
   );

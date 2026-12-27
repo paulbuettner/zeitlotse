@@ -8,7 +8,7 @@ import { countsAsWorkday } from "@/domain/calendar/count";
 import { addMonths, eachDay, entryKinds, kindLabels, type EntryKind } from "@/domain/calendar/entries";
 import { addDays } from "@/domain/time/calendar";
 import { useAccount } from "@/components/account";
-import { errorText } from "@/lib/api-client";
+import { errorText, refreshed } from "@/lib/api-client";
 import { formatCalendarDate, formatDays, parseDuration, todayIn } from "@/lib/format";
 import { CalendarImport } from "./calendar-import";
 import { emptyForm, EntryForm, isHalfDay, type FormValues } from "./entry-form";
@@ -119,8 +119,7 @@ export function CalendarClient({ timezone, federalState, offered }: { timezone: 
       else if (duty) await api("/api/v1/standby-days", { method: "PATCH", body: { id: editing.id, localDate: period.startsOn, durationMinutes, creditMinutes, description } });
       else await api("/api/v1/absences", { method: "PATCH", body: { id: editing.id, absenceType: values.kind, ...period, description, halfDay, ...(halfDay || values.kind === "flex_day" || values.kind === "leave_unpaid" || period.startsOn !== period.endsOn ? { partialCreditMinutes: null } : {}) } });
       reset(period.startsOn);
-      await load();
-      return "Eintrag geändert.";
+      return "Eintrag geändert." + await refreshed(load());
     }
     const several = period.startsOn !== period.endsOn;
     const body = { kind: values.kind, ...period, ...(school || duty ? { creditMinutes, ...(several ? { weekdays: values.weekdays } : {}) } : {}), ...(school ? {} : { description }), ...(halfDay ? { halfDay } : {}), ...(duty ? { durationMinutes } : {}) };
@@ -131,12 +130,13 @@ export function CalendarClient({ timezone, federalState, offered }: { timezone: 
     const text = kindLabels[values.kind] + " eingetragen: " + periodText(period) + ".";
     setMonth(period.startsOn.slice(0, 7));
     reset(period.startsOn);
-    await load();
+    const stale = await refreshed(load());
     const closed = result.skipped.filter((day) => day.reason === "closed");
     const taken = result.skipped.filter((day) => day.reason !== "closed");
     return text
       + (taken.length ? " Schon belegt und unverändert: " + taken.map((day) => formatCalendarDate(day.date)).join(", ") + "." : "")
-      + (closed.length ? " Bereits abgeschlossen und unverändert: " + closed.map((day) => formatCalendarDate(day.date)).join(", ") + "." : "");
+      + (closed.length ? " Bereits abgeschlossen und unverändert: " + closed.map((day) => formatCalendarDate(day.date)).join(", ") + "." : "")
+      + stale;
   });
 
   function remove(entry: CalendarEntry) {
@@ -144,8 +144,7 @@ export function CalendarClient({ timezone, federalState, offered }: { timezone: 
     void run(async () => {
       const result = await api<{ reopenedDates: string[] }>(entry.kind === "school" ? "/api/v1/school-days" : entry.kind === "standby" ? "/api/v1/standby-days" : "/api/v1/absences", { method: "DELETE", body: { id: entry.id } });
       if (editing?.id === entry.id) reset(entry.startsOn);
-      await load();
-      return "Eintrag gelöscht." + reopenedText(result.reopenedDates);
+      return "Eintrag gelöscht." + reopenedText(result.reopenedDates) + await refreshed(load());
     });
   }
 
