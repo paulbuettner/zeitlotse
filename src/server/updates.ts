@@ -8,7 +8,7 @@ import { ApiError } from "@/server/api";
  * A service on the server (scripts/enable-web-update.sh) notices it and runs scripts/update.sh.
  * The status folder is mounted read-only.
  */
-const REPOSITORY = "https://api.github.com/repos/paulipauli130/zeitlotse";
+const REPOSITORY = "https://api.github.com/repos/paulbuettner/zeitlotse";
 const bridge = () => process.env.UPDATE_BRIDGE_DIR || "";
 const file = (name: string) => bridge() + "/" + name;
 const exists = (name: string) => bridge() ? stat(/* turbopackIgnore: true */ file(name)).then((info) => info, () => null) : Promise.resolve(null);
