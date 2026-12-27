@@ -89,6 +89,8 @@ SMTP_PASSWORD=
 SMTP_FROM=Zeitlotse <noreply@example.invalid>
 ```
 
+Enthält das Passwort `$`, `#` oder Leerzeichen, setze es in einfache Anführungszeichen, zum Beispiel `SMTP_PASSWORD='pa$$ #1'`. Docker Compose verändert es sonst.
+
 Setze SMTP_SECURE=true, wenn dein Anbieter direkte TLS-Verbindungen auf Port 465 verlangt. Für STARTTLS auf Port 587 ist üblicherweise SMTP_SECURE=false richtig. Die konkreten Angaben müssen zu deinem Mailanbieter passen. Danach:
 
 ```bash
