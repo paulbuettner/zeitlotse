@@ -64,6 +64,14 @@ export function authPolicy() {
           }),
         },
         {
+          // The browser ends its subscription as well, but its push service may be out of reach right then.
+          matcher: (ctx) => ctx.path === "/sign-out",
+          handler: createAuthMiddleware(async (ctx) => {
+            const session = await getSessionFromCtx(ctx);
+            if (session) await pool.query("DELETE FROM push_subscriptions WHERE user_id = $1 AND session_id = $2", [session.user.id, session.session.id]);
+          }),
+        },
+        {
           matcher: (ctx) => ctx.path === "/sign-up/email" || ctx.path === "/update-user",
           handler: createAuthMiddleware(async (ctx) => {
             const { name, image, email } = (ctx.body ?? {}) as Record<string, unknown>;

@@ -261,6 +261,14 @@ describe("push messages", () => {
     expect(await devices(user)).toBe("a");
   });
 
+  it("end when signing out", async () => {
+    const user = await createUser();
+    await add(user, "a");
+    await add(user, "b", await login(user));
+    expect((await authRequest("/sign-out", {}, { cookie: user.cookie })).status).toBe(200);
+    expect(await devices(user)).toBe("b");
+  });
+
   it("end everywhere when an administrator signs the account out", async () => {
     const user = await createUser();
     await add(user, "a");

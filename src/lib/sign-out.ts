@@ -12,7 +12,7 @@ export async function signOutAndClear(): Promise<void> {
 
 async function clearAccountTraces(): Promise<void> {
   clearClientDiagnostics();
-  // The next person at this browser must not get messages for this account. The server notices it when sending.
+  // The next person at this browser must not get messages for this account. The server has already forgotten the device.
   await currentPushSubscription().then((subscription) => subscription?.unsubscribe()).catch(() => undefined);
 }
 
