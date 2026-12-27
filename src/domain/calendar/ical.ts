@@ -44,7 +44,13 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
 
   const components = root.getAllSubcomponents("vevent");
   const masters = components.filter((component) => !component.hasProperty("recurrence-id"));
-  const exceptions = components.filter((component) => component.hasProperty("recurrence-id"));
+  const exceptions = new Map<unknown, ICAL.Component[]>();
+  for (const component of components) {
+    if (!component.hasProperty("recurrence-id")) continue;
+    const uid = component.getFirstPropertyValue("uid");
+    const known = exceptions.get(uid);
+    if (known) known.push(component); else exceptions.set(uid, [component]);
+  }
   const events: ImportedEvent[] = [];
   let steps = 0;
   let truncated = false;
@@ -61,8 +67,11 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
 
   for (const component of masters) {
     try {
-      const uid = component.getFirstPropertyValue("uid");
-      const event = new ICAL.Event(component, { exceptions: exceptions.filter((exception) => exception.getFirstPropertyValue("uid") === uid), strictExceptions: false });
+      const own = exceptions.get(component.getFirstPropertyValue("uid")) ?? [];
+      // Many events with the same id and many exceptions would multiply.
+      steps += own.length;
+      if (steps > MAX_STEPS) { truncated = true; break; }
+      const event = new ICAL.Event(component, { exceptions: own, strictExceptions: false });
       if (!event.startDate) continue;
       if (!event.isRecurring()) { add(event, event.startDate, event.endDate); continue; }
       const iterator = event.iterator();

@@ -38,6 +38,11 @@ describe("iCal import", () => {
     expect(() => read("")).toThrow("iCal");
   });
 
+  it("does not multiply events and exceptions with the same id", () => {
+    const same = (count: number, exception = "") => Array.from({ length: count }, () => "UID:a\nDTSTART:20270101T080000Z" + exception);
+    expect(parseCalendar(calendar(...same(500), ...same(500, "\nRECURRENCE-ID:20270101T080000Z")), "Europe/Berlin", "2027-01-01", "2027-12-31").truncated).toBe(true);
+  });
+
   it("leaves out events that no entry can hold", () => {
     const events = read(calendar("SUMMARY:Bereitschaft\nDTSTART:20270101T000000Z\nDTEND:99991231T230000Z", "SUMMARY:Urlaub\nDTSTART;VALUE=DATE:00010101\nDTEND;VALUE=DATE:99991231", "SUMMARY:Jahr\nDTSTART;VALUE=DATE:20270101\nDTEND;VALUE=DATE:20280101"));
     expect(events.map((event) => event.title)).toEqual(["Jahr"]);
