@@ -116,42 +116,28 @@ export async function getRuntimeSmtpConfig(): Promise<RuntimeSmtpConfig | null> 
   };
 }
 
-export async function saveAdminSettings(
-  values: Record<string, string>,
-  updatedBy: string,
-  changedFields: string[] = [],
-): Promise<void> {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    for (const [key, value] of Object.entries(values)) {
-      if (!/^[a-z_]+$/.test(key) || key === "smtp_password" && !value) continue;
-      const storedValue = key === "smtp_password" ? encryptSecret(value) : value;
-      await client.query(
-        `INSERT INTO app_settings (key, value, updated_at, updated_by)
-         VALUES ($1, $2, now(), $3)
-         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value,
-           updated_at = now(), updated_by = EXCLUDED.updated_by`,
-        [key, storedValue, updatedBy],
-      );
-    }
-    if (changedFields.length) {
-      // Only field names are logged, never values.
-      await client.query(
-        "INSERT INTO audit_events (user_id, actor_user_id, action, entity_type, details) VALUES ($1, $1, 'admin_settings.updated', 'app_settings', $2::jsonb)",
-        [updatedBy, JSON.stringify({ fields: changedFields })],
-      );
-    }
-    // Whoever controls the mail server could intercept a password reset.
-    if (changedFields.some((field) => ["smtpHost", "smtpPort", "smtpSecure", "smtpUser", "smtpPassword"].includes(field))) {
-      await actAs(client, updatedBy);
-      await tellEmployees(client, "employer.mail_server_changed");
-    }
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
+export async function saveAdminSettings(client: PoolClient, values: Record<string, string>, updatedBy: string, changedFields: string[] = []): Promise<void> {
+  for (const [key, value] of Object.entries(values)) {
+    if (!/^[a-z_]+$/.test(key) || key === "smtp_password" && !value) continue;
+    const storedValue = key === "smtp_password" ? encryptSecret(value) : value;
+    await client.query(
+      `INSERT INTO app_settings (key, value, updated_at, updated_by)
+       VALUES ($1, $2, now(), $3)
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value,
+         updated_at = now(), updated_by = EXCLUDED.updated_by`,
+      [key, storedValue, updatedBy],
+    );
+  }
+  if (changedFields.length) {
+    // Only field names are logged, never values.
+    await client.query(
+      "INSERT INTO audit_events (user_id, actor_user_id, action, entity_type, details) VALUES ($1, $1, 'admin_settings.updated', 'app_settings', $2::jsonb)",
+      [updatedBy, JSON.stringify({ fields: changedFields })],
+    );
+  }
+  // Whoever controls the mail server could intercept a password reset.
+  if (changedFields.some((field) => ["smtpHost", "smtpPort", "smtpSecure", "smtpUser", "smtpPassword"].includes(field))) {
+    await actAs(client, updatedBy);
+    await tellEmployees(client, "employer.mail_server_changed");
   }
 }

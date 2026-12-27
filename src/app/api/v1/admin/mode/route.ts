@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MODE_WORDS } from "@/domain/employer/access";
 import { missingPrivacyDetails } from "@/lib/privacy-details";
-import { lockAdminChanges } from "@/server/admin";
+import { assertAdmin } from "@/server/admin";
 import { adminWriteRoute } from "@/server/admin-api";
 import { getAdminSettings, getRuntimeSmtpConfig } from "@/server/admin-settings";
 import { ApiError, audit, withTransaction } from "@/server/api";
@@ -20,7 +20,7 @@ export const POST = adminWriteRoute({ schema, invalid: "Bitte tippe das Bestäti
     if (missing.length) throw new ApiError("Ergänze zuerst die Angaben für die Datenschutzseite: " + missing.join(", ") + ".");
   }
   return withTransaction(async (client) => {
-    await lockAdminChanges(client);
+    await assertAdmin(client, userId);
     if (await getOperationMode(client) === mode) throw new ApiError("Dieser Modus ist bereits aktiv.");
     // Whoever knows the password of an account without a second factor could set up their own and pass the check.
     if (mode === "employer" && (await client.query("SELECT 1 FROM app_users WHERE role = 'admin' AND NOT two_factor_enabled LIMIT 1")).rowCount) {

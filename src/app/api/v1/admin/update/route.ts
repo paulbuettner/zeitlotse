@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { assertAdmin } from "@/server/admin";
 import { adminReadRoute, adminWriteRoute } from "@/server/admin-api";
-import { audit, withUserTransaction } from "@/server/api";
+import { audit, withTransaction } from "@/server/api";
 import { checkForUpdate, getBackupStatus, getUpdateStatus, installedVersion, requestUpdate } from "@/server/updates";
 
 export const runtime = "nodejs";
@@ -20,7 +21,11 @@ const schema = z.object({
 }).refine((value) => value.source === "main" || value.confirmDevelopment);
 
 export const POST = adminWriteRoute({ schema, invalid: "Bitte gib dein aktuelles Passwort ein und bestätige bei einer Entwicklungsversion den Hinweis.", failed: "Update konnte nicht gestartet werden." }, async ({ userId, value }) => {
-  await requestUpdate(value.source);
-  await withUserTransaction(userId, (client) => audit(client, userId, { action: "admin.update_requested", entityType: "installation", details: { source: value.source, from: installedVersion().commit } }));
+  await withTransaction(async (client) => {
+    await assertAdmin(client, userId);
+    await audit(client, userId, { action: "admin.update_requested", entityType: "installation", details: { source: value.source, from: installedVersion().commit } });
+    // Last, because it cannot be rolled back.
+    await requestUpdate(value.source);
+  });
   return { update: await getUpdateStatus() };
 });

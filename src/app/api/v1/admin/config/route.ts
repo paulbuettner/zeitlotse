@@ -3,9 +3,10 @@ import { z } from "zod";
 import { isTrustedRequestOrigin } from "@/server/security";
 import { readJson } from "@/server/request-body";
 import { applyAccountDefaults } from "@/server/account-defaults";
-import { withUserTransaction } from "@/server/api";
+import { ApiError, withTransaction, withUserTransaction } from "@/server/api";
 import { states } from "@/server/profile";
 import { findUntouchedDefault } from "@/server/schedules";
+import { assertAdmin } from "@/server/admin";
 import { requireAdminApi } from "@/server/admin-api";
 import { confirmPassword } from "@/server/reauth";
 import { isKnownTimezone } from "@/server/timezone";
@@ -62,7 +63,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Gib bei geändertem SMTP-Server, Port, TLS-Modus oder Benutzer auch das SMTP-Passwort erneut ein." }, { status: 400 });
   }
 
-  await saveAdminSettings({
+  const values = {
     smtp_host: value.smtpHost,
     smtp_port: String(value.smtpPort),
     smtp_secure: String(value.smtpSecure),
@@ -77,7 +78,16 @@ export async function PATCH(request: Request) {
     ...(value.defaultTimeFormat === undefined ? {} : { default_time_format: value.defaultTimeFormat }),
     ...(value.privacy === undefined ? {} : { privacy_details: JSON.stringify(value.privacy) }),
     ...(completeSetup ? { setup_completed: "true" } : {}),
-  }, admin.userId, [...changed, ...(smtpPassword ? ["smtpPassword"] : [])]);
+  };
+  try {
+    await withTransaction(async (client) => {
+      await assertAdmin(client, admin.userId);
+      await saveAdminSettings(client, values, admin.userId, [...changed, ...(smtpPassword ? ["smtpPassword"] : [])]);
+    });
+  } catch (error) {
+    if (error instanceof ApiError) return NextResponse.json({ error: error.message }, { status: error.status });
+    throw error;
+  }
 
   if (completeSetup) {
     // The administrator's account is older than these settings. It takes them over as long as it is unused.

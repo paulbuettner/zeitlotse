@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { accountCode } from "@/lib/account-code";
 import { splitWeek, defaultScheduleName } from "@/domain/schedule/week";
 import { applyAccountDefaults } from "@/server/account-defaults";
+import { assertAdmin } from "@/server/admin";
 import { adminWriteRoute } from "@/server/admin-api";
 import { getAdminSettings } from "@/server/admin-settings";
 import { ApiError, audit, withTransaction } from "@/server/api";
@@ -29,6 +30,7 @@ async function create(adminId: string, value: Extract<Value, { action: "create" 
   const settings = await getAdminSettings();
   const userId = randomUUID();
   const token = await withTransaction(async (client) => {
+    await assertAdmin(client, adminId);
     await actAs(client, adminId);
     try { await client.query("INSERT INTO app_users (id, name, email, email_verified, onboarded_at, personnel_number, employer) VALUES ($1, $2, $3, false, now(), $4, $5)", [userId, value.name, value.email, value.personnelNumber || null, settings.defaultEmployer || settings.privacy.name]); }
     catch (error) { throw isDuplicate(error) ? new ApiError(EMAIL_TAKEN + " Nutzt die Person Zeitlotse schon, frage sie nach ihrer Kontokennung.") : error; }
@@ -51,6 +53,7 @@ export const POST = adminWriteRoute({ schema, invalid: "Bitte gib Name und E-Mai
   if (value.action === "request" || value.action === "withdraw") {
     const asked = value.action === "request";
     return withTransaction(async (client) => {
+      await assertAdmin(client, adminId);
       const matches = (await client.query("SELECT id FROM app_users WHERE employer_from IS NULL")).rows.filter((row) => accountCode(row.id) === value.code);
       // Two private accounts with the same short code cannot be told apart.
       if (matches.length !== 1) throw new ApiError("Zu dieser Kennung gibt es kein einzelnes privates Konto.", 404);
@@ -62,6 +65,7 @@ export const POST = adminWriteRoute({ schema, invalid: "Bitte gib Name und E-Mai
   }
 
   const { userId, token } = value.action === "create" ? await create(adminId, value) : await withTransaction(async (client) => {
+    await assertAdmin(client, adminId);
     const pending = await client.query("SELECT 1 FROM app_users WHERE id = $1 AND employer_from IS NOT NULL AND NOT email_verified AND NOT EXISTS (SELECT 1 FROM account WHERE user_id = $1) FOR UPDATE", [value.userId]);
     if (!pending.rowCount) throw new ApiError("Für dieses Konto ist keine Einladung offen.", 404);
     await actAs(client, adminId);

@@ -11,7 +11,7 @@ export async function requireAdminApi(): Promise<{ userId: string } | null> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return null;
   const result = await pool.query(
-    "SELECT role FROM app_users WHERE id = $1",
+    "SELECT role FROM app_users WHERE id = $1 AND locked_at IS NULL",
     [session.user.id],
   );
   if (result.rows[0]?.role !== "admin") return null;
@@ -42,6 +42,8 @@ export function adminWriteRoute<S extends z.ZodType<{ currentPassword: string }>
     const confirmation = await confirmPassword(admin.userId, parsed.data.currentPassword);
     if (confirmation === "blocked") return json({ error: "Zu viele falsche Passworteingaben. Versuche es in 15 Minuten erneut." }, 429);
     if (confirmation === "invalid") return json({ error: "Das aktuelle Passwort ist falsch." }, 403);
+    // Changes check once more inside their transaction with assertAdmin; this covers the rest, e.g. mails.
+    if (!await requireAdminApi()) return json({ error: "Admin-Berechtigung erforderlich." }, 403);
     try { return json(await handler({ userId: admin.userId, value: parsed.data })); }
     catch (error) { return failure(admin.userId, request, error, options.failed); }
   };

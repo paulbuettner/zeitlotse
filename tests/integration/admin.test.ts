@@ -49,6 +49,21 @@ describe("admin configuration", () => {
     expect(JSON.stringify(audit.rows)).not.toContain("geheim");
   });
 
+  it("refuses a change when the rights were withdrawn while it was on its way", async () => {
+    const admin = await createUser({ role: "admin" });
+    const other = await pool.connect();
+    try {
+      await other.query("BEGIN");
+      await other.query("SELECT pg_advisory_xact_lock(hashtext('zeitlotse.admin_users'))");
+      const saving = call(config.PATCH, admin, "PATCH", { ...settings, smtpPassword: "geheim" });
+      await expect.poll(async () => (await pool.query("SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND NOT granted")).rows[0].n).toBe(1);
+      await other.query("UPDATE app_users SET role = 'user' WHERE id = $1", [admin.id]);
+      await other.query("COMMIT");
+      expect((await saving).status).toBe(403);
+    } finally { other.release(); }
+    expect((await pool.query("SELECT 1 FROM app_settings WHERE key = 'smtp_password'")).rowCount).toBe(0);
+  });
+
   it("stores the operator's details for the privacy page and keeps them when other values are saved", async () => {
     const admin = await createUser({ role: "admin" });
     const privacy = { ...emptyPrivacyDetails, name: "Beispiel GmbH", address: "Musterweg 1\n12345 Musterstadt", email: "datenschutz@example.test" };

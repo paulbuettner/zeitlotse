@@ -1,15 +1,10 @@
+import type { PoolClient } from "pg";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({
-  query: vi.fn(),
-  connect: vi.fn(),
-}));
+const mocks = vi.hoisted(() => ({ query: vi.fn() }));
 
 vi.mock("@/lib/db-pool", () => ({
-  pool: {
-    query: mocks.query,
-    connect: mocks.connect,
-  },
+  pool: { query: mocks.query },
 }));
 
 import { getRuntimeSmtpConfig, saveAdminSettings } from "./admin-settings";
@@ -19,7 +14,6 @@ const originalSecret = process.env.AUTH_SECRET;
 beforeEach(() => {
   process.env.AUTH_SECRET = "test-auth-secret-with-at-least-32-characters";
   mocks.query.mockReset().mockResolvedValue({ rows: [] });
-  mocks.connect.mockReset();
 });
 
 afterEach(() => {
@@ -40,10 +34,8 @@ describe("runtime SMTP configuration", () => {
       }
       return { rows: [] };
     });
-    const release = vi.fn();
-    mocks.connect.mockResolvedValue({ query: clientQuery, release });
 
-    await saveAdminSettings({
+    await saveAdminSettings({ query: clientQuery } as unknown as PoolClient, {
       smtp_host: "mail.example.test",
       smtp_port: "587",
       smtp_secure: "false",
@@ -64,7 +56,6 @@ describe("runtime SMTP configuration", () => {
       password: "secret-smtp-password",
       from: "Zeitlotse <zeitlotse@example.test>",
     });
-    expect(release).toHaveBeenCalledOnce();
   });
 
   it("rejects a malformed encrypted SMTP password instead of silently falling back", async () => {
