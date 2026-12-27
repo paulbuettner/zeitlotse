@@ -10,7 +10,8 @@ import { profileFields, states, updateProfile } from "@/server/profile";
 export const personName = z.string().trim().min(2).max(100).refine((name) => !/\p{C}/u.test(name));
 export const personEmail = z.string().trim().toLowerCase().max(255).email();
 
-export const EMAIL_TAKEN = "Für diese E-Mail-Adresse existiert bereits ein Konto.";
+/** Does not say that an account exists: it may be a private one, which the employer must not learn about. */
+export const EMAIL_TAKEN = "Diese E-Mail-Adresse lässt sich hier nicht verwenden. Prüfe die Schreibweise.";
 export const isDuplicate = (error: unknown) => (error as { code?: string } | null)?.code === "23505";
 
 /** Only reachable through employerWriteRoute; these fields are no choice of the person in employer mode. */

@@ -359,7 +359,9 @@ describe("accounts", () => {
     const created = await act(value);
     expect(Object.keys(created.body).sort()).toEqual(["code", "mailSent", "success"]);
     expect(mails.at(-1)).toMatchObject({ to: value.email, text: expect.stringContaining("Beispiel GmbH") });
-    expect((await act(value)).status).toBe(409);
+    const taken = await act(value);
+    expect(taken.status).toBe(409);
+    expect(taken.body.error).not.toContain("existiert");
     const list = (await call(listEmployees, admin, "GET")).body.employees as Array<{ id: string; name: string; state: string }>;
     const { id } = list.find((row) => row.name === "Neue Person")!;
     expect(list.find((row) => row.id === id)!.state).toBe("invited");

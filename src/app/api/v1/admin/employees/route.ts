@@ -31,7 +31,7 @@ async function create(adminId: string, value: Extract<Value, { action: "create" 
   const token = await withTransaction(async (client) => {
     await actAs(client, adminId);
     try { await client.query("INSERT INTO app_users (id, name, email, email_verified, onboarded_at, personnel_number, employer) VALUES ($1, $2, $3, false, now(), $4, $5)", [userId, value.name, value.email, value.personnelNumber || null, settings.defaultEmployer || settings.privacy.name]); }
-    catch (error) { throw isDuplicate(error) ? new ApiError(EMAIL_TAKEN + " Gehört es der Person selbst, frage sie nach ihrer Kontokennung.") : error; }
+    catch (error) { throw isDuplicate(error) ? new ApiError(EMAIL_TAKEN + " Nutzt die Person Zeitlotse schon, frage sie nach ihrer Kontokennung.") : error; }
     await applyAccountDefaults(client, userId, false);
     const { today } = (await client.query("UPDATE app_users SET employer_from = (now() AT TIME ZONE timezone)::date WHERE id = $1 RETURNING employer_from AS today", [userId])).rows[0];
     const week = value.weekMinutes ?? settings.defaultWeekMinutes;
