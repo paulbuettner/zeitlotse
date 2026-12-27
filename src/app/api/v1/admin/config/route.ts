@@ -30,6 +30,8 @@ const schema = z.object({
   defaultFederalState: z.enum(["", ...states]),
   defaultWeekMinutes: z.number().int().min(60).max(7200),
   defaultTimeFormat: z.enum(["clock", "decimal"]),
+  seasonDecor: z.boolean(),
+  holidayDecor: z.boolean(),
   privacy,
   completeSetup: z.literal(true),
 }).partial().extend({ currentPassword: z.string().min(1).max(128) });
@@ -67,6 +69,7 @@ export async function PATCH(request: Request) {
     smtp_host: value.smtpHost, smtp_port: value.smtpPort, smtp_secure: value.smtpSecure, smtp_user: value.smtpUser, smtp_password: smtpPassword || undefined, smtp_from: value.smtpFrom,
     registration_enabled: value.allowRegistration, app_timezone: value.defaultTimezone,
     default_employer: value.defaultEmployer, default_federal_state: value.defaultFederalState, default_week_minutes: value.defaultWeekMinutes, default_time_format: value.defaultTimeFormat,
+    season_decor: value.seasonDecor, holiday_decor: value.holidayDecor,
     privacy_details: value.privacy && JSON.stringify(value.privacy), setup_completed: completeSetup,
   }).flatMap(([key, entry]) => entry === undefined ? [] : [[key, String(entry)]]));
   try {

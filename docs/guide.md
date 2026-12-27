@@ -346,12 +346,18 @@ Laufende Intervalle werden auf dem Dashboard live dargestellt. Sie werden erst b
 | Administration | Themen |
 |---|---|
 | Nutzer | Mitarbeitende (nur im Arbeitgebermodus), Nutzerverwaltung, Nachrichtencenter, Neue Konten |
-| Installation | Nutzung, E-Mail-Versand, Angaben für die Datenschutzseite, Adresse und Passkeys |
+| Installation | Nutzung, E-Mail-Versand, Angaben für die Datenschutzseite, Dekoration, Adresse und Passkeys |
 | Wartung | Version und Updates, Backups, Einrichtungsassistent |
 
 ### Benachrichtigungen
 
 Unter **Einstellungen → Benachrichtigungen** schaltest du Hinweise einzeln ein: für Tage ohne Erfassung, eine sehr lange laufende Arbeitszeit, Grenzwerte beim Gleitzeitkonto, das erreichte Tagessoll (Feierabend) und jeden Tagesabschluss von Hand. Anfangs ist alles aus. Sie kommen per E-Mail und als Push-Nachricht auf jedes Gerät, auf dem du Push einschaltest, auf Wunsch auch an die [ntfy-App](ntfy.md). Auf dem iPhone geht das nur in der App auf dem Home-Bildschirm. Die Nachrichten enthalten keine Zeiten oder Salden. Zusätzlich kann die Administration dir eigene Mitteilungen schicken, zum Beispiel vor einer Wartung. [Mehr dazu](notifications.md)
+
+### Dekoration
+
+Je nach Jahreszeit trägt die Übersicht eine kleine Verzierung: Schnee, Blüten, Sonne oder Laub. Dazu kommen Weihnachten (1. bis 26. Dezember), Silvester und Neujahr, Valentinstag, Ostern (Karfreitag bis Ostermontag) und Halloween. In der Kopfzeile fallen passende kleine Teile hinter dem Logo; wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht sie nicht. Es zählt das Datum des Geräts.
+
+Administratoren schalten Jahreszeiten und Feiertage unter **Administration → Dekoration** getrennt an oder aus, für alle Konten. Am Anfang ist beides an.
 
 ### Darstellung
 

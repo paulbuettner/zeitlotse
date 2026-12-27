@@ -133,6 +133,26 @@ export function PrivacySection({ initial }: { initial: AdminSettings }) {
   );
 }
 
+export function DecorSection({ initial }: { initial: AdminSettings }) {
+  const [form, setForm] = useState({ seasonDecor: initial.seasonDecor, holidayDecor: initial.holidayDecor });
+  return (
+    <ConfigForm values={() => form}>
+      <Section title="Dekoration">
+        <Hint>Kleine Verzierungen auf der Übersicht und in der Kopfzeile, für alle Konten. Bedienung und Texte bleiben frei. Wer am Gerät „Bewegung reduzieren“ eingestellt hat, sieht keine Animation.</Hint>
+        {([
+          ["seasonDecor", "Jahreszeiten", "Schnee im Winter, Blüten im Frühling, Sonne im Sommer, Laub im Herbst"],
+          ["holidayDecor", "Feiertage und besondere Tage", "Weihnachten (1. bis 26. Dezember), Silvester und Neujahr, Valentinstag, Ostern, Halloween"],
+        ] as const).map(([key, label, text]) => (
+          <label key={key} className="mt-4 flex items-start gap-3 text-sm">
+            <input type="checkbox" checked={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.checked })} className="mt-1" />
+            <span><strong>{label}</strong><span className="mt-1 block text-[var(--muted)]">{text}</span></span>
+          </label>
+        ))}
+      </Section>
+    </ConfigForm>
+  );
+}
+
 export function AddressSection({ settings }: { settings: AdminSettings }) {
   return (
     <Section title="Adresse und Passkeys">

@@ -89,6 +89,9 @@ describe("admin configuration", () => {
     expect(await getAdminSettings()).toEqual({ ...before, defaultEmployer: "Bauhof" });
     expect((await patch({ defaultEmployer: "" })).status).toBe(200);
     expect(await getAdminSettings()).toEqual({ ...before, defaultEmployer: "" });
+    expect((await patch({ seasonDecor: false })).status).toBe(200);
+    expect(await getAdminSettings()).toEqual({ ...before, defaultEmployer: "", seasonDecor: false });
+    expect((await patch({ seasonDecor: true })).status).toBe(200);
     // The stored password is protected as well if the page leaves out the server.
     expect((await patch({ smtpSecure: true })).status).toBe(400);
     expect((await patch({ smtpUser: "anderer" })).status).toBe(400);

@@ -27,6 +27,9 @@ export type AdminSettings = {
   defaultFederalState: string;
   defaultWeekMinutes: number;
   defaultTimeFormat: TimeFormat;
+  /** Decoration by season and on days such as Christmas, for all accounts. */
+  seasonDecor: boolean;
+  holidayDecor: boolean;
   /** Shown to everyone on the privacy page. */
   privacy: PrivacyDetails;
   /** The administrator finished or skipped the assistant for the installation. */
@@ -50,6 +53,8 @@ const DEFAULTS: AdminSettings = {
   defaultFederalState: "",
   defaultWeekMinutes: 2400,
   defaultTimeFormat: "clock",
+  seasonDecor: true,
+  holidayDecor: true,
   privacy: emptyPrivacyDetails,
   setupCompleted: false,
 };
@@ -73,6 +78,8 @@ export async function getAdminSettings(db: Pool | PoolClient = pool): Promise<Ad
     defaultFederalState: values.get("default_federal_state") ?? DEFAULTS.defaultFederalState,
     defaultWeekMinutes: Number(values.get("default_week_minutes") ?? DEFAULTS.defaultWeekMinutes),
     defaultTimeFormat: values.get("default_time_format") === "decimal" ? "decimal" : "clock",
+    seasonDecor: values.get("season_decor") !== "false",
+    holidayDecor: values.get("holiday_decor") !== "false",
     privacy: { ...emptyPrivacyDetails, ...JSON.parse(values.get("privacy_details") ?? "{}") },
     setupCompleted: values.get("setup_completed") === "true",
   };

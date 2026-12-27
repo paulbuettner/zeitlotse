@@ -297,6 +297,32 @@ button:disabled { cursor: not-allowed; }
 .zeit-settings-page .zeit-day-toggle:has(input:checked) { border-color: var(--brand); background: var(--brand-dark); color: #fff; }
 .zeit-settings-page .zeit-day-toggle:has(input:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
 
+/* Decoration by season and on special days. The day comes from src/domain/decor, the pictures are in public/decor. */
+[data-decor="winter"] { --decor-top: url(/decor/winter.svg); --decor-fall: url(/decor/flake.svg); }
+[data-decor="spring"] { --decor-top: url(/decor/spring.svg); --decor-fall: url(/decor/petal.svg); }
+[data-decor="summer"] { --decor-top: url(/decor/summer.svg); --decor-fall: url(/decor/mote.svg); }
+[data-decor="autumn"] { --decor-top: url(/decor/autumn.svg); --decor-fall: url(/decor/leaf.svg); }
+[data-decor="valentine"] { --decor-top: url(/decor/valentine.svg); --decor-fall: url(/decor/heart.svg); }
+[data-decor="easter"] { --decor-top: url(/decor/easter.svg); --decor-fall: url(/decor/petal.svg); }
+[data-decor="halloween"] { --decor-top: url(/decor/halloween.svg); --decor-fall: url(/decor/bat.svg); }
+[data-decor="christmas"] { --decor-top: url(/decor/christmas.svg); --decor-fall: url(/decor/flake.svg); }
+[data-decor="newyear"] { --decor-top: url(/decor/newyear.svg); --decor-fall: url(/decor/star.svg); }
+[data-decor] :is(.zeit-stat-primary, .zeit-panel) { position: relative; }
+/* Sits on the edge of the card, in the gap above it. */
+[data-decor] :is(.zeit-stat-primary, .zeit-panel)::before { content: ""; position: absolute; right: 20px; bottom: 100%; width: 60px; height: 15px; background: var(--decor-top) bottom / contain no-repeat; pointer-events: none; }
+:is([data-decor="winter"], [data-decor="christmas"]) :is(.zeit-stat-primary, .zeit-panel)::before { inset: -6px 7px auto; width: auto; height: 26px; border-radius: 6px; background: var(--decor-top) top left / auto repeat-x; }
+.zeit-decor-fall { position: absolute; inset: 0 0 auto; z-index: -1; height: 96px; overflow: hidden; pointer-events: none; mask-image: linear-gradient(#000 55%, transparent); }
+.zeit-mobile-header .zeit-decor-fall { height: 100%; }
+.zeit-decor-fall i { position: absolute; top: -14px; left: 6%; width: 11px; height: 11px; background: var(--decor-fall) center / contain no-repeat; opacity: .6; animation: zeit-fall 11s linear infinite; }
+.zeit-decor-fall i:nth-child(2) { left: 21%; width: 8px; animation-duration: 14s; animation-delay: -5s; }
+.zeit-decor-fall i:nth-child(3) { left: 37%; animation-duration: 12s; animation-delay: -9s; }
+.zeit-decor-fall i:nth-child(4) { left: 52%; width: 9px; animation-duration: 15s; animation-delay: -2s; }
+.zeit-decor-fall i:nth-child(5) { left: 66%; animation-duration: 13s; animation-delay: -7s; }
+.zeit-decor-fall i:nth-child(6) { left: 80%; width: 8px; animation-duration: 11s; animation-delay: -3s; }
+.zeit-decor-fall i:nth-child(7) { left: 92%; animation-duration: 16s; animation-delay: -11s; }
+@keyframes zeit-fall { 50% { transform: translate(9px, 55px) rotate(90deg); } to { transform: translate(-4px, 112px) rotate(200deg); } }
+@media (prefers-reduced-motion: reduce) { .zeit-decor-fall { display: none; } }
+
 /* Pages before signing in */
 .zeit-login-page { position: relative; isolation: isolate; overflow: hidden; margin-top: calc(-1 * env(safe-area-inset-top)); background: radial-gradient(ellipse at 15% 10%, rgba(45,130,205,.38), transparent 45%), radial-gradient(ellipse at 90% 90%, rgba(24,98,166,.34), transparent 42%), #0a1d37; }
 .zeit-login-page::after { content: ""; position: absolute; z-index: -1; width: 430px; height: 430px; border: 1px solid rgba(147,190,228,.14); border-radius: 50%; right: -170px; top: -190px; box-shadow: 0 0 0 38px rgba(147,190,228,.035), 0 0 0 82px rgba(147,190,228,.025); }

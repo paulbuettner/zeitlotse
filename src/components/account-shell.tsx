@@ -9,9 +9,9 @@ export async function AccountShell({ userId, children }: { userId: string; child
   const status = await getEmployerStatus(userId);
   // Nothing may happen to the data before the person knows who sees it.
   if (status.from && !status.informed) redirect("/assignment");
-  const { privacy } = await getAdminSettings();
+  const { privacy, seasonDecor, holidayDecor } = await getAdminSettings();
   return (
-    <AppShell userId={userId} isAdmin={status.admin} employer={status.mode === "employer"} notice={status.requested ? "request" : status.passwordReset ? "password" : null}>
+    <AppShell decor={{ seasons: seasonDecor, holidays: holidayDecor }} userId={userId} isAdmin={status.admin} employer={status.mode === "employer"} notice={status.requested ? "request" : status.passwordReset ? "password" : null}>
       <OwnAccount managedBy={status.managed && status.from ? { name: privacy.name, contact: privacy.email, since: status.from } : null}>{children}</OwnAccount>
     </AppShell>
   );

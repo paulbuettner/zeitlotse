@@ -12,6 +12,7 @@ export const adminPages = {
     { slug: "mode", title: "Nutzung", text: "Einzelnutzung oder Arbeitgeber", icon: "settings" },
     { slug: "mail", title: "E-Mail-Versand", text: "Mailserver und Testmail", icon: "mail" },
     { slug: "privacy", title: "Angaben für die Datenschutzseite", text: "Betreiber, Kontakt und Rechtsgrundlage", icon: "shield" },
+    { slug: "decor", title: "Dekoration", text: "Jahreszeiten und Feiertage", icon: "sun" },
     { slug: "address", title: "Adresse und Passkeys", text: "Unter welcher Adresse Zeitlotse läuft", icon: "globe" },
   ],
   maintenance: [

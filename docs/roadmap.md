@@ -75,6 +75,7 @@
 - [x] Statusanzeige für wartende und Verwerfen abgelehnter Offline-Buchungen.
 - [x] Playwright-Smoke-Tests für Login, Passwort-Reset und SMTP-geschützte Ersteinrichtung.
 - [ ] Vollständige Auth-/MFA-Integrationstests und authentifizierte Zeiterfassungs-End-to-End-Tests (die vorhandenen Playwright-Tests sind UI-Smoke-Tests für öffentliche Auth-Seiten).
+- [x] Dekoration nach Jahreszeit und Feiertagen, vom Administrator abschaltbar.
 - [ ] Accessibility- und Responsive-Tests.
 
 ## Phase 4 – Betrieb
