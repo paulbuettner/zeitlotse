@@ -14,9 +14,10 @@ const schema = z.object({
 export const GET = readRoute("Kontoanpassungen konnten nicht geladen werden.", async ({ userId, employer }) =>
   // Before the reason column was filled, it only existed in the audit event.
   (await pool.query(
-    `SELECT l.id, l.amount_minutes, l.created_at, COALESCE(l.reason, (
+    // What the person wrote before accepting the employer, also earlier that day, was written for themselves.
+    `SELECT l.id, l.amount_minutes, l.created_at, CASE WHEN $2::date IS NOT NULL AND l.created_at < u.employer_informed_at THEN NULL ELSE COALESCE(l.reason, (
        SELECT a.reason FROM audit_events a WHERE a.user_id = l.user_id AND a.entity_type = 'ledger_entry' AND a.entity_id = l.id LIMIT 1
-     )) AS reason
+     )) END AS reason
      FROM ledger_entries l JOIN app_users u ON u.id = l.user_id
      WHERE l.user_id = $1 AND l.workday_id IS NULL AND ($2::date IS NULL OR (l.created_at AT TIME ZONE u.timezone)::date >= $2::date) ORDER BY l.created_at DESC`,
     [userId, employer?.from ?? null],

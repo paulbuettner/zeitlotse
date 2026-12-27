@@ -166,6 +166,15 @@ describe("what the employer sees", () => {
     await pool.query("DELETE FROM vacation_entitlements WHERE user_id = $1", [person.id]);
   });
 
+  it("hides reasons the person wrote for themselves on the day of the assignment", async () => {
+    await assign(person, day(0));
+    await pool.query("UPDATE app_users SET employer_informed_at = now() + interval '1 second' WHERE id = $1", [person.id]);
+    await pool.query("INSERT INTO ledger_entries (user_id, entry_type, amount_minutes, source_key, reason) VALUES ($1, 'manual_adjustment', 30, $2, 'privater Grund')", [person.id, randomUUID()]);
+    expect((await employer("balance-adjustments")).body).toMatchObject([{ amount_minutes: 30, reason: null }]);
+    await pool.query("UPDATE app_users SET employer_informed_at = now() - interval '1 hour' WHERE id = $1", [person.id]);
+    expect((await employer("balance-adjustments")).body).toMatchObject([{ reason: "privater Grund" }]);
+  });
+
   it("contains only listed fields, never notes or texts from before", async () => {
     await call(saveNote, person, "POST", { localDate: day(-2), note: "GEHEIM Tagesnotiz" });
     const workday = (await pool.query("INSERT INTO workdays (user_id, local_date, target_minutes) VALUES ($1, $2, 480) RETURNING id", [person.id, day(-2)])).rows[0].id;
