@@ -87,7 +87,13 @@ DELETE FROM "session";
 DELETE FROM verification;
 DO $$ BEGIN IF to_regclass('account_invitations') IS NOT NULL THEN DELETE FROM account_invitations; END IF; END $$;
 SQL
-LOCKED="$(db_shell 'psql -X -At -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id FROM app_users WHERE locked_at IS NOT NULL"' 2>/dev/null | grep -E '^[0-9a-f-]{36}$' || true)"
+LOCKS_KNOWN=1
+LOCKED=""
+current_sql() { db_shell 'psql -X -At -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'; }
+# Versions from before the user management have no such column. A damaged database must not stop its own replacement.
+if HAS_LOCKS="$(echo "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'app_users' AND column_name = 'locked_at'" | current_sql)"; then
+  if [[ "$HAS_LOCKS" == 1 ]]; then LOCKED="$(echo 'SELECT id FROM app_users WHERE locked_at IS NOT NULL' | current_sql)" || LOCKS_KNOWN=0; fi
+else LOCKS_KNOWN=0; fi
 if [[ -n "$LOCKED" ]]; then
   # The column is missing in backups from before the user management; the migration repeats this harmlessly.
   { echo "ALTER TABLE app_users ADD COLUMN IF NOT EXISTS locked_at timestamptz;"
@@ -131,7 +137,9 @@ printf 'REVOKE CONNECT ON DATABASE "%s" FROM PUBLIC;\n' "$OLD_DB" | admin_sql >/
 printf 'SELECT format($$REVOKE CONNECT ON DATABASE %%I FROM zeitlotse_app$$, $$%s$$) WHERE EXISTS (SELECT 1 FROM pg_roles WHERE rolname = $$zeitlotse_app$$) \\gexec\n' "$OLD_DB" | admin_sql >/dev/null || true
 
 echo "Wiederherstellung abgeschlossen."
-echo "Alle Personen müssen sich neu anmelden. Heute gesperrte Konten bleiben gesperrt."
+echo "Alle Personen müssen sich neu anmelden."
+if [[ "$LOCKS_KNOWN" -eq 1 ]]; then echo "Heute gesperrte Konten bleiben gesperrt."
+else echo "ACHTUNG: Welche Konten heute gesperrt sind, war aus der bisherigen Datenbank nicht lesbar. Prüfe die Sperren unter Administration → Nutzerverwaltung." >&2; fi
 echo "Einladungen aus dem Backup sind ungültig. Sende offene Einladungen unter „Mitarbeitende“ erneut."
 echo "Bitte prüfen: Es gelten wieder Passwörter, Passkeys und Administratorrechte vom Zeitpunkt des Backups, und seitdem gelöschte Konten sind wieder da."
 echo "Der vorherige Stand liegt noch in der Datenbank \"$OLD_DB\". Nach deiner Prüfung kannst du ihn löschen:"
