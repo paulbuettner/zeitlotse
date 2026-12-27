@@ -6,6 +6,7 @@ import { POST as addEntry } from "@/app/api/v1/calendar/route";
 import { GET as getProfile, PATCH as updateProfile } from "@/app/api/v1/profile/route";
 import { defaultScheduleName } from "@/domain/schedule/week";
 import { getAccountCalendarSettings, getOnboardingAccount, getTimeFormat, needsOnboarding } from "@/server/account";
+import { loadVacation } from "@/server/vacation";
 import { holidayCache } from "@/server/holidays";
 import { call, createUser, pool, type TestUser } from "./helpers";
 
@@ -97,6 +98,24 @@ describe("onboarding", () => {
     await pool.query("INSERT INTO audit_events (user_id, actor_user_id, action, entity_type, entity_id) SELECT user_id, user_id, 'work_schedule.updated', 'work_schedule', id FROM work_schedules WHERE user_id = $1", [other.id]);
     expect((await getOnboardingAccount(other.id)).hasSchedule).toBe(true);
     expect((await call(onboard, other, "POST", { idempotencyKey: randomUUID(), startsOn: "2027-01-01", schedule })).status).toBe(409);
+  });
+
+  it("starts the vacation account with what is left of this year", async () => {
+    const year = new Date().getUTCFullYear();
+    const send = (who: TestUser, vacation: object) => call(onboard, who, "POST", { idempotencyKey: randomUUID(), startsOn: "2027-01-04", vacation });
+    expect((await getOnboardingAccount(user.id)).hasVacation).toBe(false);
+    expect((await send(user, { days: 30, left: 12.5 })).status).toBe(200);
+    expect(await loadVacation(pool, user.id, year)).toMatchObject({ days: 30, remaining: 12.5 });
+    expect(await loadVacation(pool, user.id, year + 1)).toMatchObject({ days: 30, carried: 12.5, remaining: 42.5 });
+    expect((await getOnboardingAccount(user.id)).hasVacation).toBe(true);
+
+    const other = await createUser();
+    // Already in the calendar, so it must not be subtracted a second time.
+    expect((await call(addEntry, other, "POST", { kind: "vacation", startsOn: year + "-03-01", endsOn: year + "-03-14", idempotencyKey: randomUUID() })).status).toBe(201);
+    expect((await send(other, { days: 28, left: 10 })).status).toBe(200);
+    expect(await loadVacation(pool, other.id, year)).toMatchObject({ remaining: 10 });
+    expect((await send(await createUser(), { days: 28, left: null })).status).toBe(200);
+    expect((await send(other, { days: 30.2, left: null })).status).toBe(400);
   });
 
   it("can be skipped without leaving anything behind", async () => {

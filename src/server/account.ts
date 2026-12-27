@@ -25,7 +25,7 @@ export async function needsOnboarding(userId: string): Promise<boolean> {
 
 export type OnboardingAccount = {
   name: string; timezone: string; federalState: string | null; employer: string | null; personnelNumber: string | null; timeCardNumber: string | null;
-  timeFormat: TimeFormat; admin: boolean; hasSchedule: boolean; hasWorkdays: boolean; hasLedger: boolean; hasTemplates: boolean; defaultWeekMinutes: number;
+  timeFormat: TimeFormat; admin: boolean; hasSchedule: boolean; hasWorkdays: boolean; hasLedger: boolean; hasTemplates: boolean; hasVacation: boolean; defaultWeekMinutes: number;
   /** Null while a new account has not chosen yet; the assistant then suggests a few. */
   offered: EntryKind[] | null;
 };
@@ -35,7 +35,8 @@ export async function getOnboardingAccount(userId: string): Promise<OnboardingAc
   const account = (await pool.query(
     `SELECT name, timezone, federal_state AS "federalState", employer, personnel_number AS "personnelNumber", time_card_number AS "timeCardNumber", time_format AS "timeFormat", role = 'admin' AS admin, entry_kinds, onboarded_at IS NOT NULL AS onboarded,
        EXISTS (SELECT 1 FROM work_schedules WHERE user_id = $1) AS "hasSchedule", EXISTS (SELECT 1 FROM workdays WHERE user_id = $1) AS "hasWorkdays",
-       EXISTS (SELECT 1 FROM ledger_entries WHERE user_id = $1) AS "hasLedger", EXISTS (SELECT 1 FROM school_day_templates WHERE user_id = $1 AND active) AS "hasTemplates"
+       EXISTS (SELECT 1 FROM ledger_entries WHERE user_id = $1) AS "hasLedger", EXISTS (SELECT 1 FROM school_day_templates WHERE user_id = $1 AND active) AS "hasTemplates",
+       EXISTS (SELECT 1 FROM vacation_entitlements WHERE user_id = $1) AS "hasVacation"
      FROM app_users WHERE id = $1`,
     [userId],
   )).rows[0];

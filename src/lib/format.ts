@@ -45,3 +45,9 @@ export function parseSignedHours(text: string, maxMinutes: number): number | nul
 
 /** A duration of at most one day. */
 export const parseDuration = (text: string) => parseHours(text, 1440);
+
+/** Whole or half days, also negative; null when unreadable. */
+export function parseDays(text: string): number | null {
+  const days = /^[-−]?\d{1,3}([.,][05])?$/.test(text.trim()) ? Number(text.trim().replace("−", "-").replace(",", ".")) : NaN;
+  return Math.abs(days) <= 366 ? days : null;
+}

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { pool } from "@/lib/auth";
-import { ApiError, audit, readRoute, writeRoute } from "@/server/api";
-import { loadVacation } from "@/server/vacation";
+import { ApiError, readRoute, writeRoute } from "@/server/api";
+import { loadVacation, saveEntitlement } from "@/server/vacation";
 
 export const runtime = "nodejs";
 
@@ -17,12 +17,6 @@ export const GET = readRoute("Urlaubskonto konnte nicht geladen werden.", async 
 });
 
 export const POST = writeRoute({ schema, invalid: "Bitte gib ganze oder halbe Urlaubstage an.", failed: "Urlaubsanspruch konnte nicht gespeichert werden." }, async ({ client, userId, value }) => {
-  const previous = (await client.query('SELECT days::float8 AS days, carried_days::float8 AS "carriedDays" FROM vacation_entitlements WHERE user_id = $1 AND year = $2', [userId, value.year])).rows[0] ?? null;
-  await client.query(
-    `INSERT INTO vacation_entitlements (user_id, year, days, carried_days) VALUES ($1, $2, $3, $4)
-     ON CONFLICT (user_id, year) DO UPDATE SET days = EXCLUDED.days, carried_days = EXCLUDED.carried_days`,
-    [userId, value.year, value.days, value.carriedDays],
-  );
-  await audit(client, userId, { action: "vacation.entitlement_saved", entityType: "vacation_entitlement", details: { previous, ...value } });
+  await saveEntitlement(client, userId, value);
   return { body: { account: await loadVacation(client, userId, value.year) } };
 });

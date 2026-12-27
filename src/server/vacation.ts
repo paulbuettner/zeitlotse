@@ -2,6 +2,7 @@ import type { Pool, PoolClient } from "pg";
 import { countsAsWorkday } from "@/domain/calendar/count";
 import { eachDay } from "@/domain/calendar/entries";
 import { vacationYear, type Entitlement } from "@/domain/calendar/vacation";
+import { audit } from "@/server/api";
 import { calculateDays } from "@/server/workdays";
 
 export type VacationAccount = { year: number; days: number; carried: number; automatic: boolean; taken: number; planned: number; remaining: number;
@@ -34,4 +35,14 @@ export async function loadVacation(db: Pool | PoolClient, userId: string, year: 
   const account = vacationYear(entitlements, (own) => used.get(own) ?? 0, year)!;
   const total = used.get(year) ?? 0;
   return { year, ...account, taken, planned: total - taken, remaining: account.days + account.carried - total, ...(from === since ? { since } : {}) };
+}
+
+export async function saveEntitlement(client: PoolClient, userId: string, value: { year: number; days: number; carriedDays: number | null }): Promise<void> {
+  const previous = (await client.query('SELECT days::float8 AS days, carried_days::float8 AS "carriedDays" FROM vacation_entitlements WHERE user_id = $1 AND year = $2', [userId, value.year])).rows[0] ?? null;
+  await client.query(
+    `INSERT INTO vacation_entitlements (user_id, year, days, carried_days) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (user_id, year) DO UPDATE SET days = EXCLUDED.days, carried_days = EXCLUDED.carried_days`,
+    [userId, value.year, value.days, value.carriedDays],
+  );
+  await audit(client, userId, { action: "vacation.entitlement_saved", entityType: "vacation_entitlement", details: { previous, ...value } });
 }

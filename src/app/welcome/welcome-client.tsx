@@ -6,12 +6,13 @@ import { useRouter } from "next/navigation";
 import { federalStates } from "@/app/calendar/holiday-import";
 import { Field, Hint, primaryButton, secondaryButton, Select, weekdays } from "@/app/settings/ui";
 import { Choice, ErrorBox, Progress, Summary, type SummaryRow } from "@/components/assistant";
+import { FirstSteps } from "@/components/first-steps";
 import { KindPicker } from "@/components/kind-picker";
 import { entryKinds, kindLabels, type EntryKind } from "@/domain/calendar/entries";
 import { splitWeek } from "@/domain/schedule/week";
 import { daysBetween } from "@/domain/time/calendar";
 import { apiFetch, errorText } from "@/lib/api-client";
-import { formatCalendarDate, formatHours, formatPlainHours, parseDuration, parseHours, todayIn, type TimeFormat } from "@/lib/format";
+import { formatCalendarDate, formatDays, formatHours, formatPlainHours, parseDays, parseDuration, parseHours, todayIn, type TimeFormat } from "@/lib/format";
 import type { OnboardingAccount } from "@/server/account";
 
 const steps = ["Arbeitszeit", "Feiertage", "Ausbildung", "Kalender", "Startwerte", "Prüfen"] as const;
@@ -60,6 +61,7 @@ export function WelcomeClient({ account }: { account: OnboardingAccount }) {
   const [schoolHours, setSchoolHours] = useState("8:00");
   const [schoolEnd, setSchoolEnd] = useState(schoolYearEnd(today));
   const [balance, setBalance] = useState("0:00");
+  const [vacation, setVacation] = useState({ days: "", left: "" });
   const [minus, setMinus] = useState(false);
   const [details, setDetails] = useState({ employer: account.employer ?? "", personnelNumber: account.personnelNumber ?? "", timeCardNumber: account.timeCardNumber ?? "" });
   const [minorUntil, setMinorUntil] = useState("");
@@ -87,6 +89,9 @@ export function WelcomeClient({ account }: { account: OnboardingAccount }) {
   const total = minutes.reduce((sum, value) => sum + value, 0);
   const creditMinutes = parseDuration(schoolHours);
   const balanceMinutes = parseHours(balance, 1_000_000);
+  const asksVacation = !account.hasVacation && kinds.includes("vacation");
+  const vacationDays = asksVacation && vacation.days.trim() ? parseDays(vacation.days) : undefined;
+  const vacationLeft = vacation.left.trim() ? parseDays(vacation.left) : undefined;
   const from = account.hasSchedule ? today : startsOn;
   const stateName = federalStates.find(([code]) => code === state)?.[1];
 
@@ -105,6 +110,10 @@ export function WelcomeClient({ account }: { account: OnboardingAccount }) {
     }
     if (step === 4 && !kinds.length) return "Bitte wähle mindestens eine Art.";
     if (step === 5 && !account.hasLedger && balanceMinutes === null) return "Bitte gib den Saldo zum Beispiel als 12:30 ein.";
+    if (step === 5 && asksVacation) {
+      if (vacationDays === undefined && vacationLeft !== undefined) return "Bitte gib auch deine Urlaubstage pro Jahr an.";
+      if ([vacationDays, vacationLeft].some((days) => days === null || days !== undefined && days < 0)) return "Bitte gib ganze oder halbe Urlaubstage an, zum Beispiel 30 oder 12,5.";
+    }
     return "";
   }
 
@@ -125,6 +134,7 @@ export function WelcomeClient({ account }: { account: OnboardingAccount }) {
     ...(account.hasSchedule ? {} : { schedule: { name: "Arbeitszeitmodell", validFrom: startsOn, ...Object.fromEntries(dayKeys.map((key, index) => [key, minutes[index]])) } }),
     holidays,
     ...(school ? { school: { weekdays: schoolDays, creditMinutes, endsOn: schoolEnd } } : {}),
+    ...(vacationDays === undefined ? {} : { vacation: { days: vacationDays, left: vacationLeft ?? null } }),
     balanceMinutes: account.hasLedger ? 0 : (balanceMinutes ?? 0) * (minus ? -1 : 1),
   }, setResult);
 
@@ -145,6 +155,7 @@ export function WelcomeClient({ account }: { account: OnboardingAccount }) {
     ["Ausbildung", school ? "Berufsschule " + [...schoolDays].sort().map((day) => weekdays[day - 1]).join(", ") + " mit je " + hours(creditMinutes ?? 0) + " h bis " + (schoolEnd && formatCalendarDate(schoolEnd)) : apprentice ? "Ja, ohne feste Schultage" : "Nein", 3],
     ["Kalender", entryKinds.filter((kind) => kinds.includes(kind)).map((kind) => kindLabels[kind]).join(", "), 4],
     ["Gleitzeitkonto", account.hasLedger ? "Bereits in Benutzung, bleibt unverändert" : "Start mit " + hours((balanceMinutes ?? 0) * (minus ? -1 : 1)) + " h", 5],
+    ...(asksVacation ? [["Urlaub", typeof vacationDays === "number" ? formatDays(vacationDays) + " Tage pro Jahr" + (typeof vacationLeft === "number" ? ", " + today.slice(0, 4) + " noch " + formatDays(vacationLeft) + " übrig" : "") : "Später im Kalender", 5]] : []),
     ["Stundenanzeige", timeFormat === "decimal" ? "Dezimalstunden, zum Beispiel 7,50 h" : "Stunden und Minuten, zum Beispiel 7:30 h", 5],
     ["Angaben für das PDF", Object.values(details).map((text) => text.trim()).filter(Boolean).join(" · ") || "Keine", 5],
   ] as Array<[string, string, number]>).map(([name, text, target]) => ({ name, text, step: target }));
@@ -168,6 +179,8 @@ export function WelcomeClient({ account }: { account: OnboardingAccount }) {
             <h2 className="mt-5 font-bold">Wenn du möchtest, geht es hier weiter</h2>
             <ul className="mt-2 space-y-2 text-sm">
               <li><Link href="/calendar" className="text-[var(--brand)] underline">Urlaub eintragen oder iCal-Kalender übernehmen</Link></li>
+              <FirstSteps />
+              <li><Link href="/settings/quick-stamp" className="text-[var(--brand)] underline">Schnell stempeln mit QR-Code oder NFC-Aufkleber</Link></li>
               <li><Link href="/security" className="text-[var(--brand)] underline">Anmeldung mit Passkey oder zweitem Faktor schützen</Link></li>
               {account.admin && <li><Link href="/admin" className="text-[var(--brand)] underline">Zur Administration</Link></li>}
             </ul>
@@ -273,6 +286,16 @@ export function WelcomeClient({ account }: { account: OnboardingAccount }) {
                       <Select label="Du startest mit" value={minus ? "minus" : "plus"} onChange={(event) => setMinus(event.target.value === "minus")} options={[["plus", "Plusstunden"], ["minus", "Minusstunden"]]} />
                       <Field label="Stunden, z. B. 12:30" value={balance} onChange={(event) => setBalance(event.target.value)} />
                     </div>
+                  </>
+                )}
+                {asksVacation && (
+                  <>
+                    <h2 className="mt-5 font-bold">Urlaub</h2>
+                    <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                      <Field label="Urlaubstage pro Jahr" inputMode="decimal" placeholder="30" value={vacation.days} onChange={(event) => setVacation({ ...vacation, days: event.target.value })} />
+                      <Field label={"Davon " + today.slice(0, 4) + " noch übrig"} inputMode="decimal" placeholder="leer = alle" value={vacation.left} onChange={(event) => setVacation({ ...vacation, left: event.target.value })} />
+                    </div>
+                    <Hint>Hast du dieses Jahr schon Urlaub genommen, gib die restlichen Tage an. Dann trägst du ihn nicht nach.</Hint>
                   </>
                 )}
                 <h2 className="mt-5 font-bold">Stundenanzeige</h2>

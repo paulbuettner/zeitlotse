@@ -55,11 +55,11 @@ Der Assistent erscheint dem Administrator einer neuen Installation nach der erst
 |---|---|
 | Adresse und Zeitzone | Zeigt die hinterlegte Adresse und warnt, wenn sie nicht zur geöffneten passt oder nicht verschlüsselt ist; Zeitzone für neue Konten |
 | E-Mail-Versand | Zugangsdaten des Mailservers (SMTP), auf Wunsch später |
-| Vorgaben für neue Konten | Wochenstunden, Bundesland, Arbeitgeber und Stundenanzeige |
-| Nutzung und Registrierung | **Einzelnutzung** oder **Arbeitgeber**. Bei Einzelnutzung: ob sich weitere Personen selbst registrieren dürfen. Bei Arbeitgeber: die Pflichtangaben für die Datenschutzseite, siehe [Arbeitgebermodus](#arbeitgebermodus). Für beides ist der E-Mail-Versand nötig |
+| Vorgaben und Dekoration | Für neue Konten: Wochenstunden, Bundesland, Arbeitgeber und Stundenanzeige. Für alle: [Dekoration](#dekoration) an oder aus |
+| Nutzung und Registrierung | **Einzelnutzung** oder **Arbeitgeber**. Bei Einzelnutzung: ob sich weitere Personen selbst registrieren dürfen, und wenn ja, die Angaben für die Datenschutzseite (freiwillig). Bei Arbeitgeber: die Pflichtangaben für die Datenschutzseite, siehe [Arbeitgebermodus](#arbeitgebermodus). Für beides ist der E-Mail-Versand nötig |
 | Prüfen | Übersicht; gespeichert wird erst hier, mit deinem aktuellen Passwort |
 
-Danach kannst du dir eine Testmail schicken. Die Vorgaben gelten für Konten, die danach entstehen, und für dein eigenes, solange du es noch nicht eingerichtet hast. Jede Person kann sie für sich ändern, außer im Arbeitgebermodus. Mit **Später einrichten** überspringst du den Assistenten, es gilt dann Einzelnutzung. Du findest ihn und alle Werte jederzeit unter **Administration**.
+Danach kannst du dir eine Testmail schicken und kommst direkt zu Backups, Nachrichtencenter und Updates. Die Vorgaben gelten für Konten, die danach entstehen, und für dein eigenes, solange du es noch nicht eingerichtet hast. Jede Person kann sie für sich ändern, außer im Arbeitgebermodus. Mit **Später einrichten** überspringst du den Assistenten, es gilt dann Einzelnutzung. Du findest ihn und alle Werte jederzeit unter **Administration**.
 
 Unter **Administration → Angaben für die Datenschutzseite** trägst du Name, Anschrift und Kontakt des Betreibers, Rechtsgrundlage, Speicherdauer und eingesetzte Dienstleister ein, auf Wunsch auch Telefon, Datenschutzbeauftragte, Aufsichtsbehörde und zusätzliche Schutzmaßnahmen wie einen verschlüsselten Server-Datenträger. Die Angaben stehen öffentlich unter `/privacy`. Solange etwas Nötiges fehlt, nennt die Seite es. Hinweise zu Privatsphäre und Verschlüsselung stehen dort bereits. Ob der Text für deinen Einsatz ausreicht, musst du rechtlich selbst prüfen.
 
@@ -75,8 +75,12 @@ Nach der ersten Anmeldung führt dich ein Assistent durch die wichtigsten Angabe
 | Feiertage | Gesetzliche Feiertage deines Bundeslands für dieses und das nächste Jahr |
 | Ausbildung | Nur für Azubis: feste Berufsschultage pro Woche bis zum Ende des Schuljahrs |
 | Kalender | Welche Vorlagen (Urlaub, Krankheit, Freistellung …) du zum Eintragen brauchst |
-| Startwerte | Bisheriger Gleitzeitsaldo, Stundenanzeige und Angaben für den Arbeitszeitnachweis |
+| Startwerte | Bisheriger Gleitzeitsaldo, Urlaubstage pro Jahr und Resturlaub, Stundenanzeige und Angaben für den Arbeitszeitnachweis |
 | Prüfen | Übersicht; erst hier wird alles zusammen gespeichert |
+
+Am Ende führen Links zu Benachrichtigungen, zur App auf dem Startbildschirm und zum schnellen Stempeln. Mitarbeitende im Arbeitgebermodus sehen statt des Assistenten nach dem Hinweis auf ihren Arbeitgeber die Links zu Benachrichtigungen und App.
+
+Gibst du beim Urlaub die restlichen Tage an, gleicht Zeitlotse den schon genommenen Urlaub über den Übertrag aus. Trage diesen Urlaub dann nicht noch einmal im Kalender ein.
 
 Mit **Später einrichten** überspringst du den Assistenten. Du findest ihn jederzeit unten in den **Einstellungen**. Bis dahin gilt für neue Konten ein Standardmodell von Montag bis Freitag mit den Wochenstunden aus der Administration (ab Werk 40), das der Assistent ersetzt. Ein eigenes Arbeitszeitmodell und ein bereits benutztes Gleitzeitkonto ändert er nicht. Feiertage und Schultage werden ab dem Tag eingetragen, ab dem deine Arbeitszeit gilt. Schulferien kennt Zeitlotse nicht; diese Tage löschst du im Kalender. Ist der Feiertagsdienst nicht erreichbar, wird alles andere trotzdem gespeichert.
 

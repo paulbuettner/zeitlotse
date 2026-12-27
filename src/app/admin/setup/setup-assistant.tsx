@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { DecorFields } from "@/app/admin/config-sections";
 import { federalStates } from "@/app/calendar/holiday-import";
 import { Field, Hint, inputClass, primaryButton, secondaryButton, Select } from "@/app/settings/ui";
 import { Choice, ErrorBox, Progress, Summary, type SummaryRow } from "@/components/assistant";
@@ -12,7 +13,7 @@ import { missingPrivacyDetails, privacyFields } from "@/lib/privacy-details";
 import { formatPlainHours, parseHours, type TimeFormat } from "@/lib/format";
 import type { AdminSettings } from "@/server/admin-settings";
 
-const steps = ["Adresse und Zeitzone", "E-Mail-Versand", "Vorgaben für neue Konten", "Nutzung und Registrierung", "Prüfen"] as const;
+const steps = ["Adresse und Zeitzone", "E-Mail-Versand", "Vorgaben und Dekoration", "Nutzung und Registrierung", "Prüfen"] as const;
 const WEEK = 5 * 1440;
 
 export function SetupAssistant({ settings, email, secured }: { settings: AdminSettings; email: string; secured: boolean }) {
@@ -28,6 +29,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
   const [state, setState] = useState(settings.defaultFederalState);
   const [week, setWeek] = useState(formatPlainHours(settings.defaultWeekMinutes));
   const [timeFormat, setTimeFormat] = useState<TimeFormat>(settings.defaultTimeFormat);
+  const [decor, setDecor] = useState({ seasonDecor: settings.seasonDecor, holidayDecor: settings.holidayDecor });
   const [usage, setUsage] = useState(settings.operationMode);
   const [privacy, setPrivacy] = useState(settings.privacy);
   const [registration, setRegistration] = useState(settings.allowRegistration);
@@ -66,6 +68,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
     if (step === 4 && managed && !secured && settings.operationMode === "single") return "Der Arbeitgebermodus verlangt einen zweiten Faktor. Wähle hier zuerst die Einzelnutzung, richte ihn danach unter „Sicherheit“ ein und wechsle dann unter Administration → Nutzung.";
     if (step === 4 && managed && !mail) return "Für den Arbeitgebermodus ist der E-Mail-Versand nötig. Richte ihn in Schritt 2 ein.";
     if (step === 4 && managed && missingPrivacyDetails(privacy).length) return "Bitte ergänze: " + missingPrivacyDetails(privacy).join(", ") + ".";
+    if (step === 4 && (managed || opens) && privacy.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(privacy.email.trim())) return "Bitte gib eine gültige E-Mail-Adresse für die Datenschutzseite an.";
     if (step === 5 && !currentPassword) return "Bitte bestätige mit deinem aktuellen Passwort.";
     return "";
   }
@@ -85,7 +88,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
         : { smtpHost: settings.smtpHost, smtpPort: settings.smtpPort, smtpSecure: settings.smtpSecure, smtpUser: settings.smtpUser, smtpFrom: settings.smtpFrom }),
       allowRegistration: opens, defaultTimezone: timezone.trim(),
       defaultEmployer: employer, defaultFederalState: state, defaultWeekMinutes: weekMinutes, defaultTimeFormat: timeFormat,
-      ...(managed ? { privacy } : {}),
+      ...decor, ...(managed || opens ? { privacy } : {}),
       completeSetup: true, currentPassword,
     } });
     // Choosing it here and confirming with the password is enough; a later change asks for a typed word as well.
@@ -110,10 +113,20 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
   }
   const open = (target: number) => { setError(""); setStep(target); };
 
+  const privacyInputs = (
+    <div className="mt-3 grid gap-3">
+      {privacyFields.filter((field) => "required" in field).map((field) => {
+        const input = { maxLength: field.max, value: privacy[field.key], className: inputClass, onChange: (event: { target: { value: string } }) => setPrivacy({ ...privacy, [field.key]: event.target.value }) };
+        return <label key={field.key} className="text-sm">{field.label}{"lines" in field ? <textarea rows={3} {...input} /> : <input type={field.key === "email" ? "email" : "text"} {...input} />}{"hint" in field && <span className="mt-1 block text-xs text-[var(--muted)]">{field.hint}</span>}</label>;
+      })}
+    </div>
+  );
+
   const rows: SummaryRow[] = [
     { name: "Adresse und Zeitzone", text: settings.betterAuthUrl + " · " + timezone, step: 1 },
     { name: "E-Mail-Versand", text: mail ? smtp.host + ":" + smtp.port + " als " + smtp.from : "Später", step: 2 },
     { name: "Vorgaben für neue Konten", text: [week + " h pro Woche", federalStates.find(([code]) => code === state)?.[1] ?? "kein Bundesland", employer.trim() || "kein Arbeitgeber", timeFormat === "decimal" ? "Dezimalstunden" : "Stunden und Minuten"].join(" · "), step: 3 },
+    { name: "Dekoration", text: [decor.seasonDecor && "Jahreszeiten", decor.holidayDecor && "Feiertage"].filter(Boolean).join(" und ") || "Aus", step: 3 },
     { name: "Nutzung und Registrierung", text: managed ? "Arbeitgeber. Nur Administratoren legen Konten an" : opens ? "Neue Personen können sich selbst registrieren" : "Geschlossen", step: 4 },
   ];
 
@@ -142,6 +155,9 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
             <ul className="mt-2 space-y-2 text-sm">
               {opens && <li>Neue Personen registrieren sich unter <strong className="select-all break-all">{settings.betterAuthUrl.replace(/\/$/, "")}/register</strong></li>}
               {managed && <li><Link href="/employer" className="text-[var(--brand)] underline">Konten für Mitarbeitende anlegen</Link> (dafür brauchst du zuerst einen zweiten Faktor)</li>}
+              {opens && missingPrivacyDetails(privacy).length > 0 && <li><Link href="/admin/privacy" className="text-[var(--brand)] underline">Fehlende Angaben für die Datenschutzseite ergänzen</Link></li>}
+              <li><Link href="/admin/backups" className="text-[var(--brand)] underline">Tägliche Backups</Link> (einmalig auf dem Server einschalten)</li>
+              <li><Link href="/admin/messages" className="text-[var(--brand)] underline">Nachrichtencenter: allen Nutzern schreiben</Link></li>
               <li><Link href="/admin/updates" className="text-[var(--brand)] underline">Updates über die Weboberfläche</Link> (einmalig auf dem Server freischalten)</li>
               <li><Link href="/security" className="text-[var(--brand)] underline">Dein Administratorkonto mit einem zweiten Faktor schützen</Link></li>
             </ul>
@@ -188,6 +204,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
             )}
             {step === 3 && (
               <>
+                <h2 className="mt-4 font-bold">Vorgaben für neue Konten</h2>
                 <Hint>Neue Konten starten mit diesen Werten.</Hint>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <Field label="Stunden pro Woche (Montag bis Freitag)" value={week} onChange={(event) => setWeek(event.target.value)} />
@@ -195,6 +212,9 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
                   <Field label="Arbeitgeber (optional, steht im PDF)" maxLength={120} value={employer} onChange={(event) => setEmployer(event.target.value)} />
                   <Select label="Dauern anzeigen als" value={timeFormat} onChange={(event) => setTimeFormat(event.target.value as TimeFormat)} options={[["clock", "Stunden und Minuten (7:30)"], ["decimal", "Dezimalstunden (7,50)"]]} />
                 </div>
+                <h2 className="mt-5 font-bold">Dekoration</h2>
+                <Hint>Kleine Verzierungen auf der Übersicht, für alle Konten.</Hint>
+                <DecorFields value={decor} onChange={setDecor} />
               </>
             )}
             {step === 4 && (
@@ -211,12 +231,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
                   <Hint>Mitarbeitende stempeln selbst, alles andere legen Administratoren fest. Jeder Zugriff wird protokolliert und ist für die Person sichtbar. Ob du den Modus so einsetzen darfst, zum Beispiel wegen Mitbestimmung oder Datenschutz, musst du rechtlich prüfen lassen.</Hint>
                   <h2 className="mt-5 font-bold">Pflichtangaben für die Datenschutzseite</h2>
                   <Hint>Die Seite ist öffentlich. Weitere Angaben ergänzt du später in der Administration.</Hint>
-                  <div className="mt-3 grid gap-3">
-                    {privacyFields.filter((field) => "required" in field).map((field) => {
-                      const input = { maxLength: field.max, value: privacy[field.key], className: inputClass, onChange: (event: { target: { value: string } }) => setPrivacy({ ...privacy, [field.key]: event.target.value }) };
-                      return <label key={field.key} className="text-sm">{field.label}{"lines" in field ? <textarea rows={3} {...input} /> : <input type={field.key === "email" ? "email" : "text"} {...input} />}{"hint" in field && <span className="mt-1 block text-xs text-[var(--muted)]">{field.hint}</span>}</label>;
-                    })}
-                  </div>
+                  {privacyInputs}
                 </> : <>
                 <h2 className="mt-5 font-bold">Wer darf ein Konto anlegen?</h2>
                 <div className="mt-4 grid gap-2">
@@ -224,6 +239,11 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
                   <Choice name="registration" checked={opens} disabled={!mail} onChange={() => setRegistration(true)} title="Alle, die die Adresse kennen">Jede Person bestätigt ihre E-Mail-Adresse</Choice>
                 </div>
                 {mail ? <Hint>Tipp: Öffne die Registrierung nur, bis alle ein Konto haben, und schließe sie danach in der Administration.</Hint> : <Hint>Für die Registrierung ist der E-Mail-Versand nötig.</Hint>}
+                {opens && <>
+                  <h2 className="mt-5 font-bold">Angaben für die Datenschutzseite</h2>
+                  <Hint>Wer sich registriert, sieht dort, wer Zeitlotse betreibt. Die Seite ist öffentlich. Was du noch nicht weißt, ergänzt du später in der Administration.</Hint>
+                  {privacyInputs}
+                </>}
                 </>}
               </>
             )}

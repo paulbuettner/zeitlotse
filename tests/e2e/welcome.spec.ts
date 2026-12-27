@@ -35,7 +35,36 @@ test("the setup asks about vocational school only for apprentices", async ({ pag
   await next.click();
   await expect(page.getByLabel("Arbeitgeber (optional)")).toBeVisible();
   await expect(page.getByLabel("Personalnummer (optional)")).toBeVisible();
-  await next.click();
+  // Another test may have given the shared account an entitlement already.
+  const vacation = page.getByLabel("Urlaubstage pro Jahr");
+  if (await vacation.count()) {
+    await page.getByLabel(/noch übrig$/).fill("12,5");
+    await next.click();
+    await expect(page.getByText("Bitte gib auch deine Urlaubstage pro Jahr an.")).toBeVisible();
+    await vacation.fill("30");
+    await next.click();
+    await expect(page.getByText(/^30 Tage pro Jahr, \d{4} noch 12,5 übrig$/)).toBeVisible();
+  } else await next.click();
   await expect(page.getByText("Ausbildung", { exact: true })).toBeVisible();
   await expect(page.getByText("Urlaub, Krankheit, Feiertag", { exact: true })).toBeVisible();
+});
+
+test("the installation asks who runs it as soon as others may register", async ({ page, baseURL }) => {
+  test.skip(!process.env.TEST_DATABASE_URL, "Braucht TEST_DATABASE_URL.");
+  await signIn(page, baseURL!);
+  await page.goto("/admin/setup");
+  const next = page.getByRole("button", { name: "Weiter", exact: true });
+  await page.getByRole("button", { name: "Los geht’s" }).click();
+  await next.click();
+  for (const [label, text] of [["Mailserver (SMTP)", "mail.example.com"], ["Benutzername", "zeit"], ["Passwort", "geheim"], ["Absender", "zeit@example.com"]]) await page.getByLabel(label, { exact: true }).fill(text);
+  await next.click();
+  await page.getByRole("checkbox", { name: /^Feiertage und besondere Tage/ }).uncheck();
+  await next.click();
+  const question = page.getByRole("heading", { name: "Angaben für die Datenschutzseite" });
+  await expect(question).toBeHidden();
+  await page.getByRole("radio", { name: /^Alle, die die Adresse kennen/ }).check({ force: true });
+  await expect(question).toBeVisible();
+  // Nothing of it is required here, and nothing is saved before the last step.
+  await next.click();
+  await expect(page.getByText("Jahreszeiten", { exact: true })).toBeVisible();
 });

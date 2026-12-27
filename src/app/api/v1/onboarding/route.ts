@@ -9,6 +9,7 @@ import { bookAdjustment } from "@/server/balance-adjustments";
 import { insertPublicHolidays, loadPublicHolidays } from "@/server/holidays";
 import { profileFields, updateProfile } from "@/server/profile";
 import { createSchedule, findUntouchedDefault, scheduleFields } from "@/server/schedules";
+import { loadVacation, saveEntitlement } from "@/server/vacation";
 import { createTemplate, generateSchoolDays } from "@/server/school-templates";
 
 export const runtime = "nodejs";
@@ -21,6 +22,8 @@ const schema = z.object({
   schedule: scheduleFields.optional(),
   holidays: z.boolean().default(false),
   school: z.object({ weekdays: z.array(z.number().int().min(1).max(7)).min(1).max(7), creditMinutes: z.number().int().min(0).max(1440), endsOn: calendarDateSchema }).optional(),
+  /** Days per year and, if some are already used up, what is left of the current year. */
+  vacation: z.object({ days: z.number().multipleOf(0.5).min(0).max(366), left: z.number().multipleOf(0.5).min(0).max(366).nullable() }).optional(),
   balanceMinutes: z.number().int().min(-1_000_000).max(1_000_000).default(0),
 })
   .refine((value) => !value.holidays || value.profile?.federalState)
@@ -68,6 +71,16 @@ export const POST = postRoute({ schema, invalid: "Bitte prüfe deine Angaben.", 
       const { weekdays, creditMinutes, endsOn } = value.school;
       for (const weekday of new Set(weekdays)) await createTemplate(client, userId, { weekday, creditMinutes, validFrom: value.startsOn, validUntil: addDays(endsOn, 1) });
       schoolDays = await generateSchoolDays(client, userId, { startsOn: value.startsOn, endsOn });
+    }
+    if (value.vacation) {
+      const { days, left } = value.vacation;
+      const year = Number((await client.query("SELECT extract(year FROM now() AT TIME ZONE timezone) AS year FROM app_users WHERE id = $1", [userId])).rows[0].year);
+      await saveEntitlement(client, userId, { year, days, carriedDays: left === null ? null : 0 });
+      if (left !== null) {
+        // What was taken before Zeitlotse is not in the calendar, so the carried days make up the difference.
+        const { remaining } = (await loadVacation(client, userId, year))!;
+        if (left !== remaining) await saveEntitlement(client, userId, { year, days, carriedDays: left - remaining });
+      }
     }
     if (value.balanceMinutes) {
       if ((await client.query("SELECT 1 FROM ledger_entries WHERE user_id = $1 LIMIT 1", [userId])).rowCount) throw new ApiError("Dein Gleitzeitkonto enthält bereits Buchungen. Passe den Saldo in den Auswertungen an.");

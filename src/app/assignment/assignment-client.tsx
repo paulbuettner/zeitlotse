@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { primaryButton, secondaryButton } from "@/app/settings/ui";
 import { ErrorBox } from "@/components/assistant";
+import { FirstSteps } from "@/components/first-steps";
 import { apiFetch, errorText } from "@/lib/api-client";
 
 export function AssignmentClient({ kind, employer, contact, from }: { kind: "created" | "request"; employer: string; contact: string; from: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [managed, setManaged] = useState(false);
   const [error, setError] = useState("");
   const asked = kind === "request";
 
@@ -18,10 +20,22 @@ export function AssignmentClient({ kind, employer, contact, from }: { kind: "cre
     setError("");
     try {
       await apiFetch("/api/v1/assignment", { method: "POST", body: { action } });
+      if (action !== "decline") { setManaged(true); window.scrollTo(0, 0); return; }
       router.replace("/");
       router.refresh();
     } catch (reason) { setError(errorText(reason)); setBusy(false); }
   }
+
+  if (managed) return (
+    <main className="zeit-app zeit-settings-page mx-auto min-h-screen max-w-2xl px-4 py-8 sm:px-8">
+      <section className="rounded-2xl border border-[var(--line)] bg-white p-5">
+        <h1 className="text-2xl font-bold">Fast fertig</h1>
+        <p className="mt-3">Deine Arbeitszeit legt dein Arbeitgeber fest. Das hier kannst du selbst einrichten, wenn du möchtest:</p>
+        <ul className="mt-3 space-y-2 text-sm"><FirstSteps /></ul>
+        <button onClick={() => { router.replace("/"); router.refresh(); }} className={"mt-5 " + primaryButton}>Zur Startseite</button>
+      </section>
+    </main>
+  );
 
   return (
     <main className="zeit-app zeit-settings-page mx-auto min-h-screen max-w-2xl px-4 py-8 sm:px-8">

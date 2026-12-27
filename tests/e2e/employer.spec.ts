@@ -32,6 +32,8 @@ test("an administrator manages an employee, who sees every access", async ({ pag
     await person.goto("/calendar");
     await expect(person.getByRole("heading", { name: "Dein Arbeitgeber verwaltet deine Arbeitszeiten" })).toBeVisible();
     await person.getByRole("button", { name: "Verstanden" }).click();
+    await expect(person.getByRole("link", { name: /^Erinnerungen per Push/ })).toBeVisible();
+    await person.getByRole("button", { name: "Zur Startseite" }).click();
     await expect(person.getByText("Beispiel GmbH verwaltet dieses Konto.")).toBeVisible();
     await expect(person.getByRole("button", { name: "Arbeitstag abschließen" })).toHaveCount(0);
     await person.goto("/calendar");

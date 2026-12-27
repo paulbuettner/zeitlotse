@@ -3,15 +3,9 @@ import type { Run } from "@/app/settings/types";
 import { editLink, Field, Hint, primaryButton, secondaryButton, Section } from "@/app/settings/ui";
 import { useAccount } from "@/components/account";
 import { errorText } from "@/lib/api-client";
-import { formatCalendarDate, formatDays } from "@/lib/format";
+import { formatCalendarDate, formatDays, parseDays } from "@/lib/format";
 import type { VacationAccount as Account } from "@/server/vacation";
 import type { CalendarData } from "./types";
-
-/** Whole or half days, also negative; null when unreadable. */
-function parseDays(text: string): number | null {
-  const days = /^[-−]?\d{1,3}([.,][05])?$/.test(text.trim()) ? Number(text.trim().replace("−", "-").replace(",", ".")) : NaN;
-  return Math.abs(days) <= 366 ? days : null;
-}
 
 /** Give it the year as key. The entitlement is counted again whenever the calendar has changed. */
 export function VacationAccount({ year, data, busy, run }: { year: string; data: CalendarData; busy: boolean; run: Run }) {
