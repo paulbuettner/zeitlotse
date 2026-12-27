@@ -208,7 +208,9 @@ describe("unsubscribe link", () => {
     expect(await settings()).toMatchObject({ dayClosed: false, missingDay: true });
     expect((await call(unsubscribe, null, "POST", { token, all: true })).body.name).toBeNull();
     expect(await settings()).toEqual(off);
-    // Repeating it is harmless, also after the account is gone.
+    // Repeating it is harmless and leaves no further entries, also after the account is gone.
+    for (let i = 0; i < 3; i++) expect((await call(unsubscribe, null, "POST", { token })).status).toBe(200);
+    expect((await pool.query("SELECT count(*)::int AS n FROM audit_events WHERE user_id = $1 AND action = 'notifications.unsubscribed'", [user.id])).rows[0].n).toBe(2);
     await pool.query("DELETE FROM app_users WHERE id = $1", [user.id]);
     expect((await call(unsubscribe, null, "POST", { token })).status).toBe(200);
   });

@@ -24,8 +24,8 @@ export async function POST(request: Request): Promise<Response> {
   const events = parsed.data.all ? notificationEvents : [link.event];
   try {
     await withUserTransaction(link.userId, async (client) => {
-      if (!(await client.query("SELECT 1 FROM app_users WHERE id = $1", [link.userId])).rowCount) return;
-      await turnOffNotifications(client, link.userId, events);
+      // The link never expires. Calling it over and over must not fill the log.
+      if (!await turnOffNotifications(client, link.userId, events)) return;
       await audit(client, link.userId, { action: "notifications.unsubscribed", entityType: "notification_settings", details: { events } });
     });
     return json({ success: true, name: parsed.data.all ? null : eventName(link.event) });

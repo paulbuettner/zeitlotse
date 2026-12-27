@@ -51,8 +51,9 @@ export async function saveNotificationSettings(client: PoolClient, userId: strin
 /** Column of the switch per event. Only these fixed names ever reach the SQL text. */
 const switches: Record<NotificationEvent, string> = { missing_day: "missing_day", open_interval: "open_interval", balance: "balance", day_closed: "day_closed", target_reached: "target_reached" };
 
-export async function turnOffNotifications(client: PoolClient, userId: string, events: readonly NotificationEvent[]): Promise<void> {
-  await client.query("UPDATE notification_settings SET " + events.map((event) => switches[event] + " = false").join(", ") + ", updated_at = now() WHERE user_id = $1", [userId]);
+/** Returns false if everything was off already. */
+export async function turnOffNotifications(client: PoolClient, userId: string, events: readonly NotificationEvent[]): Promise<boolean> {
+  return Boolean((await client.query("UPDATE notification_settings SET " + events.map((event) => switches[event] + " = false").join(", ") + ", updated_at = now() WHERE user_id = $1 AND (" + events.map((event) => switches[event]).join(" OR ") + ")", [userId])).rowCount);
 }
 
 /**
