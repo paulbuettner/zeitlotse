@@ -111,7 +111,7 @@ export async function clearClockActions(ownerUserId: string): Promise<void> {
 
 export const discardClockAction = (idempotencyKey: string) => write((store) => store.delete(idempotencyKey));
 
-/** Waiting and refused actions of this account, plus entries from before queues were bound to one. */
+/** Waiting and refused actions of this account, plus entries from before queues were bound to one. Show those without their time. */
 export async function listPendingClockActions(ownerUserId: string): Promise<PendingClockAction[]> {
   const db = await openDatabase();
   try {
@@ -121,7 +121,7 @@ export async function listPendingClockActions(ownerUserId: string): Promise<Pend
       request.onerror = () => reject(request.error || new Error("Offline-Buchungen konnten nicht gelesen werden."));
     });
     const { owned, unassigned } = partitionPendingClockActions(items.sort(comparePendingClockActions), ownerUserId);
-    return [...unassigned.map((item) => ({ ...item, rejection: "Ohne Benutzerzuordnung gespeichert und deshalb nicht übertragen." })), ...owned];
+    return [...unassigned.map((item) => ({ ...item, rejection: "Eine alte Buchung ohne Kontozuordnung. Sie wurde nicht übertragen und kann von einer anderen Person stammen." })), ...owned];
   } finally {
     db.close();
   }

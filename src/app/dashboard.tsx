@@ -266,7 +266,7 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
           {refused.length > 0 && <div role="alert" className="zeit-feedback">
             <strong>Nicht übernommene Buchungen</strong>
             {managedBy ? <p>Melde fehlende Zeiten deinem Arbeitgeber ({managedBy.contact}) und verwirf danach den Eintrag.</p> : <p>Trage fehlende Zeiten in den <Link href="/settings#manual-entry" className="underline">Einstellungen</Link> nach und verwirf danach den Eintrag.</p>}
-            <ul>{refused.map((item) => <li key={item.idempotencyKey} className="mt-2 flex flex-wrap items-center justify-between gap-2"><span>{actionLabels[item.action]} · {formatDay(item.occurredAt, snapshot?.timezone)} {formatTime(item.occurredAt, snapshot?.timezone)} · {item.rejection}</span><button onClick={() => void discard(item)} className="underline">Verwerfen</button></li>)}</ul>
+            <ul>{refused.map((item) => <li key={item.idempotencyKey} className="mt-2 flex flex-wrap items-center justify-between gap-2"><span>{item.ownerUserId && <>{actionLabels[item.action]} · {formatDay(item.occurredAt, snapshot?.timezone)} {formatTime(item.occurredAt, snapshot?.timezone)} · </>}{item.rejection}</span><button onClick={() => void discard(item)} className="underline">Verwerfen</button></li>)}</ul>
           </div>}
         </section>
 
