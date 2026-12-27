@@ -32,7 +32,7 @@ export const POST = adminWriteRoute({ schema, invalid: "Ungültige Aktion.", fai
   if (userId === adminId) throw new ApiError("Dein eigenes Konto kannst du hier nicht ändern.");
   return withTransaction(async (client) => {
     await lockAdminChanges(client);
-    const rows = (await client.query("SELECT id, name, role, locked_at, employer_from FROM app_users WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE", [[adminId, userId]])).rows;
+    const rows = (await client.query("SELECT id, name, role, locked_at, employer_from FROM app_users WHERE id = ANY($1::uuid[]) ORDER BY id FOR NO KEY UPDATE", [[adminId, userId]])).rows;
     const admin = rows.find((row) => row.id === adminId);
     if (admin?.role !== "admin" || admin.locked_at) throw new ApiError("Admin-Berechtigung erforderlich.", 403);
     const target = rows.find((row) => row.id === userId);

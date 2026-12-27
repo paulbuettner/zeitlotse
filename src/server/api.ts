@@ -43,7 +43,8 @@ export async function withTransaction<T>(work: (client: PoolClient) => Promise<T
 export function withUserTransaction<T>(userId: string, work: (client: PoolClient) => Promise<T>): Promise<T> {
   return withTransaction(async (client) => {
     // Always the first lock: a single order for all routes rules out deadlocks.
-    await client.query("SELECT id FROM app_users WHERE id = $1 FOR UPDATE", [userId]);
+    // NO KEY: entries that only refer to this account, e.g. as the acting administrator, need not wait for it.
+    await client.query("SELECT id FROM app_users WHERE id = $1 FOR NO KEY UPDATE", [userId]);
     return work(client);
   });
 }

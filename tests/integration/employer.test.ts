@@ -20,6 +20,8 @@ import { GET as ownSummary } from "@/app/api/v1/summary/route";
 import { GET as vacation } from "@/app/api/v1/vacation/route";
 import { POST as redeem } from "@/app/api/invitation/route";
 import { accountCode } from "@/lib/account-code";
+import { audit, withUserTransaction } from "@/server/api";
+import { actAs } from "@/server/employer";
 import { loadDayDetails } from "@/server/report-details";
 import { emptyPrivacyDetails } from "@/lib/privacy-details";
 import { authRequest, call, configureSmtp, createUser, day, mails, PASSWORD, pool, signIn, type TestUser } from "./helpers";
@@ -450,6 +452,20 @@ describe("accounts", () => {
     await call(answer, person, "POST", { action: "password_seen" });
     expect(await seen()).toBe(true);
     expect((await call(accessLog, person, "GET")).body).toContainEqual(expect.objectContaining({ action: "account.password_reset", actor: "Link per E-Mail" }));
+  });
+});
+
+describe("two administrators at the same time", () => {
+  it("can change each other's accounts without blocking one another", async () => {
+    let ready = 0;
+    const change = (account: TestUser, actor: TestUser) => withUserTransaction(account.id, async (client) => {
+      ready += 1;
+      // Both hold their account before either names the other one as the acting administrator.
+      await expect.poll(() => ready).toBe(2);
+      await actAs(client, actor.id);
+      await audit(client, account.id, { action: "profile.updated", entityType: "app_user" });
+    });
+    await expect(Promise.all([change(admin, person), change(person, admin)])).resolves.toBeDefined();
   });
 });
 
