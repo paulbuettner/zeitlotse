@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import { generateRequestDetails, generateVAPIDKeys } from "web-push";
+import type { NtfyLook } from "@/domain/notification/texts";
 import { pool } from "@/lib/db-pool";
 import { sendNtfy } from "@/server/ntfy";
 import { postPublic } from "@/server/public-fetch";
@@ -8,7 +9,7 @@ import { decryptSecret, encryptSecret } from "@/server/secrets";
 export type PushSubscriptionData = { endpoint: string; p256dh: string; auth: string };
 /** With `ntfy` the row stands for an ntfy topic instead of a browser (src/server/ntfy.ts). */
 export type PushTarget = PushSubscriptionData & { ntfy?: string | null };
-export type PushMessage = { title: string; body: string; tag: string };
+export type PushMessage = { title: string; body: string; tag: string; look?: NtfyLook };
 type Post = typeof postPublic;
 
 const MAX_DEVICES = 10;
@@ -65,9 +66,9 @@ export async function endPushOfSessions(db: Pool | PoolClient, userId: string, {
  * Sends one encrypted message; the push service cannot read it. Returns false if the device no longer
  * exists there, in which case it has been removed here as well.
  */
-export async function sendPush({ endpoint, p256dh, auth, ntfy }: PushTarget, message: PushMessage, post: Post = postPublic): Promise<boolean> {
+export async function sendPush({ endpoint, p256dh, auth, ntfy }: PushTarget, { look, ...message }: PushMessage, post: Post = postPublic): Promise<boolean> {
   if (ntfy) {
-    await sendNtfy(ntfy, message, post);
+    await sendNtfy(ntfy, { ...message, look }, post);
     return true;
   }
   const keys = await getVapidKeys();

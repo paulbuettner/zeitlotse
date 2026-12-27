@@ -23,6 +23,7 @@ Die Nachrichten laufen über den Push-Dienst des Browserherstellers (Apple, Goog
 - **Thema:** Auf ntfy.sh kann jeder mitlesen, der das Thema kennt. Zeitlotse schlägt deshalb ein zufälliges vor.
 - **Zugriffstoken:** nur nötig, wenn das Thema auf dem Server geschützt ist. Es wird verschlüsselt gespeichert und nie wieder angezeigt.
 - **Eigener Server:** braucht eine öffentliche HTTPS-Adresse auf Port 443 ohne Unterpfad. Server im privaten Netz erreicht Zeitlotse absichtlich nicht, sonst könnte jedes Konto den Server interne Adressen ansprechen lassen.
+- **Aussehen:** Jedes Ereignis hat ein eigenes Emoji, dazu kommen das Logo und ein Knopf **Zeitlotse öffnen**. Laufende Arbeitszeit meldet sich mit hoher Dringlichkeit, der Tagesabschluss ohne Ton. Was davon erscheint, hängt von der ntfy-App ab. Das Logo lädt das Handy direkt von deiner Installation, sie muss dafür von dort erreichbar sein.
 - **Inhalt:** derselbe Text wie bei Push, dazu die Adresse deiner Zeitlotse-Installation zum Antippen. Anders als bei Push kann der Betreiber des ntfy-Servers beides lesen.
 - ntfy hängt an keiner Anmeldung. Es bleibt beim Abmelden und nach einem neuen Passwort aktiv, bis du es mit **ntfy entfernen** abschaltest. Zum Ändern entfernst du es und richtest es neu ein.
 

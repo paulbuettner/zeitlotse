@@ -11,7 +11,7 @@ export const POST = postRoute({ employees: true, schema: z.object({}), invalid: 
   if (!ntfy) throw new ApiError("ntfy ist nicht eingerichtet.", 404);
   if (tests.isBlocked(userId)) throw new ApiError("Zu viele Testnachrichten. Versuche es in 15 Minuten erneut.", 429);
   tests.record(userId);
-  await sendNtfy(ntfy.stored, { title: "Zeitlotse", body: "Benachrichtigungen über ntfy funktionieren." }).catch(({ responseCode: status, message }: { responseCode?: number; message?: string }) => {
+  await sendNtfy(ntfy.stored, { title: "Zeitlotse", body: "Benachrichtigungen über ntfy funktionieren.", look: { tags: ["compass"], priority: 3 } }).catch(({ responseCode: status, message }: { responseCode?: number; message?: string }) => {
     throw new ApiError(status === 401 || status === 403 ? "Der ntfy-Server erlaubt das Senden an dieses Thema nicht. Prüfe das Zugriffstoken und seine Rechte."
       : status === 429 ? "Der ntfy-Server nimmt gerade keine weiteren Nachrichten an. Versuche es später erneut."
       : status ? "Der ntfy-Server hat die Nachricht abgelehnt (HTTP " + status + "). Prüfe die Adresse."

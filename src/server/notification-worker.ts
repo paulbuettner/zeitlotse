@@ -1,5 +1,5 @@
 import { MAX_AGE_HOURS, MAX_ATTEMPTS, retryDelay, type NotificationEvent } from "@/domain/notification/rules";
-import { notificationMail, notificationPush } from "@/domain/notification/texts";
+import { notificationMail, notificationPush, ntfyLook } from "@/domain/notification/texts";
 import { pool } from "@/lib/db-pool";
 import { getRuntimeSmtpConfig } from "@/server/admin-settings";
 import { closeDueDays } from "@/server/close-workday";
@@ -71,7 +71,7 @@ export async function deliverNotifications(send: Sender = sendMail, push: typeof
       if (mail.subscription_id) {
         const device = (await pool.query("SELECT endpoint, p256dh, auth, ntfy FROM push_subscriptions WHERE id = $1", [mail.subscription_id])).rows[0];
         // Removed in the meantime, either here or at the push service: its entry is gone as well.
-        if (!device || !await push(device, { ...notificationPush(mail.event), tag: mail.id })) continue;
+        if (!device || !await push(device, { ...notificationPush(mail.event), tag: mail.id, look: ntfyLook[mail.event] })) continue;
         await finish("sent");
         continue;
       }

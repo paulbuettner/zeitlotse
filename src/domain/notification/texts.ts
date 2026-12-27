@@ -17,6 +17,17 @@ export const eventName = (event: NotificationEvent) => texts[event].name;
 
 export const notificationPush = (event: NotificationEvent) => ({ title: texts[event].subject, body: texts[event].text });
 
+/** How ntfy shows an event: an emoji by its short code, and 2 (silent) to 4 (urgent) with 3 as the usual priority. */
+export type NtfyLook = { tags: string[]; priority: number };
+
+export const ntfyLook: Record<NotificationEvent, NtfyLook> = {
+  missing_day: { tags: ["calendar"], priority: 3 },
+  open_interval: { tags: ["alarm_clock"], priority: 4 },
+  balance: { tags: ["balance_scale"], priority: 3 },
+  day_closed: { tags: ["white_check_mark"], priority: 2 },
+  target_reached: { tags: ["tada"], priority: 3 },
+};
+
 export const notificationMail = (event: NotificationEvent, appUrl: string, unsubscribeUrl: string): RenderedMail => {
   const { name, subject, text } = texts[event];
   return renderMail({

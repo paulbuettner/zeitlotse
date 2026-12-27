@@ -239,7 +239,8 @@ describe("ntfy", () => {
     expect(posts.map(([address]) => address).sort()).toEqual(["https://ntfy.example.com/", data.endpoint].sort());
     const [, headers, body] = posts.find(([address]) => address.startsWith("https://ntfy."))!;
     expect(headers.Authorization).toBe("Bearer tk_geheim");
-    expect(JSON.parse(body.toString())).toEqual({ topic: target.topic, title: "Arbeitstag abgeschlossen", message: expect.stringContaining("abgeschlossen"), click: "https://zeit.example.com" });
+    expect(JSON.parse(body.toString())).toEqual({ topic: target.topic, title: "Arbeitstag abgeschlossen", message: expect.stringContaining("abgeschlossen"), tags: ["white_check_mark"], priority: 2,
+      click: "https://zeit.example.com", icon: "https://zeit.example.com/icon-192.png", actions: [{ action: "view", label: "Zeitlotse öffnen", url: "https://zeit.example.com", clear: true }] });
   });
 
   it("retries after a refusal and is kept when devices are removed", async () => {
