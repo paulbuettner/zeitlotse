@@ -293,12 +293,27 @@ Anmeldeversuche werden pro IP-Adresse und zusätzlich pro Konto begrenzt. Für d
 | Aufbau | Einstellung in `.env` |
 |---|---|
 | Caddy direkt am Internet | Keine. Caddy setzt `X-Forwarded-For` selbst und verwirft gefälschte Werte. |
-| Cloudflare → Caddy | `CLIENT_IP_HEADER=cf-connecting-ip`. Der Server darf dann nur von Cloudflare erreichbar sein, sonst ist der Header fälschbar. |
+| Cloudflare → Caddy | `CLIENT_IP_HEADER=cf-connecting-ip`. Der Ursprungsserver muss dann **ausschließlich** über Cloudflare erreichbar sein, sonst ist der Header fälschbar und der Cloudflare-Schutz umgehbar — siehe [Cloudflare absichern](#cloudflare-absichern). |
 | Mehrere eigene Proxys | `TRUSTED_PROXIES` mit deren IPs oder CIDR-Bereichen, kommagetrennt. |
 
 Danach `docker compose up -d` ausführen.
 
 Zeitlotse sendet HSTS nur für den eigenen Host. `includeSubDomains` und `preload` betreffen die ganze Domain; ergänze sie bei Bedarf bewusst im Reverse Proxy.
+
+### Cloudflare absichern
+
+Steht Cloudflare als Proxy davor, schützt das nur, solange der Ursprungsserver nicht direkt aus dem Internet erreichbar ist. Es genügt **nicht**, in der Firewall die Cloudflare-IP-Bereiche freizugeben: Diese Adressen teilen sich alle Cloudflare-Kunden, ein gefälschter `Host`-Header reicht dann zum Umgehen. Sicher ist einer dieser Wege:
+
+- **Cloudflare Tunnel** (`cloudflared`): Der Server öffnet keinen eingehenden Port, der Ursprung ist gar nicht mehr öffentlich. Empfohlen.
+- **Host-Firewall mit Authenticated Origin Pulls**: 80/443 nur für die Cloudflare-Bereiche freigeben **und** in Cloudflare „Authenticated Origin Pulls" aktivieren, damit nur Cloudflare den Ursprung anspricht.
+
+Wichtig: Die Ursprungs-IP darf über **keinen** anderen DNS-Eintrag sichtbar sein. Zeigt ein weiterer Eintrag (etwa eine andere Subdomain) ungeproxt auf denselben Server, ist die IP trivial auffindbar und der Schutz umgangen. Solche Einträge proxen oder auf eine andere Adresse legen.
+
+Weitere Cloudflare-Einstellungen:
+
+- **SSL/TLS-Modus „Full (strict)"** statt „Full": Nur so prüft Cloudflare das Ursprungszertifikat. Vorher ein gültiges Zertifikat am Ursprung sicherstellen (z. B. Cloudflare Origin CA), sonst ist die Seite nicht mehr erreichbar.
+- **Mindest-TLS-Version 1.2** (besser 1.3).
+- **„Email Obfuscation" ausschalten**: Cloudflare spritzt sonst ein Skript ein, das die Content-Security-Policy von Zeitlotse blockiert (Fehler in der Browser-Konsole), ohne Nutzen.
 
 ## 12. PWA auf iPhone oder Desktop installieren (später)
 
