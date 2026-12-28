@@ -54,6 +54,9 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
   const local = ["localhost", "127.0.0.1"].includes(address.hostname);
   const managed = usage === "employer";
   const opens = registration && mail && !managed;
+  // The same rule as on the server: only the mail server and the mode need the password.
+  const critical = (managed && settings.operationMode === "single") || (mail && (Boolean(smtpPassword) || smtp.host.trim() !== settings.smtpHost || Number(smtp.port) !== settings.smtpPort
+    || smtp.secure !== settings.smtpSecure || smtp.user.trim() !== settings.smtpUser || smtp.from.trim() !== settings.smtpFrom));
   const change = (value: Partial<typeof smtp>) => setSmtp({ ...smtp, ...value });
 
   function problem(): string {
@@ -69,7 +72,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
     if (step === 4 && managed && !mail) return "Für den Arbeitgebermodus ist der E-Mail-Versand nötig. Richte ihn in Schritt 2 ein.";
     if (step === 4 && managed && missingPrivacyDetails(privacy).length) return "Bitte ergänze: " + missingPrivacyDetails(privacy).join(", ") + ".";
     if (step === 4 && (managed || opens) && privacy.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(privacy.email.trim())) return "Bitte gib eine gültige E-Mail-Adresse für die Datenschutzseite an.";
-    if (step === 5 && !currentPassword) return "Bitte bestätige mit deinem aktuellen Passwort.";
+    if (step === 5 && critical && !currentPassword) return "Bitte bestätige mit deinem aktuellen Passwort.";
     return "";
   }
 
@@ -89,7 +92,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
       allowRegistration: opens, defaultTimezone: timezone.trim(),
       defaultEmployer: employer, defaultFederalState: state, defaultWeekMinutes: weekMinutes, defaultTimeFormat: timeFormat,
       ...decor, ...(managed || opens ? { privacy } : {}),
-      completeSetup: true, currentPassword,
+      completeSetup: true, ...(critical ? { currentPassword } : {}),
     } });
     // Choosing it here and confirming with the password is enough; a later change asks for a typed word as well.
     if (managed && settings.operationMode === "single") await apiFetch("/api/v1/admin/mode", { method: "POST", body: { mode: usage, confirmation: MODE_WORDS[usage], currentPassword } });
@@ -99,7 +102,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
   });
   const test = () => run(async () => {
     setTestResult("");
-    const sent = await apiFetch<{ email: string }>("/api/v1/admin/test-mail", { method: "POST", body: { currentPassword } });
+    const sent = await apiFetch<{ email: string }>("/api/v1/admin/test-mail", { method: "POST", body: {} });
     setTestResult("Testmail an " + sent.email + " verschickt. Schau auch im Spam-Ordner nach.");
   });
 
@@ -252,7 +255,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
               <>
                 <Hint>Passt alles? Erst jetzt wird gespeichert.</Hint>
                 <Summary rows={rows} onEdit={open} />
-                <div className="mt-3 grid"><Field label="Dein aktuelles Passwort zur Bestätigung" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></div>
+                {critical && <div className="mt-3 grid"><Field label="Dein aktuelles Passwort zur Bestätigung" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></div>}
               </>
             )}
             {error && <ErrorBox>{error}</ErrorBox>}

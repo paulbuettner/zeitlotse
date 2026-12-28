@@ -27,4 +27,4 @@ export const POST = adminWriteRoute({ schema, invalid: "Bitte gib dein aktuelles
     await requestUpdate(value.source);
   });
   return { update: await getUpdateStatus() };
-});
+}, () => true);

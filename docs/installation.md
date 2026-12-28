@@ -97,7 +97,7 @@ Setze SMTP_SECURE=true, wenn dein Anbieter direkte TLS-Verbindungen auf Port 465
 docker compose up -d
 ```
 
-Die erste Admin-Einrichtung benötigt kein SMTP. SMTP kann anschließend in `/admin` hinterlegt werden. Alternativ kann es vor dem Start in `.env` gesetzt werden. Die Datenbank-Konfiguration aus `/admin` wird für ausgehende E-Mails verwendet. Speichern verlangt dein aktuelles Passwort. Authentifizierungs-URL, Passkey-RP-ID und Trusted Origins stehen dagegen nur in der `.env`.
+Die erste Admin-Einrichtung benötigt kein SMTP. SMTP kann anschließend in `/admin` hinterlegt werden. Alternativ kann es vor dem Start in `.env` gesetzt werden. Die Datenbank-Konfiguration aus `/admin` wird für ausgehende E-Mails verwendet. Änderungen am Mailserver verlangen dein aktuelles Passwort. Authentifizierungs-URL, Passkey-RP-ID und Trusted Origins stehen dagegen nur in der `.env`.
 
 ### Authentifizierungs-URL und Passkeys
 
@@ -237,7 +237,7 @@ Unter **Administration → Backups** steht das letzte Backup. Fehlt es länger a
 
 #### Backups in der Weboberfläche verwalten
 
-Dasselbe Skript richtet die Verwaltung unter **Administration → Backups** ein. Lief es schon vor Version 0.9.0, führe es einmal erneut aus. Administratoren sehen dort alle Dateien `backups/*.dump.gpg` mit Zeit und Größe, erstellen ein neues Backup und löschen ausgewählte. Beides verlangt das Passwort und steht im Protokoll.
+Dasselbe Skript richtet die Verwaltung unter **Administration → Backups** ein. Lief es schon vor Version 0.9.0, führe es einmal erneut aus. Administratoren sehen dort alle Dateien `backups/*.dump.gpg` mit Zeit und Größe, erstellen ein neues Backup und löschen ausgewählte. Das Löschen verlangt das Passwort, beides steht im Protokoll.
 
 - Die App hat weiterhin keinen Zugriff auf die Backups. Sie legt nur einen Auftrag in `update-bridge/request` ab. Der Dienst `zeitlotse-backup-request` prüft ihn und führt `scripts/web-backup.sh` aus. Angenommen werden nur „erstellen“ und „löschen“ mit einfachen Dateinamen aus `backups/`.
 - Das neueste Backup lässt sich dort nicht löschen.

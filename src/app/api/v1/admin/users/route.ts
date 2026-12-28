@@ -26,7 +26,7 @@ export const GET = adminReadRoute("Konten konnten nicht geladen werden.", async 
 const schema = z.object({
   userId: accountIdSchema,
   action: z.enum(["lock", "unlock", "make_admin", "make_user", "sign_out", "delete"]),
-  currentPassword: z.string().min(1).max(128),
+  currentPassword: z.string().max(128).optional(),
 });
 
 export const POST = adminWriteRoute({ schema, invalid: "Ungültige Aktion.", failed: "Konto konnte nicht geändert werden." }, async ({ userId: adminId, value: { userId, action } }) => {
@@ -60,4 +60,4 @@ export const POST = adminWriteRoute({ schema, invalid: "Ungültige Aktion.", fai
     if (action === "make_admin" || action === "make_user") await tellEmployees(client, action === "make_admin" ? "employer.admin_added" : "employer.admin_removed", target.employer_from ? { person: target.name } : {});
     return { success: true };
   });
-});
+}, ({ action }) => action === "delete" || action === "make_admin");

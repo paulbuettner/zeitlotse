@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { PublicHoliday } from "@/domain/holiday/public-holidays";
 import { calendarDateSchema } from "@/lib/date-validation";
+import { pool } from "@/lib/db-pool";
 import { renderMail } from "@/lib/mail-layout";
 import { ApiError, audit, writeRoute } from "@/server/api";
 import { insertPublicHolidays, loadPublicHolidays } from "@/server/holidays";
@@ -36,6 +37,10 @@ export const changeProfile = writeRoute({
   })).catch((error) => console.error("[Zeitlotse] Hinweis auf geänderte Adresse nicht verschickt:", errorCode(error)));
   return { body: { success: true } };
 });
+
+/** Whoever controls the new mailbox can reset the password and sign in as the person. */
+export const changesEmail = async ({ email }: { email?: string }, accountId: string) =>
+  email !== undefined && !(await pool.query("SELECT 1 FROM app_users WHERE id = $1 AND email = $2", [accountId, email])).rowCount;
 
 const holidayFields = z.object({ federalState: z.enum(states), year: z.number().int().min(2000).max(2100) });
 type HolidayRequest = z.infer<typeof holidayFields>;

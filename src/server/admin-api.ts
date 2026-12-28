@@ -34,31 +34,33 @@ export function adminReadRoute(failed: string, handler: (context: { userId: stri
   };
 }
 
+/** For the few actions that a stolen session alone must not be able to do. */
+export async function requirePassword(userId: string, password: string | undefined) {
+  if (!password) throw new ApiError("Bitte bestätige das mit deinem aktuellen Passwort.", 400);
+  const confirmation = await confirmPassword(userId, password);
+  if (confirmation === "blocked") throw new ApiError("Zu viele falsche Passworteingaben. Versuche es in 15 Minuten erneut.", 429);
+  if (confirmation === "invalid") throw new ApiError("Das aktuelle Passwort ist falsch.", 403);
+}
+
 type Options<S> = { schema: S; invalid: string; failed: string };
 type Handler<S extends z.ZodType> = (context: { userId: string; value: z.infer<S> }) => Promise<unknown>;
 
-/** Origin, admin role, validation and the current password: a stolen session alone changes nothing. */
-export const adminWriteRoute = <S extends z.ZodType<{ currentPassword: string }>>(options: Options<S>, handler: Handler<S>) =>
-  writeRoute(options, handler, (value) => value.currentPassword);
-
-/** Only for actions that change neither accounts nor settings. */
-export const adminWriteRouteWithoutPassword = <S extends z.ZodType>(options: Options<S>, handler: Handler<S>) => writeRoute(options, handler);
-
-function writeRoute<S extends z.ZodType>(options: Options<S>, handler: Handler<S>, password?: (value: z.infer<S>) => string) {
+/** Origin, admin role and validation. `critical` says which requests need the current password as well. */
+export function adminWriteRoute<S extends z.ZodType>(options: Options<S>, handler: Handler<S>, critical?: (value: z.infer<S>) => boolean) {
   return async (request: Request): Promise<Response> => {
     if (!isTrustedRequestOrigin(request)) return json({ error: "Ungültiger Request-Ursprung." }, 403);
     const admin = await requireAdminApi();
     if (!admin) return json({ error: "Admin-Berechtigung erforderlich." }, 403);
     const parsed = options.schema.safeParse(await readJson(request));
     if (!parsed.success) return json({ error: options.invalid }, 400);
-    if (password) {
-      const confirmation = await confirmPassword(admin.userId, password(parsed.data));
-      if (confirmation === "blocked") return json({ error: "Zu viele falsche Passworteingaben. Versuche es in 15 Minuten erneut." }, 429);
-      if (confirmation === "invalid") return json({ error: "Das aktuelle Passwort ist falsch." }, 403);
+    try {
+      if (critical?.(parsed.data)) {
+        await requirePassword(admin.userId, (parsed.data as { currentPassword?: string }).currentPassword);
+        // Checking the password takes a moment in which the rights can be withdrawn.
+        if (!await requireAdminApi()) return json({ error: "Admin-Berechtigung erforderlich." }, 403);
+      }
+      return json(await handler({ userId: admin.userId, value: parsed.data }));
     }
-    // Changes check once more inside their transaction with assertAdmin; this covers the rest, e.g. mails.
-    if (!await requireAdminApi()) return json({ error: "Admin-Berechtigung erforderlich." }, 403);
-    try { return json(await handler({ userId: admin.userId, value: parsed.data })); }
     catch (error) { return failure(admin.userId, request, error, options.failed); }
   };
 }

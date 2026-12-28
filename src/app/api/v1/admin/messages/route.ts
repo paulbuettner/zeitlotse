@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { accountIdSchema } from "@/lib/account-id";
 import { assertAdmin } from "@/server/admin";
-import { adminReadRoute, adminWriteRouteWithoutPassword } from "@/server/admin-api";
+import { adminReadRoute, adminWriteRoute } from "@/server/admin-api";
 import { enqueueMessage, listMessages, messageChannels } from "@/server/admin-messages";
 import { audit, withTransaction } from "@/server/api";
 
@@ -19,7 +19,7 @@ const schema = z.object({
   userIds: z.array(accountIdSchema).min(1).max(1000).nullable(),
 });
 
-export const POST = adminWriteRouteWithoutPassword({ schema, invalid: "Bitte fülle Betreff (höchstens 100 Zeichen) und Nachricht (höchstens 1000 Zeichen) aus und wähle Empfänger und mindestens einen Weg.", failed: "Nachricht konnte nicht verschickt werden." },
+export const POST = adminWriteRoute({ schema, invalid: "Bitte fülle Betreff (höchstens 100 Zeichen) und Nachricht (höchstens 1000 Zeichen) aus und wähle Empfänger und mindestens einen Weg.", failed: "Nachricht konnte nicht verschickt werden." },
   async ({ userId, value }) => {
     await withTransaction(async (client) => {
       await assertAdmin(client, userId);

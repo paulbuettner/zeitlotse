@@ -11,16 +11,18 @@ export function PersonSection({ person, busy, run, onSaved }: SectionProps & { p
     name: person.name, email: person.email, personnelNumber: person.personnel_number ?? "", timeCardNumber: person.time_card_number ?? "",
     employer: person.employer ?? "", timezone: person.timezone, federalState: person.federal_state ?? "", minorUntil: person.minor_until ?? "",
   });
+  const [password, setPassword] = useState("");
+  const moved = form.email.trim().toLowerCase() !== person.email;
   const field = (key: keyof typeof form, label: string, input: React.InputHTMLAttributes<HTMLInputElement> = {}) =>
     <Field label={label} value={form[key]} onChange={(event) => setForm({ ...form, [key]: event.target.value })} {...input} />;
   return (
     <Section title="Angaben zur Person">
       <form onSubmit={(event) => {
         event.preventDefault();
-        const moved = form.email !== person.email;
         if (moved && !window.confirm("Die Person meldet sich künftig mit " + form.email + " an und muss diese Adresse bestätigen. Ihre bisherige Adresse bekommt einen Hinweis. Ändern?")) return;
         void run(async () => {
-          await api("/api/v1/profile", { method: "PATCH", body: { ...form, federalState: form.federalState || null, minorUntil: form.minorUntil || null } });
+          await api("/api/v1/profile", { method: "PATCH", body: { ...form, federalState: form.federalState || null, minorUntil: form.minorUntil || null, ...(moved ? { currentPassword: password } : {}) } });
+          setPassword("");
           return "Angaben zur Person gespeichert." + await refreshed(onSaved());
         });
       }}>
@@ -35,6 +37,7 @@ export function PersonSection({ person, busy, run, onSaved }: SectionProps & { p
           {field("minorUntil", "Nur unter 18: 18. Geburtstag (optional)", { type: "date" })}
         </div>
         <Hint>Ist der 18. Geburtstag eingetragen, gelten bis dahin in den Hinweisen der Person die strengeren Regeln für Jugendliche.</Hint>
+        {moved && <div className="mt-4 grid sm:max-w-sm"><Field label="Dein aktuelles Passwort für die neue E-Mail-Adresse" type="password" required maxLength={128} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></div>}
         <button disabled={busy} className={"mt-4 " + primaryButton}>Angaben speichern</button>
       </form>
     </Section>

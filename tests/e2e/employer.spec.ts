@@ -50,9 +50,6 @@ test("an administrator manages an employee, who sees every access", async ({ pag
     await page.getByLabel(/^Beginn/).fill(date + "T08:00");
     await page.getByLabel(/^Ende/).fill(date + "T12:00");
     await page.getByRole("button", { name: "Manuelle Buchung speichern" }).click();
-    await expect(page.getByText("Bitte gib oben zuerst dein Passwort ein.")).toBeVisible();
-    await page.getByLabel("Dein Passwort für Änderungen").fill(PASSWORD);
-    await page.getByRole("button", { name: "Manuelle Buchung speichern" }).click();
     await expect(page.getByText("Eingetragen von Test Person")).toBeVisible();
     for (const [tab, text] of [["Auswertung", "Tagesjournal"], ["Jahr", "Jahresübersicht"], ["Kalender", "Was möchtest du eintragen?"], ["Person und Arbeitszeit", "Angaben zur Person"]]) {
       await page.getByRole("button", { name: tab, exact: true }).click();

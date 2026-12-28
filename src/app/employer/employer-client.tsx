@@ -19,7 +19,6 @@ export function EmployerClient({ timezone }: { timezone: string }) {
   const [staff, setStaff] = useState<Staff | null>(null);
   const [period, setPeriod] = useState(() => { const to = todayIn(timezone); return { from: to.slice(0, 7) + "-01", to }; });
   const [figures, setFigures] = useState<Map<string, Figures> | null>(null);
-  const [password, setPassword] = useState("");
   const [person, setPerson] = useState(newPerson);
   const [code, setCode] = useState("");
   const [message, setMessage] = useState("");
@@ -35,7 +34,7 @@ export function EmployerClient({ timezone }: { timezone: string }) {
     setMessage("");
     try { setMessage(await task() ?? ""); } catch (error) { setMessage(errorText(error)); } finally { setBusy(false); }
   }
-  const manage = <T,>(body: object) => apiFetch<T>("/api/v1/admin/employees", { method: "POST", body: { ...body, currentPassword: password } });
+  const manage = <T,>(body: object) => apiFetch<T>("/api/v1/admin/employees", { method: "POST", body });
   const invited = ({ code: account, mailSent }: { code: string; mailSent: boolean }) => mailSent
     ? "Einladung verschickt. Kontokennung: " + account + "."
     : "Das Konto " + account + " besteht, aber die Einladung konnte nicht verschickt werden. Prüfe den E-Mail-Versand und sende sie erneut.";
@@ -60,7 +59,7 @@ export function EmployerClient({ timezone }: { timezone: string }) {
       const problems: string[] = [];
       for (const { id, name, from } of people) {
         try {
-          const result = await apiFetch<{ dates: string[]; skipped: Array<{ date: string }> }>("/api/v1/employer/" + id + "/workdays/close-range", { method: "POST", body: { from: from > period.from ? from : period.from, to: period.to, currentPassword: password } });
+          const result = await apiFetch<{ dates: string[]; skipped: Array<{ date: string }> }>("/api/v1/employer/" + id + "/workdays/close-range", { method: "POST", body: { from: from > period.from ? from : period.from, to: period.to } });
           closed += result.dates.length;
           if (result.skipped.length) problems.push(name + " (offen: " + result.skipped.map((day) => formatCalendarDate(day.date)).join(", ") + ")");
         } catch (error) { problems.push(name + " (" + errorText(error) + ")"); }
@@ -75,7 +74,6 @@ export function EmployerClient({ timezone }: { timezone: string }) {
       <h1 className="mt-2 text-3xl font-bold">Mitarbeitende</h1>
       <Hint>Öffnest du Zeiten, steht das mit deinem Namen im Protokoll der jeweiligen Person. Diese Namensliste wird nicht protokolliert.</Hint>
       {message && <p role="status" className="sticky top-2 z-10 mt-4 rounded-xl border border-[var(--line)] bg-slate-50 p-3 text-sm shadow-sm">{message}</p>}
-      <div className="mt-4 grid sm:max-w-sm"><Field label="Dein Passwort für Änderungen" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></div>
 
       <Section title={"Übersicht" + (staff ? " (" + staff.employees.length + ")" : "")}>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -84,7 +82,7 @@ export function EmployerClient({ timezone }: { timezone: string }) {
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <button disabled={busy || !period.from || !period.to} onClick={() => void run(show)} className={secondaryButton}>Zeiten anzeigen</button>
-          <button disabled={busy || !password || !period.from || !period.to || !staff?.employees.length} onClick={closeAll} className={secondaryButton}>Zeitraum für alle abschließen</button>
+          <button disabled={busy || !period.from || !period.to || !staff?.employees.length} onClick={closeAll} className={secondaryButton}>Zeitraum für alle abschließen</button>
         </div>
         <ul className={listClass}>
           {staff?.employees.map((employee) => {
@@ -97,7 +95,7 @@ export function EmployerClient({ timezone }: { timezone: string }) {
                   <span className="block text-xs text-[var(--muted)]">{[employee.email, employee.personnelNumber && "Nr. " + employee.personnelNumber, "Kennung " + employee.code, "seit " + formatCalendarDate(employee.from), states[employee.state]].filter(Boolean).join(" · ")}</span>
                   {row && <span className="mt-1 block tabular-nums">Ist {hours(row.actualMinutes)} h · Soll {hours(row.targetMinutes)} h · Konto {hours(row.lifetimeBalanceMinutes)} h · {row.openDays === 1 ? "1 offener Tag" : row.openDays + " offene Tage"}</span>}
                 </span>
-                {employee.state === "invited" && <button disabled={busy || !password} onClick={() => void run(async () => invited(await manage({ action: "invite_again", userId: employee.id })))} className={"text-sm " + secondaryButton}>Einladung erneut senden</button>}
+                {employee.state === "invited" && <button disabled={busy} onClick={() => void run(async () => invited(await manage({ action: "invite_again", userId: employee.id })))} className={"text-sm " + secondaryButton}>Einladung erneut senden</button>}
               </li>
             );
           })}
@@ -115,7 +113,7 @@ export function EmployerClient({ timezone }: { timezone: string }) {
             <Field label="Personalnummer (optional)" maxLength={40} autoComplete="off" value={person.personnelNumber} onChange={(event) => setPerson({ ...person, personnelNumber: event.target.value })} />
             <Field label="Stunden pro Woche (optional)" placeholder="sonst wie in den Vorgaben" value={person.week} onChange={(event) => setPerson({ ...person, week: event.target.value })} />
           </div>
-          <button disabled={busy || !password} className={"mt-4 " + primaryButton}>Konto anlegen und einladen</button>
+          <button disabled={busy} className={"mt-4 " + primaryButton}>Konto anlegen und einladen</button>
         </form>
       </Section>
 
@@ -123,9 +121,9 @@ export function EmployerClient({ timezone }: { timezone: string }) {
         <Hint>Wer Zeitlotse schon privat nutzt, findet unter Einstellungen die eigene Kontokennung. Erst wenn die Person zustimmt, siehst du ihre Daten, und nur ab diesem Tag.</Hint>
         <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); void run(async () => { await manage({ action: "request", code }); setCode(""); return "Anfrage gestellt. Die Person sieht sie beim nächsten Öffnen von Zeitlotse." + await refreshed(load()); }); }}>
           <Field label="Kontokennung" required placeholder="1A2B-3C4D" maxLength={20} value={code} onChange={(event) => setCode(event.target.value)} />
-          <button disabled={busy || !password} className={secondaryButton}>Anfragen</button>
+          <button disabled={busy} className={secondaryButton}>Anfragen</button>
         </form>
-        {Boolean(staff?.requested.length) && <ul className={listClass}>{staff!.requested.map((account) => <li key={account} className={rowClass}><span>{account} · wartet auf Antwort</span><button disabled={busy || !password} onClick={() => void run(async () => { await manage({ action: "withdraw", code: account }); return "Anfrage zurückgezogen." + await refreshed(load()); })} className={"text-sm " + secondaryButton}>Zurückziehen</button></li>)}</ul>}
+        {Boolean(staff?.requested.length) && <ul className={listClass}>{staff!.requested.map((account) => <li key={account} className={rowClass}><span>{account} · wartet auf Antwort</span><button disabled={busy} onClick={() => void run(async () => { await manage({ action: "withdraw", code: account }); return "Anfrage zurückgezogen." + await refreshed(load()); })} className={"text-sm " + secondaryButton}>Zurückziehen</button></li>)}</ul>}
       </Disclosure>
     </main>
   );

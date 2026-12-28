@@ -23,7 +23,7 @@ import { calendarDateSchema } from "@/lib/date-validation";
 import { NO_STORE, writeRoute } from "@/server/api";
 import { closeWorkdays } from "@/server/close-workday";
 import { employerReadRoute as read, employerWriteRoute as write, only } from "@/server/employer-api";
-import { changeProfile, enterHolidays, loadHolidays } from "@/server/employer-changes";
+import { changeProfile, changesEmail, enterHolidays, loadHolidays } from "@/server/employer-changes";
 import type { YearSummary, Summary } from "@/app/reports/types";
 
 export const runtime = "nodejs";
@@ -64,7 +64,7 @@ const routes: Record<string, (request: Request, accountId: string) => Promise<Re
   "GET time-entries/manual": read(timeEntries.GET, { area: "times", period: "range", view: only(["id", "entry_type", "starts_at", "ends_at", "source", "updated_at", "entered_by"]) }),
   "GET profile": read(profile.GET, { area: "profile", period: null, view: only(["id", "name", "email", "timezone", "federal_state", "employer", "personnel_number", "time_card_number", "minor_until"]) }),
 
-  "PATCH profile": write(changeProfile, { undated: true }),
+  "PATCH profile": write(changeProfile, { undated: true, critical: changesEmail }),
   "POST calendar": write(calendar.POST),
   "POST calendar/import": write(calendarImport.POST),
   "POST holidays/import": write(enterHolidays, { prepare: loadHolidays }),

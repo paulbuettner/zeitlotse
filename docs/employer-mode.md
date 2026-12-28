@@ -223,7 +223,7 @@ Empfohlen wird die vorhandene Tabelle `audit_events`: `user_id` ist die betroffe
 
 ### Weitere Maßnahmen
 
-- Anzeige von Daten verlangt kein Passwort, da reine Lesezugriffe sonst unbenutzbar werden. Änderungen verlangen es wie bei `adminWriteRoute`. Die Oberfläche fragt es einmal je geöffneter Seite ab, wie heute in der Nutzerverwaltung.
+- Anzeige von Daten verlangt kein Passwort, da reine Lesezugriffe sonst unbenutzbar werden. Änderungen verlangen es nur bei einer neuen E-Mail-Adresse, weil sich darüber das Passwort der Person zurücksetzen lässt. Alle Änderungen stehen mit Namen im Protokoll.
 - **Offline gestempelte Zeiten** werden gekennzeichnet, mit Zeitpunkt des Eingangs. Alternativ nimmt der Server im Arbeitgebermodus nur die aktuelle Uhrzeit an; dann entfällt das Stempeln ohne Netz.
 - **Zweiter Faktor als Pflicht** für Administratoren. Ein Passkey allein genügt nicht, weil die Anmeldung nur mit Passwort daneben möglich bleibt. Ein gestohlenes Passwort öffnet sonst die Daten der ganzen Belegschaft.
 - **Gegen den Umweg über Passwort-Mails:** Nach jedem Zurücksetzen zeigt Zeitlotse der Person bei der nächsten Anmeldung einen Hinweis. Änderungen am Mailserver werden allen Mitarbeitenden angezeigt. Ganz verhindern lässt sich der Umweg nicht.

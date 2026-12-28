@@ -12,7 +12,7 @@ import { createInvitation, trySendInvitation } from "@/server/invitations";
 
 export const runtime = "nodejs";
 
-const schema = z.object({ email: personEmail, currentPassword: z.string().min(1).max(128) });
+const schema = z.object({ email: personEmail });
 
 /** Invites someone to a private account of their own. The same address again renews an invitation that is still open. */
 export const POST = adminWriteRoute({ schema, invalid: "Bitte gib eine gültige E-Mail-Adresse an.", failed: "Die Einladung konnte nicht angelegt werden." }, async ({ userId: adminId, value: { email } }) => {

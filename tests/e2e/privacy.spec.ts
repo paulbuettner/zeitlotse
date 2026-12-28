@@ -11,7 +11,6 @@ test("the operator's details from the administration appear on the public privac
   await page.getByLabel(/^Rechtsgrundlage/).fill("Testgrundlage");
   await page.getByLabel(/^Speicherdauer/).fill("Testfrist");
   await expect(page.getByText("Es fehlt noch: Eingesetzte Dienstleister")).toBeVisible();
-  await page.getByLabel(/^Dein aktuelles Passwort zur Bestätigung/).fill("E2E-Passwort-fuer-Tests-1");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Konfiguration gespeichert.")).toBeVisible();
 

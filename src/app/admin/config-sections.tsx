@@ -10,7 +10,7 @@ import type { AdminSettings } from "@/server/admin-settings";
 
 const link = "text-[var(--brand)] underline";
 
-/** Password, button and answer below the fields of a page. Only the values of this page are sent. */
+/** Button and answer below the fields of a page. The mail server also needs the password. Only the values of this page are sent. */
 function ConfigForm({ values, onSaved, testMail, children }: { values: () => object; onSaved?: () => void; testMail?: boolean; children: React.ReactNode }) {
   const router = useRouter();
   const [currentPassword, setCurrentPassword] = useState("");
@@ -22,29 +22,29 @@ function ConfigForm({ values, onSaved, testMail, children }: { values: () => obj
     try { setMessage(await task()); } catch (error) { setMessage(errorText(error)); } finally { setBusy(false); }
   }
   const save = () => run(async () => {
-    const result = await apiFetch<{ message: string }>("/api/v1/admin/config", { method: "PATCH", body: { ...values(), currentPassword } });
+    const result = await apiFetch<{ message: string }>("/api/v1/admin/config", { method: "PATCH", body: { ...values(), ...(testMail ? { currentPassword } : {}) } });
     onSaved?.();
-    if (!testMail) setCurrentPassword("");
+    setCurrentPassword("");
     // The overview and pages visited before would otherwise still show the old values.
     router.refresh();
     return result.message;
   });
   const test = () => run(async () => {
-    const { email } = await apiFetch<{ email: string }>("/api/v1/admin/test-mail", { method: "POST", body: { currentPassword } });
+    const { email } = await apiFetch<{ email: string }>("/api/v1/admin/test-mail", { method: "POST", body: {} });
     return "Testmail an " + email + " verschickt. Schau auch im Spam-Ordner nach.";
   });
   return (
     <form onSubmit={(event) => { event.preventDefault(); void save(); }}>
       {children}
-      <Section title="Speichern">
-        <div className="mt-3 grid sm:max-w-sm"><Field label="Dein aktuelles Passwort zur Bestätigung" type="password" required autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></div>
+      <div className="mt-4">
+        {testMail && <div className="grid sm:max-w-sm"><Field label="Dein aktuelles Passwort zum Speichern" type="password" required autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></div>}
         <div className="mt-4 flex flex-wrap gap-2">
-          <button disabled={busy || !currentPassword} className={primaryButton}>{busy ? "Bitte warten …" : "Speichern"}</button>
-          {testMail && <button type="button" disabled={busy || !currentPassword} onClick={() => void test()} className={secondaryButton}>Testmail an mich senden</button>}
+          <button disabled={busy} className={primaryButton}>{busy ? "Bitte warten …" : "Speichern"}</button>
+          {testMail && <button type="button" disabled={busy} onClick={() => void test()} className={secondaryButton}>Testmail an mich senden</button>}
         </div>
         {testMail && <p className="mt-3 text-xs text-[var(--muted)]">Die Testmail nutzt die gespeicherten Zugangsdaten. Speichere Änderungen vorher.</p>}
         {message && <p role="status" className="mt-4 rounded-xl border border-[var(--line)] p-3 text-sm">{message}</p>}
-      </Section>
+      </div>
     </form>
   );
 }

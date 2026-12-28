@@ -27,10 +27,9 @@ export function OwnAccount({ managedBy, children }: { managedBy: ManagedBy | nul
 
 const API = "/api/v1/";
 
-/** Sends everything below to the routes for assigned accounts. Password and reason are entered once for the open page. */
+/** Sends everything below to the routes for assigned accounts. The reason is entered once for the open page. */
 export function EmployeeAccount({ id, children }: { id: string; children: React.ReactNode }) {
-  // Refs, because every change of `api` would load all data again, and each time is an entry in the person's log.
-  const password = useRef<HTMLInputElement>(null);
+  // A ref, because every change of `api` would load all data again, and each time is an entry in the person's log.
   const reason = useRef<HTMLInputElement>(null);
   const value = useMemo<Account>(() => {
     const target = (path: string) => API + "employer/" + id + "/" + path.slice(API.length);
@@ -39,18 +38,15 @@ export function EmployeeAccount({ id, children }: { id: string; children: React.
       download: (path, name) => downloadFile(target(path), name),
       api: async (path, options = {}) => {
         if (!options.method || options.method === "GET") return apiFetch(target(path), options);
-        const currentPassword = password.current?.value;
-        if (!currentPassword) { password.current?.focus(); throw new Error("Bitte gib oben zuerst dein Passwort ein."); }
         const changeReason = reason.current?.value.trim();
-        return apiFetch(target(path), { ...options, body: { ...options.body as object, currentPassword, ...(changeReason ? { changeReason } : {}) } });
+        return apiFetch(target(path), { ...options, body: { ...options.body as object, ...(changeReason ? { changeReason } : {}) } });
       },
     };
   }, [id]);
   return (
     <AccountContext.Provider value={value}>
       <div className="zeit-settings-page mx-auto max-w-4xl" style={{ paddingBottom: 0 }}><section className="rounded-2xl border border-[var(--line)] bg-white p-5" aria-label="Für Änderungen">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field ref={password} label="Dein Passwort für Änderungen" type="password" autoComplete="current-password" />
+        <div className="grid">
           <Field ref={reason} label="Grund (Pflicht beim Löschen von Zeiten und wenn abgeschlossene Tage sich ändern)" maxLength={500} autoComplete="off" />
         </div>
         <Hint>Die Person sieht jeden Aufruf, jede Änderung und den Grund in ihrem Protokoll, mit deinem Namen.</Hint>

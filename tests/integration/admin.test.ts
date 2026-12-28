@@ -38,12 +38,17 @@ describe("first setup", () => {
 });
 
 describe("admin configuration", () => {
-  it("is restricted to administrators and requires the current password", async () => {
+  it("is restricted to administrators and requires the current password for the mail server only", async () => {
     const user = await createUser();
     const admin = await createUser({ role: "admin" });
     expect((await call(config.PATCH, user, "PATCH", settings)).status).toBe(403);
     expect((await call(config.PATCH, admin, "PATCH", { ...settings, currentPassword: "falsch-falsch-1" })).status).toBe(403);
+    expect((await call(config.PATCH, admin, "PATCH", { ...settings, currentPassword: undefined })).status).toBe(400);
+    expect((await call(config.PATCH, admin, "PATCH", { smtpPassword: "geheim" })).status).toBe(400);
+    expect((await getAdminSettings()).smtpHost).not.toBe(settings.smtpHost);
     expect((await call(config.PATCH, admin, "PATCH", { ...settings, smtpPassword: "geheim" })).status).toBe(200);
+    // Unchanged values of the mail server and everything else need none.
+    expect((await call(config.PATCH, admin, "PATCH", { ...settings, currentPassword: undefined, seasonDecor: true })).status).toBe(200);
     const audit = await pool.query("SELECT details FROM audit_events WHERE user_id = $1 AND action = 'admin_settings.updated'", [admin.id]);
     expect(audit.rows[0].details.fields).toContain("smtpHost");
     expect(JSON.stringify(audit.rows)).not.toContain("geheim");
@@ -108,8 +113,8 @@ describe("admin configuration", () => {
     const admin = await createUser({ role: "admin" });
     await call(config.PATCH, admin, "PATCH", { ...settings, betterAuthUrl: "https://evil.example.test" });
     expect((await call(config.GET, admin, "GET")).body.betterAuthUrl).toBe(ORIGIN);
-    for (let attempt = 0; attempt < 5; attempt++) await call(config.PATCH, admin, "PATCH", { ...settings, currentPassword: "falsch" });
-    expect((await call(config.PATCH, admin, "PATCH", settings)).status).toBe(429);
+    for (let attempt = 0; attempt < 5; attempt++) await call(config.PATCH, admin, "PATCH", { ...settings, smtpFrom: "Neu <neu@example.test>", currentPassword: "falsch" });
+    expect((await call(config.PATCH, admin, "PATCH", { ...settings, smtpFrom: "Neu <neu@example.test>" })).status).toBe(429);
   });
 });
 
@@ -154,9 +159,8 @@ describe("installation assistant", () => {
 
   it("sends a test mail to the administrator's own address", async () => {
     const admin = await createUser({ role: "admin" });
-    const send = (user = admin, currentPassword = PASSWORD) => call(testMail.POST, user, "POST", { currentPassword, email: "fremd@example.test" });
+    const send = (user = admin) => call(testMail.POST, user, "POST", { email: "fremd@example.test" });
     expect((await send(await createUser())).status).toBe(403);
-    expect((await send(admin, "falsch-falsch-1")).status).toBe(403);
     expect((await send()).status).toBe(409);
     await configureSmtp();
     await call(config.PATCH, admin, "PATCH", { ...settings, smtpPassword: "geheim" });

@@ -44,7 +44,7 @@ const assign = (user: TestUser, from = day(-10)) => pool.query("UPDATE app_users
 function employer(path: string, method = "GET", body?: object, { as = admin, id = person.id }: { as?: TestUser | null; id?: string } = {}) {
   const [route, query = ""] = path.split("?");
   const handler = method === "GET" ? readAccount : method === "DELETE" ? deleteAccount : writeAccount;
-  return call((request) => handler(request, { params: Promise.resolve({ id, path: route.split("/") }) }), as, method, body && { currentPassword: PASSWORD, ...body }, query && "?" + query);
+  return call((request) => handler(request, { params: Promise.resolve({ id, path: route.split("/") }) }), as, method, body, query && "?" + query);
 }
 const events = async (user: TestUser, action: string) => (await pool.query("SELECT * FROM audit_events WHERE user_id = $1 AND action = $2 ORDER BY created_at", [user.id, action])).rows;
 const at = (date: string, time: string) => date + "T" + time + ":00Z";
@@ -251,7 +251,6 @@ describe("what the employer sees", () => {
 describe("what the employer changes", () => {
   it("enters, closes, corrects and deletes with reason, recorded as done by the administrator", async () => {
     const date = day(-2);
-    expect((await employer("time-entries/manual", "POST", { ...booking(date), currentPassword: "falsch-falsch" })).status).toBe(403);
     expect((await employer("time-entries/manual", "POST", booking(date))).status).toBe(201);
     const [created] = await events(person, "time_entry.manual_created");
     expect(created).toMatchObject({ actor_user_id: admin.id, reason: "Nachtrag vom Büro", details: { actorName: "Test Person" } });
@@ -343,16 +342,20 @@ describe("what the employer changes", () => {
   it("changes personal details and tells the old address", async () => {
     mails.length = 0;
     const email = randomUUID() + "@example.test";
-    expect((await employer("profile", "PATCH", { name: "Neuer Name", email, personnelNumber: "4711" })).status).toBe(200);
+    // A new address opens the way to a new password, so it needs the administrator's own.
+    expect((await employer("profile", "PATCH", { email })).status).toBe(400);
+    expect((await employer("profile", "PATCH", { email, currentPassword: "falsch-falsch" })).status).toBe(403);
+    expect((await employer("profile", "PATCH", { name: "Neuer Name", email: person.email })).status).toBe(200);
+    expect((await employer("profile", "PATCH", { name: "Neuer Name", email, personnelNumber: "4711", currentPassword: PASSWORD })).status).toBe(200);
     expect((await employer("profile")).body).toMatchObject({ name: "Neuer Name", email, personnel_number: "4711" });
     await expect.poll(() => mails.map((mail) => mail.to)).toContain(person.email);
     expect((await pool.query("SELECT email_verified FROM app_users WHERE id = $1", [person.id])).rows[0].email_verified).toBe(false);
-    expect((await employer("profile", "PATCH", { email: admin.email })).status).toBe(409);
+    expect((await employer("profile", "PATCH", { email: admin.email, currentPassword: PASSWORD })).status).toBe(409);
   });
 });
 
 describe("accounts", () => {
-  const act = (body: object, as = admin) => call(employees, as, "POST", { currentPassword: PASSWORD, ...body });
+  const act = (body: object, as = admin) => call(employees, as, "POST", body);
   const newcomer = () => ({ action: "create", name: "Neue Person", email: randomUUID() + "@example.test", personnelNumber: "7", weekMinutes: 1200 });
   const token = () => /invitation\?token=([\w-]+)/.exec(mails.at(-1)!.text)![1];
 

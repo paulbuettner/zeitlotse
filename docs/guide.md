@@ -59,7 +59,7 @@ Der Assistent erscheint dem Administrator einer neuen Installation nach der erst
 | E-Mail-Versand | Zugangsdaten des Mailservers (SMTP), auf Wunsch später |
 | Vorgaben und Dekoration | Für neue Konten: Wochenstunden, Bundesland, Arbeitgeber und Stundenanzeige. Für alle: [Dekoration](#dekoration) an oder aus |
 | Nutzung und Registrierung | **Einzelnutzung** oder **Arbeitgeber**. Bei Einzelnutzung: ob nur eingeladene Personen ein Konto bekommen oder sich jeder selbst registrieren darf, und dann die Angaben für die Datenschutzseite (freiwillig). Bei Arbeitgeber: die Pflichtangaben für die Datenschutzseite, siehe [Arbeitgebermodus](#arbeitgebermodus). Für beides ist der E-Mail-Versand nötig |
-| Prüfen | Übersicht; gespeichert wird erst hier, mit deinem aktuellen Passwort |
+| Prüfen | Übersicht; gespeichert wird erst hier. Bei neuen Angaben zum Mailserver oder beim Wechsel zum Arbeitgebermodus brauchst du dein aktuelles Passwort |
 
 Danach kannst du dir eine Testmail schicken und kommst direkt zu Backups, Nachrichtencenter und Updates. Die Vorgaben gelten für Konten, die danach entstehen, und für dein eigenes, solange du es noch nicht eingerichtet hast. Jede Person kann sie für sich ändern, außer im Arbeitgebermodus. Mit **Später einrichten** überspringst du den Assistenten, es gilt dann Einzelnutzung. Du findest ihn und alle Werte jederzeit unter **Administration**.
 
@@ -414,7 +414,7 @@ Unter **Administration → Backups** siehst du alle Datenbank-Backups auf dem Se
 
 ### Nutzerverwaltung
 
-Unter **Administration → Nutzerverwaltung** sehen Administratoren alle Konten, aber keine Namen, E-Mail-Adressen, Arbeitszeiten oder Anmeldezeitpunkte. Jedes Konto hat eine kurze Kennung, die jede Person in den eigenen Einstellungen findet. Angezeigt werden außerdem Rolle, Monat der Anlage, Bestätigung der E-Mail, zusätzlicher Anmeldeschutz und Sperre.
+Unter **Administration → Nutzerverwaltung** sehen Administratoren alle Konten, aber keine Namen, E-Mail-Adressen, Arbeitszeiten oder Anmeldezeitpunkte. Jedes Konto hat eine kurze Kennung, die jede Person in den eigenen Einstellungen findet. Angezeigt werden außerdem Rolle, Monat der Anlage, Bestätigung der E-Mail, zusätzlicher Anmeldeschutz und Sperre. Ab zwei Konten kannst du nach der Kennung suchen und zum Beispiel nur gesperrte oder eingeladene Konten anzeigen.
 
 #### Personen einladen
 
@@ -426,14 +426,16 @@ Unter **Person einladen** gibst du eine E-Mail-Adresse ein. Die Person bekommt e
 
 #### Konten verwalten
 
+Tippe bei einem Konto auf **Verwalten** und wähle eine Aktion. Vor folgenreichen Aktionen erklärt Zeitlotse die Auswirkungen. Dein Passwort brauchst du nur, um ein Konto zu löschen oder zum Administrator zu machen.
+
 | Aktion | Wirkung |
 |---|---|
 | Überall abmelden | Beendet alle Sitzungen des Kontos |
 | Sperren / Entsperren | Meldet das Konto ab und verhindert neue Anmeldungen; die Daten bleiben erhalten |
-| Adminrechte geben / entziehen | Ändert die Rolle |
+| Zum Administrator machen / Adminrechte entziehen | Ändert die Rolle |
 | Löschen | Entfernt das Konto mit allen Daten endgültig |
 
-Jede Aktion verlangt dein aktuelles Passwort und wird protokolliert. Das eigene Konto lässt sich dort nicht ändern, damit immer ein Administrator übrig bleibt. Neue Konten entstehen durch eine Einladung oder über die Registrierung, im Arbeitgebermodus unter **Mitarbeitende**. Wer Zugriff auf Server und Datenbank hat, kann gespeicherte Daten technisch weiterhin einsehen.
+Jede Aktion wird protokolliert. Das eigene Konto lässt sich dort nicht ändern, damit immer ein Administrator übrig bleibt. Neue Konten entstehen durch eine Einladung oder über die Registrierung, im Arbeitgebermodus unter **Mitarbeitende**. Wer Zugriff auf Server und Datenbank hat, kann gespeicherte Daten technisch weiterhin einsehen.
 
 ## Arbeitgebermodus
 
@@ -457,7 +459,7 @@ Weitere Administratoren, zum Beispiel aus der Personalabteilung, ernennst du in 
 
 Für den Zugriff brauchst du einen zweiten Faktor (Authenticator-App oder E-Mail-Code). Ein Passkey allein genügt nicht, weil die Anmeldung nur mit Passwort dann weiter möglich ist. Unter **Mitarbeitende** siehst du für einen Zeitraum Ist, Soll, Kontostand und offene Tage aller Personen und schließt mit **Zeitraum für alle abschließen** die Tage bis gestern gesammelt ab. Der heutige Tag bleibt offen, damit alle weiter stempeln können. Tage mit Erfassung schließt Zeitlotse schon vorher jeden Morgen selbst ab; der gesammelte Abschluss macht sie endgültig und bucht auch Arbeitstage ohne Erfassung. Tage, die sich noch nicht abschließen lassen, werden genannt. Bei Arbeitstagen ohne Buchung zieht der Abschluss die volle Sollzeit ab.
 
-Ein Klick auf den Namen öffnet Auswertung mit PDF und CSV, Jahresübersicht, Kalender, Buchungen und Angaben zur Person samt Arbeitszeitmodell. Änderungen bestätigst du einmal je geöffneter Seite mit deinem Passwort. Beim Nachtragen und Löschen von Zeiten, bei Korrekturen und bei jeder Änderung, die abgeschlossene Tage wieder öffnet, ist eine Begründung nötig, zum Beispiel bei Urlaub für einen vergangenen Tag. Der Kontostand zählt erst ab der Zuordnung; ein früheres Guthaben trägst du als Anpassung mit Begründung ein. Auch Urlaub vor der Zuordnung fehlt in deiner Ansicht: Dort steht dann **Gezählt ab** mit dem Datum, und die übrigen Tage können von dem abweichen, was die Person sieht. Frage sie im Zweifel, bevor du damit rechnest.
+Ein Klick auf den Namen öffnet Auswertung mit PDF und CSV, Jahresübersicht, Kalender, Buchungen und Angaben zur Person samt Arbeitszeitmodell. Dein Passwort brauchst du nur, wenn du die E-Mail-Adresse der Person änderst. Beim Nachtragen und Löschen von Zeiten, bei Korrekturen und bei jeder Änderung, die abgeschlossene Tage wieder öffnet, ist eine Begründung nötig, zum Beispiel bei Urlaub für einen vergangenen Tag. Der Kontostand zählt erst ab der Zuordnung; ein früheres Guthaben trägst du als Anpassung mit Begründung ein. Auch Urlaub vor der Zuordnung fehlt in deiner Ansicht: Dort steht dann **Gezählt ab** mit dem Datum, und die übrigen Tage können von dem abweichen, was die Person sieht. Frage sie im Zweifel, bevor du damit rechnest.
 
 ### Wer was darf
 

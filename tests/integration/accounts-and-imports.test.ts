@@ -29,7 +29,7 @@ const list = async (from: string, to = from) => (await call(calendar.GET, user, 
 describe("invitations", () => {
   beforeEach(async () => { vi.stubEnv("SMTP_PASSWORD", "geheim"); await configureSmtp(); });
   afterEach(async () => { vi.unstubAllEnvs(); await pool.query("DELETE FROM app_settings WHERE key = 'operation_mode'"); });
-  const send = (admin: TestUser, email: string) => call(invite, admin, "POST", { email, currentPassword: PASSWORD });
+  const send = (admin: TestUser, email: string) => call(invite, admin, "POST", { email });
   const token = () => /invitation\?token=([\w-]+)/.exec(mails.at(-1)!.text)![1];
 
   it("lead to a private account whose owner sets name and password", async () => {
@@ -39,7 +39,6 @@ describe("invitations", () => {
     expect((await send(admin, email)).body.error).toContain("E-Mail-Versand");
     vi.stubEnv("SMTP_PASSWORD", "geheim");
     expect((await send(user, email)).status).toBe(403);
-    expect((await call(invite, admin, "POST", { email, currentPassword: "falsch" })).status).toBe(403);
     const sent = await send(admin, email.toUpperCase());
     expect(sent).toMatchObject({ status: 200, body: { mailSent: true } });
     expect(mails.at(-1)!.to).toBe(email);
@@ -162,8 +161,11 @@ describe("account administration", () => {
   it("locks an account completely until it is unlocked", async () => {
     const admin = await createUser({ role: "admin" });
     expect((await act(user, admin, "lock")).status).toBe(403);
-    expect((await act(admin, user, "lock", "falsch-falsch-1")).status).toBe(403);
-    expect((await act(admin, user, "lock")).status).toBe(200);
+    for (const action of ["delete", "make_admin"]) {
+      expect((await act(admin, user, action, "falsch-falsch-1")).status).toBe(403);
+      expect((await act(admin, user, action, "")).status).toBe(400);
+    }
+    expect((await call(users.POST, admin, "POST", { userId: user.id, action: "lock" })).status).toBe(200);
     expect((await call(calendar.GET, user, "GET")).status).toBe(401);
     const refused = await signIn(user.email);
     expect(refused.status).toBe(403);
@@ -199,7 +201,7 @@ describe("backups", () => {
     vi.stubEnv("UPDATE_BRIDGE_DIR", directory);
     try {
       const get = async () => (await call(backups.GET, admin, "GET")).body;
-      const create = (currentPassword = PASSWORD) => call(backups.POST, admin, "POST", { currentPassword });
+      const create = () => call(backups.POST, admin, "POST", {});
       const remove = (...names: string[]) => call(backups.DELETE, admin, "DELETE", { currentPassword: PASSWORD, names });
       const request = () => readFile(join(directory, "request/backup"), "utf8");
       const [newest, older, oldest] = ["zeitlotse-20260103T031500Z.dump.gpg", "zeitlotse-update-20260102T100000Z.dump.gpg", "vor-umzug.dump.gpg"];
@@ -213,7 +215,7 @@ describe("backups", () => {
       await writeFile(join(directory, "status/web-backup"), "");
       expect((await get()).backups).toEqual([{ name: newest, createdAt: "2026-01-03T03:15:00.000Z", bytes: 2500000 }, { name: older, createdAt: "2026-01-02T10:00:00.000Z", bytes: 900 }, { name: oldest, createdAt: expect.any(String), bytes: 5 }]);
 
-      expect((await create("falsch-falsch-1")).status).toBe(403);
+      expect((await call(backups.DELETE, admin, "DELETE", { currentPassword: "falsch-falsch-1", names: [older] })).status).toBe(403);
       expect((await remove()).status).toBe(400);
       expect((await remove("../.env")).status).toBe(404);
       expect((await remove(older, "zeitlotse-unbekannt.dump.gpg")).status).toBe(404);

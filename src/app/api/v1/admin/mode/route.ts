@@ -39,4 +39,4 @@ export const POST = adminWriteRoute({ schema, invalid: "Bitte tippe das Bestäti
     await audit(client, userId, { action: "admin.mode_changed", entityType: "app_settings", details: { mode } });
     return { success: true, mode };
   });
-});
+}, () => true);

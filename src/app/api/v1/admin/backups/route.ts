@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 export const GET = adminReadRoute("Backups konnten nicht geladen werden.", () => getBackups());
 
-const password = z.object({ currentPassword: z.string().min(1).max(128) });
+const deletion = z.object({ names: z.array(z.string().max(150)).min(1).max(MAX_NAMES), currentPassword: z.string().min(1).max(128) });
 
 async function request(userId: string, action: string, names?: string[]) {
   await withTransaction(async (client) => {
@@ -20,8 +20,8 @@ async function request(userId: string, action: string, names?: string[]) {
   return getBackups();
 }
 
-export const POST = adminWriteRoute({ schema: password, invalid: "Bitte gib dein aktuelles Passwort ein.", failed: "Backup konnte nicht gestartet werden." },
+export const POST = adminWriteRoute({ schema: z.object({}), invalid: "Ungültige Anfrage.", failed: "Backup konnte nicht gestartet werden." },
   ({ userId }) => request(userId, "admin.backup_requested"));
 
-export const DELETE = adminWriteRoute({ schema: password.extend({ names: z.array(z.string().max(150)).min(1).max(MAX_NAMES) }), invalid: "Bitte wähle 1 bis " + MAX_NAMES + " Backups aus und gib dein aktuelles Passwort ein.", failed: "Backups konnten nicht gelöscht werden." },
-  ({ userId, value }) => request(userId, "admin.backups_deleted", value.names));
+export const DELETE = adminWriteRoute({ schema: deletion, invalid: "Bitte wähle 1 bis " + MAX_NAMES + " Backups aus und gib dein aktuelles Passwort ein.", failed: "Backups konnten nicht gelöscht werden." },
+  ({ userId, value }) => request(userId, "admin.backups_deleted", value.names), () => true);

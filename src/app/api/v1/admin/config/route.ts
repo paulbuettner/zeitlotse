@@ -7,8 +7,7 @@ import { ApiError, withTransaction, withUserTransaction } from "@/server/api";
 import { states } from "@/server/profile";
 import { findUntouchedDefault } from "@/server/schedules";
 import { assertAdmin } from "@/server/admin";
-import { requireAdminApi } from "@/server/admin-api";
-import { confirmPassword } from "@/server/reauth";
+import { requireAdminApi, requirePassword } from "@/server/admin-api";
 import { isKnownTimezone } from "@/server/timezone";
 import { privacyFields, type PrivacyDetails } from "@/lib/privacy-details";
 import { getAdminSettings, saveAdminSettings } from "@/server/admin-settings";
@@ -34,7 +33,7 @@ const schema = z.object({
   holidayDecor: z.boolean(),
   privacy,
   completeSetup: z.literal(true),
-}).partial().extend({ currentPassword: z.string().min(1).max(128) });
+}).partial().extend({ currentPassword: z.string().max(128).optional() });
 
 export async function GET() {
   const admin = await requireAdminApi();
@@ -52,10 +51,6 @@ export async function PATCH(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Ungültige Konfiguration.", details: parsed.error.flatten() }, { status: 400 });
 
   const { currentPassword, smtpPassword, completeSetup, ...value } = parsed.data;
-  const confirmation = await confirmPassword(admin.userId, currentPassword);
-  if (confirmation === "blocked") return NextResponse.json({ error: "Zu viele falsche Passworteingaben. Versuche es in 15 Minuten erneut." }, { status: 429 });
-  if (confirmation === "invalid") return NextResponse.json({ error: "Das aktuelle Passwort ist falsch." }, { status: 403 });
-
   const current = await getAdminSettings();
   if (value.allowRegistration && current.operationMode === "employer") return NextResponse.json({ error: "Im Arbeitgebermodus legen nur Administratoren Konten an. Die Registrierung bleibt geschlossen." }, { status: 409 });
   const changed = (Object.keys(value) as Array<keyof typeof value>).filter((key) => value[key] !== undefined && JSON.stringify(value[key]) !== JSON.stringify(current[key]));
@@ -73,6 +68,8 @@ export async function PATCH(request: Request) {
     privacy_details: value.privacy && JSON.stringify(value.privacy), setup_completed: completeSetup,
   }).flatMap(([key, entry]) => entry === undefined ? [] : [[key, String(entry)]]));
   try {
+    // Whoever controls the mail server can intercept links for new passwords.
+    if (smtpPassword || changed.some((key) => key.startsWith("smtp"))) await requirePassword(admin.userId, currentPassword);
     await withTransaction(async (client) => {
       await assertAdmin(client, admin.userId);
       await saveAdminSettings(client, values, admin.userId, [...changed, ...(smtpPassword ? ["smtpPassword"] : [])]);

@@ -9,7 +9,7 @@ import { isValidCalendarDate } from "@/lib/date-validation";
 import { isOtherAccount, OTHER_ACCOUNT } from "@/lib/page-account";
 import { ApiError, audit, NO_STORE, serverError, takeTurn, withTransaction, withUserTransaction, type EmployerView, type readRoute, type writeRoute } from "@/server/api";
 import { actAs, getOperationMode, isSecured } from "@/server/employer";
-import { confirmPassword } from "@/server/reauth";
+import { requirePassword } from "@/server/admin-api";
 import { readJson } from "@/server/request-body";
 import { isTrustedRequestOrigin } from "@/server/security";
 
@@ -103,7 +103,7 @@ export function employerReadRoute(own: Pick<ReturnType<typeof readRoute>, "faile
   });
 }
 
-const envelope = z.object({ currentPassword: z.string().min(1).max(128), changeReason: z.string().trim().max(500).optional() });
+const envelope = z.object({ currentPassword: z.string().max(128).optional(), changeReason: z.string().trim().max(500).optional() });
 
 /** What a write may answer; stored rows can contain private texts. */
 const answer = only(["success", "repeated", "created", "dates", "skipped", "reopenedDates", "remainingWork", "removedEntries"]);
@@ -134,22 +134,21 @@ type EmployerWriteOptions = {
   undated?: true;
   /** Work that must not hold a transaction, e.g. a call to another server. Its result goes to the handler. */
   prepare?: (value: never) => Promise<unknown>;
+  /** Whether this change also needs the administrator's password. */
+  critical?: (value: never, accountId: string) => Promise<boolean>;
 };
 
-/** Runs an existing change for an assigned account, with the administrator's password, in one transaction with its log. */
-export function employerWriteRoute(own: Pick<ReturnType<typeof writeRoute>, "options" | "handler">, { reason, undated, prepare }: EmployerWriteOptions = {}): AccountRoute {
+/** Runs an existing change for an assigned account in one transaction with its log. */
+export function employerWriteRoute(own: Pick<ReturnType<typeof writeRoute>, "options" | "handler">, { reason, undated, prepare, critical }: EmployerWriteOptions = {}): AccountRoute {
   return (request, accountId) => {
     if (!isTrustedRequestOrigin(request)) return Promise.resolve(json({ error: "Ungültiger Request-Ursprung." }, 403));
     return asAdmin(request, own.options.failed, async (admin) => {
-      // Before the password, so that nobody learns through it whether it was right.
       await openAccount(pool, admin.userId, accountId);
       const body = await readJson(request, own.options.maxBytes);
       const [outer, inner] = [envelope.safeParse(body), own.options.schema.safeParse(body)];
-      if (!outer.success) throw new ApiError("Bitte bestätige die Änderung mit deinem Passwort.", 400);
+      if (!outer.success) throw new ApiError("Die Begründung darf höchstens 500 Zeichen lang sein.", 400);
       if (!inner.success) throw new ApiError(own.options.invalid, 400);
-      const confirmed = await confirmPassword(admin.userId, outer.data.currentPassword);
-      if (confirmed === "blocked") throw new ApiError("Zu viele falsche Passworteingaben. Versuche es in 15 Minuten erneut.", 429);
-      if (confirmed === "invalid") throw new ApiError("Das aktuelle Passwort ist falsch.", 403);
+      if (await critical?.(inner.data as never, accountId)) await requirePassword(admin.userId, outer.data.currentPassword);
       const value = (prepare ? await prepare(inner.data as never) : inner.data) as { reason?: string };
       const given = value.reason || outer.data.changeReason || "";
       return withUserTransaction(accountId, async (client) => {
