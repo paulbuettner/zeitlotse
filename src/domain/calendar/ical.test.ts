@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { guessKind, parseCalendar, standbyDays } from "./ical";
 
 const calendar = (...events: string[]) => ["BEGIN:VCALENDAR", "VERSION:2.0", ...events.flatMap((event, index) => ["BEGIN:VEVENT", "UID:" + (event.includes("UID:") ? "" : "e" + index), ...event.split("\n"), "END:VEVENT"]).filter((line) => line !== "UID:"), "END:VCALENDAR"].join("\r\n");
@@ -45,6 +45,15 @@ describe("iCal import", () => {
       expect(events.filter((event) => event.title === "Urlaub")).toHaveLength(1);
       expect(typeof truncated).toBe("boolean");
     }
+  }, 20_000);
+
+  it("keeps the other events and series after a senseless rule, even on a slow computer", () => {
+    const file = calendar("SUMMARY:Nie\nDTSTART:20270101T080000Z\nRRULE:FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30", "SUMMARY:Schule\nDTSTART;VALUE=DATE:20270104\nRRULE:FREQ=WEEKLY;COUNT=3", "SUMMARY:Urlaub\nDTSTART;VALUE=DATE:20270705");
+    const titles = () => parseCalendar(file, "Europe/Berlin", "2027-01-01", "2027-12-31").events.map((event) => event.title);
+    expect(titles()).toEqual(["Schule", "Schule", "Schule", "Urlaub"]);
+    let clock = 0;
+    const now = vi.spyOn(Date, "now").mockImplementation(() => ++clock);
+    try { expect(titles()).toEqual(["Schule", "Schule", "Schule", "Urlaub"]); } finally { now.mockRestore(); }
   }, 20_000);
 
   it("stops after a few seconds even if every single date is expensive", () => {

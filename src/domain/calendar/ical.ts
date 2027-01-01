@@ -6,7 +6,7 @@ import { zonedDateTimeToIso } from "@/domain/time/zoned-date-time";
 export const MAX_CALENDAR_BYTES = 2 * 1024 * 1024;
 const MAX_EVENTS = 400;
 const MAX_STEPS = 20_000;
-/** Dates tried while looking for the next one of a series. */
+/** Dates tried within one series. */
 const MAX_SEARCH = 200_000;
 /** Some rules cost far more per date than others, and reading happens while the page waits. */
 const MAX_MILLISECONDS = 3_000;
@@ -74,9 +74,10 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
   const masters = [...series, ...components.filter((component) => component.hasProperty("recurrence-id") && !known.has(component.getFirstPropertyValue("uid")))];
   const events: ImportedEvent[] = [];
   let steps = 0;
-  searched = 0;
-  deadline = Date.now() + MAX_MILLISECONDS;
+  const end = Date.now() + MAX_MILLISECONDS;
   let truncated = false;
+  /** The limits of the whole file are reached, not only those of one series. */
+  let full = false;
 
   const add = (event: ICAL.Event, start: ICAL.Time, end: ICAL.Time) => {
     if (String(event.component.getFirstPropertyValue("status") ?? "").toUpperCase() === "CANCELLED") return;
@@ -84,7 +85,7 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
     if (dateText(end ?? start) < addDays(from, -1)) return;
     const imported = toEvent(event, start, end, timeZone);
     if (!imported || imported.endsOn < from || imported.startsOn > to || daysBetween(imported.startsOn, imported.endsOn) >= MAX_DAYS) return;
-    if (events.length >= MAX_EVENTS) { truncated = true; return; }
+    if (events.length >= MAX_EVENTS) { full = true; return; }
     events.push(imported);
   };
 
@@ -93,14 +94,17 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
       const own = component.hasProperty("recurrence-id") ? [] : exceptions.get(component.getFirstPropertyValue("uid")) ?? [];
       // Many events with the same id and many exceptions would multiply.
       steps += own.length;
-      if (steps > MAX_STEPS || Date.now() > deadline) { truncated = true; break; }
+      if (steps > MAX_STEPS || Date.now() > end) { full = true; break; }
       const event = new ICAL.Event(component, { exceptions: own, strictExceptions: false });
       if (!event.startDate) continue;
       if (!event.isRecurring()) { add(event, event.startDate, event.endDate); continue; }
+      // Each series gets half of the time left, so a senseless rule leaves enough for the others.
+      searched = 0;
+      deadline = (Date.now() + end) / 2;
       const iterator = event.iterator();
       for (let next = iterator.next(); next; next = iterator.next()) {
-        if (++steps > MAX_STEPS) truncated = true;
-        if (truncated) break;
+        if (++steps > MAX_STEPS) full = true;
+        if (full) break;
         // One day of tolerance, because the date in the account's time zone can differ.
         if (dateText(next) > addDays(to, 1)) break;
         const occurrence = event.getOccurrenceDetails(next);
@@ -119,7 +123,7 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
     }
   }
   events.sort((a, b) => (a.startsOn + (a.time?.from ?? "")).localeCompare(b.startsOn + (b.time?.from ?? "")));
-  return { events, truncated };
+  return { events, truncated: truncated || full };
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
