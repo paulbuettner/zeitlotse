@@ -30,8 +30,14 @@ const nextConfig: NextConfig = {
   // pdfmake reads its fonts from its own package folder at run time.
   serverExternalPackages: ["pdfmake"],
   outputFileTracingIncludes: { "/api/v1/summary/pdf": ["./node_modules/pdfmake/fonts/**/*"] },
+  // The app resizes no pictures, so the endpoint for it and its large library stay out.
+  images: { unoptimized: true },
+  outputFileTracingExcludes: { "*": ["node_modules/sharp/**/*", "node_modules/@img/**/*"] },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/decor/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
+    ];
   },
 };
 

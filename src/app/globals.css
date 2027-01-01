@@ -9,7 +9,6 @@
   --line: #22344a;
   --brand: #63b1f8;
   --brand-dark: #2e8ddd;
-  --navy: #0b1b2e;
   --surface: #0f1f33;
   --soft: #182b42;
   --field: #0a192b;
@@ -30,7 +29,6 @@
   /* The Tailwind greys and signal colours follow the theme as well. */
   --color-slate-50: #182b42;
   --color-slate-100: #1d3149;
-  --color-slate-200: #2c4159;
   --color-slate-300: #3a516c;
   --color-slate-400: #93a7bf;
   --color-slate-500: #a3b5ca;
@@ -38,7 +36,6 @@
   --color-slate-700: #d3deea;
   --color-slate-800: #e2eaf4;
   --color-slate-900: #e8eff8;
-  --color-slate-950: #e8eff8;
   --color-blue-50: #163553;
   --color-blue-100: #1f4469;
   --color-blue-200: #a9d1f5;
@@ -70,7 +67,6 @@
   --line: #dfe6ef;
   --brand: #1469bd;
   --brand-dark: #0c5eae;
-  --navy: #091d38;
   --surface: #ffffff;
   --soft: #eef3f9;
   --field: #fbfcfe;
@@ -90,7 +86,6 @@
 
   --color-slate-50: #f4f7fb;
   --color-slate-100: #eaf0f6;
-  --color-slate-200: #dfe6ef;
   --color-slate-300: #cbd6e2;
   --color-slate-400: #64758b;
   --color-slate-500: #5a6b82;
@@ -98,7 +93,6 @@
   --color-slate-700: #2f4259;
   --color-slate-800: #10233f;
   --color-slate-900: #10233f;
-  --color-slate-950: #10233f;
   --color-blue-50: #e4f0fc;
   --color-blue-100: #cfe3f8;
   --color-blue-200: #a9d1f5;

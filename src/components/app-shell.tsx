@@ -37,7 +37,8 @@ export function AppShell({ decor: allowed, userId, isAdmin, employer, notice, ch
   const more = [...(isAdmin && employer ? [employerItem] : []), ...moreItems, ...(isAdmin ? [adminItem] : [])];
   const isActive = ({ href }: Item) => href === "/" ? pathname === "/" : pathname.startsWith(href);
   const link = (item: Item, className: string) => (
-    <Link key={item.href} href={item.href} aria-current={isActive(item) ? "page" : undefined} className={className}><Icon name={item.icon} size={20} /><span>{item.label}</span></Link>
+    // No prefetch: it costs a dozen requests per page and would only bring an empty frame.
+    <Link key={item.href} href={item.href} prefetch={false} aria-current={isActive(item) ? "page" : undefined} className={className}><Icon name={item.icon} size={20} /><span>{item.label}</span></Link>
   );
 
   // A new sign-in on this device takes over its push messages, so that they end with this one.

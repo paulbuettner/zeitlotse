@@ -1,7 +1,5 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import Image from "next/image";
-import QRCode from "qrcode";
 import { authClient } from "@/lib/auth-client";
 import { authRequest } from "@/lib/auth-request";
 import { apiFetch, errorText } from "@/lib/api-client";
@@ -28,8 +26,10 @@ export function SecuritySettings({ email, timezone }: { email: string; timezone:
     setBusy(false);
     if (result.error) { setMessage(result.error); return; }
     if (result.data?.method === "totp") {
-      setQr(await QRCode.toDataURL(result.data.totpURI));
       setBackupCodes(result.data.backupCodes);
+      // Loaded on demand: hardly anyone opens this more than once.
+      try { setQr(await (await import("qrcode")).toDataURL(result.data.totpURI)); }
+      catch { setMessage("Der QR-Code konnte nicht geladen werden. Bitte prüfe die Verbindung und starte die Einrichtung erneut."); return; }
     }
     setMessage("Scanne den QR-Code und gib danach einen aktuellen 6-stelligen Code ein, um die Einrichtung zu bestätigen.");
   }
@@ -91,7 +91,9 @@ export function SecuritySettings({ email, timezone }: { email: string; timezone:
         <h2 className="text-lg font-bold">Authenticator-App (TOTP)</h2>
         <p className="mt-2 text-sm text-[var(--muted)]">Kompatibel mit Google Authenticator, Microsoft Authenticator und anderen TOTP-Apps.</p>
         <button onClick={enableTotp} disabled={busy || password.length < 12} className="mt-4 rounded-xl border border-[var(--line)] px-4 py-3 font-semibold disabled:opacity-50">Authenticator einrichten</button>
-        {qr && <div className="mt-4"><Image src={qr} alt="QR-Code zur Einrichtung der Authenticator-App" width={208} height={208} unoptimized className="h-52 w-52 rounded-xl border p-2"/><p className="mt-2 text-xs text-[var(--muted)]">Den QR-Code vertraulich behandeln. Er enthält das TOTP-Geheimnis.</p><label className="mt-3 block text-sm font-medium">6-stelliger Code<input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} className="mt-1 w-full rounded-xl border border-[var(--line)] px-3 py-3"/></label><button onClick={verifyTotp} disabled={busy || code.length !== 6} className="mt-3 rounded-xl bg-[var(--action)] px-4 py-3 font-semibold text-white disabled:opacity-50">Authenticator bestätigen</button></div>}
+        {qr && <div className="mt-4">
+          {/* eslint-disable-next-line @next/next/no-img-element -- generated in the browser */}
+          <img src={qr} alt="QR-Code zur Einrichtung der Authenticator-App" width={208} height={208} className="h-52 w-52 rounded-xl border p-2"/><p className="mt-2 text-xs text-[var(--muted)]">Den QR-Code vertraulich behandeln. Er enthält das TOTP-Geheimnis.</p><label className="mt-3 block text-sm font-medium">6-stelliger Code<input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} className="mt-1 w-full rounded-xl border border-[var(--line)] px-3 py-3"/></label><button onClick={verifyTotp} disabled={busy || code.length !== 6} className="mt-3 rounded-xl bg-[var(--action)] px-4 py-3 font-semibold text-white disabled:opacity-50">Authenticator bestätigen</button></div>}
       </section>
       <section className="mt-4 rounded-2xl border border-[var(--line)] bg-white p-5">
         <h2 className="text-lg font-bold">E-Mail-Einmalcodes</h2>
