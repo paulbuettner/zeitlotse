@@ -56,6 +56,13 @@ describe("password login", () => {
     expect((await signIn(other.email)).status).toBe(200);
   });
 
+  it("does not forget failed logins after a body of the wrong shape", async () => {
+    const user = await createUser();
+    await Promise.all(Array.from({ length: 99 }, () => signIn(user.email, "falsches-passwort-123")));
+    expect((await authRequest("/sign-in/email", { email: user.email, password: 1 })).status).toBe(400);
+    expect((await signIn(user.email)).status).toBe(429);
+  });
+
   it("forgets failed logins only after the right password, not after a refused origin", async () => {
     const user = await createUser();
     const unconfirmed = await createUser();
@@ -80,6 +87,17 @@ describe("password login", () => {
 });
 
 describe("password checks of a signed-in session", () => {
+  it("keep their limit after a body of the wrong shape, which also signs nobody out", async () => {
+    const user = await createUser();
+    const other = await signIn(user.email);
+    const guess = () => authRequest("/change-password", { currentPassword: "falsches-passwort-123", newPassword: PASSWORD + "2" }, { cookie: user.cookie });
+    for (let count = 0; count < 4; count++) expect((await guess()).status).toBe(400);
+    expect((await authRequest("/change-password", { currentPassword: 1, newPassword: PASSWORD + "2" }, { cookie: user.cookie })).status).toBe(400);
+    expect((await guess()).status).toBe(429);
+    expect((await authRequest("/two-factor/verify-totp", { code: 1 }, { cookie: user.cookie })).status).toBe(400);
+    expect((await call(sessions.GET, { ...user, cookie: other.cookie }, "GET")).status).toBe(200);
+  });
+
   it("cannot be used to guess the password", async () => {
     const user = await createUser();
     const open = new Request(ORIGIN + "/api/auth/verify-password", { method: "POST", headers: { "Content-Type": "application/json", Origin: ORIGIN, Cookie: user.cookie }, body: JSON.stringify({ password: PASSWORD }) });

@@ -29,6 +29,8 @@ export const changeProfile = writeRoute({
   // A new address has to be confirmed at the next sign-in like any other.
   try { await client.query("UPDATE app_users SET name = $2, email = $3, email_verified = email_verified AND NOT $4, updated_at = now() WHERE id = $1", [userId, next.name, next.email, moved]); }
   catch (error) { throw isDuplicate(error) ? new ApiError(EMAIL_TAKEN) : error; }
+  // Links already sent to the old mailbox would still set a new password.
+  if (moved) await client.query("DELETE FROM verification WHERE value = $1", [userId]);
   await audit(client, userId, { action: "employer.person_changed", entityType: "app_user", entityId: userId, details: { previous: current, ...next } });
   // Whoever controls the new mailbox could reset the password, so the old one is told.
   if (moved) void sendMail(current.email, renderMail({

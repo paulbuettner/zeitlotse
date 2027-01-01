@@ -46,7 +46,8 @@ export function remark(day: Day | undefined, detail: DayDetail | undefined, hour
   if (day?.status === "missing") parts.push("ohne Buchung");
   if (detail && detail.intervals.length > MAX_INTERVALS) parts.push(detail.intervals.length + " Buchungen, gezeigt sind die erste und die letzte Zeit");
   if (detail?.note) parts.push(detail.note);
-  return parts.join(", ");
+  // Line breaks in a note would stretch one row over several pages and keep the server busy.
+  return parts.join(", ").replace(/\s+/g, " ");
 }
 
 const signed = (minutes: number, hours: Hours) => (minutes > 0 ? "+" : "") + hours(minutes);

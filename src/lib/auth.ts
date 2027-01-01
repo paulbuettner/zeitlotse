@@ -10,7 +10,7 @@ import { pool } from "@/lib/db-pool";
 import { applyAccountDefaults } from "@/server/account-defaults";
 import { getAdminSettings, getRuntimeSmtpConfig } from "@/server/admin-settings";
 import { renderMail } from "@/lib/mail-layout";
-import { sendMail } from "@/server/mail";
+import { errorCode, sendMail } from "@/server/mail";
 import { AttemptLimiter } from "@/server/attempt-limiter";
 import { endPushOfSessions } from "@/server/push";
 import { authPolicy } from "@/lib/auth-policy";
@@ -111,12 +111,13 @@ export const auth = betterAuth({
       if (!(await getRuntimeSmtpConfig()) || !mayMail("verify", user.email)) return;
       const link = new URL(url);
       link.searchParams.set("callbackURL", "/email-confirmed");
-      await sendMail(user.email, renderMail({
+      // Not awaited: the duration or an error would reveal that an unconfirmed account exists.
+      void sendMail(user.email, renderMail({
         subject: "E-Mail-Adresse bestätigen", title: "Willkommen bei Zeitlotse",
         text: ["Bestätige deine E-Mail-Adresse, dann kannst du dich anmelden und loslegen."],
         action: { label: "E-Mail-Adresse bestätigen", url: link.href },
         note: "Wenn du dich nicht registriert hast, ignoriere diese Nachricht.",
-      }));
+      })).catch((error) => console.error("[Zeitlotse] Bestätigungsmail nicht verschickt:", errorCode(error)));
     },
     sendOnSignUp: true,
     // An expired link is replaced as soon as the person signs in with the right password.

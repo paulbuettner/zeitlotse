@@ -13,7 +13,7 @@ export const GET = readRoute("Zugriffe konnten nicht geladen werden.", async ({ 
          row_number() OVER (PARTITION BY action = 'employer.viewed' ORDER BY max(created_at) DESC) AS position
        FROM (
          SELECT a.action, a.entity_type, a.reason, a.created_at, a.actor_user_id, a.details->>'actorName' AS actor, (a.created_at AT TIME ZONE u.timezone)::date AS viewed_on,
-           COALESCE(a.details->>'localDate', left(a.details->>'startsAt', 10)) AS day, a.details->>'year' AS year,
+           COALESCE(a.details->>'localDate', ((a.details->>'startsAt')::timestamptz AT TIME ZONE u.timezone)::date::text) AS day, a.details->>'year' AS year,
            COALESCE(a.details->>'from', a.details->>'startsOn', a.details->>'validFrom') AS "from", COALESCE(a.details->>'to', a.details->>'endsOn') AS "to",
            -- A change is always listed on its own.
            CASE WHEN a.action = 'employer.viewed' THEN NULL ELSE a.id END AS single

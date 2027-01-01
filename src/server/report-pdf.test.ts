@@ -70,6 +70,7 @@ describe("PDF time sheet", () => {
     expect(remark({ ...closed("2026-12-01"), status: "open" }, { ...none, kind: "vacation" }, formatMinutes)).toBe("Urlaub, noch offen");
     expect(remark(closed("2026-12-01"), { ...none, standbyMinutes: 900 }, formatMinutes)).toBe("Bereitschaft 15:00 h");
     expect(remark(closed("2026-12-01"), { ...none, kind: "vacation", halfDay: true, note: "Homeoffice" }, formatMinutes)).toBe("Urlaub halbtags, Homeoffice");
+    expect(remark(closed("2026-12-01"), { ...none, note: "a\n\n\nb" }, formatMinutes)).toBe("a b");
     expect(remark(undefined, undefined, formatMinutes)).toBe("");
   });
 });

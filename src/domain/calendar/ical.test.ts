@@ -47,6 +47,13 @@ describe("iCal import", () => {
     }
   }, 20_000);
 
+  it("stops after a few seconds even if every single date is expensive", () => {
+    const costly = "DTSTART;VALUE=DATE:19900101\nRRULE:FREQ=MONTHLY;BYDAY=MO;BYSETPOS=300";
+    const started = Date.now();
+    expect(parseCalendar(calendar(...Array.from({ length: 1000 }, (_, index) => "UID:" + index + "\n" + costly)), "Europe/Berlin", "2027-01-01", "2027-12-31").truncated).toBe(true);
+    expect(Date.now() - started).toBeLessThan(4_500);
+  }, 10_000);
+
   it("does not multiply events and exceptions with the same id", () => {
     const same = (count: number, exception = "") => Array.from({ length: count }, () => "UID:a\nDTSTART:20270101T080000Z" + exception);
     expect(parseCalendar(calendar(...same(500), ...same(500, "\nRECURRENCE-ID:20270101T080000Z")), "Europe/Berlin", "2027-01-01", "2027-12-31").truncated).toBe(true);

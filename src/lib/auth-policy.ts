@@ -1,5 +1,5 @@
 import type { BetterAuthPlugin } from "better-auth";
-import { APIError, createAuthMiddleware, getIP, getSessionFromCtx } from "better-auth/api";
+import { APIError, createAuthMiddleware, getIP, getSessionFromCtx, isAPIError } from "better-auth/api";
 import { pool } from "@/lib/db-pool";
 import { getRuntimeSmtpConfig } from "@/server/admin-settings";
 import { AttemptLimiter } from "@/server/attempt-limiter";
@@ -37,13 +37,16 @@ function accountKey(body: unknown): string | null {
 
 const clientKey = (key: string, ctx: Parameters<typeof getSessionFromCtx>[0]) => key + "|" + (ctx.headers && getIP(ctx.headers, ctx.context.options) || "");
 
-/** Must be registered after the two-factor plugin, because it narrows that plugin's response. */
 /** All other devices were signed out. This one may have got a new session in place of the previous one. */
 async function keepPushOf({ user, session }: { user: { id: string }; session: { id: string } }, previousId?: string) {
   if (previousId) await pool.query("UPDATE push_subscriptions SET session_id = $3 WHERE user_id = $1 AND session_id = $2", [user.id, previousId, session.id]);
   await endPushOfSessions(pool, user.id, { keep: session.id });
 }
 
+/**
+ * Must be registered after the two-factor plugin, because it narrows that plugin's response.
+ * Failures are recognised with isAPIError, never with instanceof: a body of the wrong shape is refused with another class and would count as success.
+ */
 export function authPolicy() {
   return {
     id: "zeitlotse-policy",
@@ -153,7 +156,7 @@ export function authPolicy() {
         {
           matcher: (ctx) => PASSWORD_CHECK_PATHS.has(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
-            if (ctx.context.returned instanceof APIError) return;
+            if (isAPIError(ctx.context.returned)) return;
             const session = ctx.context.session ?? await getSessionFromCtx(ctx);
             if (session) passwordChecks.clear(session.user.id);
           }),
@@ -163,7 +166,7 @@ export function authPolicy() {
           handler: createAuthMiddleware(async (ctx) => {
             const key = accountKey(ctx.body);
             const returned = ctx.context.returned as { twoFactorRedirect?: boolean; twoFactorMethods?: string[] } | APIError | undefined;
-            const failed = returned instanceof APIError;
+            const failed = isAPIError(returned);
             // This error comes after the right password. Others, e.g. for a foreign origin, come before it is checked.
             if (key && (!failed || returned.body?.code === "EMAIL_NOT_VERIFIED")) {
               passwordFailures.clear(clientKey(key, ctx));
@@ -179,7 +182,7 @@ export function authPolicy() {
           // Sessions opened before an MFA change must not outlive it.
           matcher: (ctx) => MFA_CHANGE_PATHS.has(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
-            if (ctx.context.returned instanceof APIError) return;
+            if (isAPIError(ctx.context.returned)) return;
             // Without a previous session cookie this is a login challenge, not a settings change.
             const previous = await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret);
             if (!previous) return;
@@ -196,7 +199,7 @@ export function authPolicy() {
           // Without a new session the other devices were not signed out.
           matcher: (ctx) => ctx.path === "/change-password",
           handler: createAuthMiddleware(async (ctx) => {
-            if (ctx.context.newSession && !(ctx.context.returned instanceof APIError)) await keepPushOf(ctx.context.newSession, ctx.context.session?.session.id);
+            if (ctx.context.newSession && !isAPIError(ctx.context.returned)) await keepPushOf(ctx.context.newSession, ctx.context.session?.session.id);
           }),
         },
       ],

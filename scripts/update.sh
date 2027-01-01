@@ -62,7 +62,7 @@ main() {
   mkdir -p backups && chmod 700 backups
   # The web interface and the command line must not update at the same time.
   exec 9> backups/.update.lock
-  flock -n 9 || fail "Es läuft bereits ein Update."
+  flock -n 9 || fail "Es läuft bereits ein Update oder Backup. Versuche es danach erneut."
 
   branch="$(git branch --show-current)"
   [[ "$branch" == "main" ]] || fail "Update nur auf dem Branch main möglich (aktuell: $branch)."

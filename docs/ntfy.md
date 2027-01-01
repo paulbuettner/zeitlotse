@@ -55,8 +55,7 @@ Das angezeigte Token (`tk_…`) trägst du beim Einrichten in Zeitlotse ein. Es 
 ## Wenn nichts ankommt
 
 - **„Der ntfy-Server erlaubt das Senden an dieses Thema nicht“:** Das Token fehlt, ist abgelaufen oder hat keine Schreibrechte.
-- **„Die Adresse führt in ein privates Netz“:** siehe [Eigener ntfy-Server](#eigener-ntfy-server).
-- **„Der ntfy-Server ist nicht erreichbar“:** Adresse prüfen und ob der Zeitlotse-Server ausgehend auf Port 443 zugreifen darf.
+- **„Der ntfy-Server ist nicht erreichbar“:** Adresse prüfen und ob der Zeitlotse-Server ausgehend auf Port 443 zugreifen darf. Adressen in privaten Netzen sind nicht möglich, siehe [Eigener ntfy-Server](#eigener-ntfy-server).
 - **Test gesendet, aber nichts auf dem Handy:** Thema und Server in der App Zeichen für Zeichen vergleichen und die Mitteilungen für ntfy im Handy erlauben.
 - **Nachrichten kommen auf Android verspätet:** in der ntfy-App für das Abo die sofortige Zustellung („Instant delivery“) einschalten.
 - **Der Test kommt an, echte Hinweise nicht:** prüfen, ob das Ereignis eingeschaltet und gespeichert ist.

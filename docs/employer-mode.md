@@ -216,7 +216,7 @@ Die Regeln 1 bis 4 gehören als reine Funktion nach `src/domain/`. Prüfung, Pro
 Empfohlen wird die vorhandene Tabelle `audit_events`: `user_id` ist die betroffene, `actor_user_id` die zugreifende Person. Für die App-Datenbankrolle ist sie bereits nur anfügbar.
 
 - **Inhalt:** Bereich (zum Beispiel Auswertung, Urlaub, PDF), Zeitraum, Zeitpunkt und Name der zugreifenden Person zu diesem Zeitpunkt. Der Name ist nötig, weil `actor_user_id` beim Löschen ihres Kontos leer wird. Keine abgerufenen Werte.
-- **Änderungen:** vorheriger und neuer Wert, Person, Zeitpunkt und eine Begründung, wenn erfasste Zeiten, abgeschlossene Tage oder der Saldo betroffen sind. Erfasste Zeiten verschwinden so nie unbemerkt.
+- **Änderungen:** vorheriger und neuer Wert, Person, Zeitpunkt und eine Begründung, wenn erfasste Zeiten, abgeschlossene Tage oder der Saldo betroffen sind. Erfasste Zeiten verschwinden so nie unbemerkt. Entfernt eine Änderung einen privaten Text, den der Arbeitgeber nicht sieht, steht das ohne den Text im Protokoll.
 - **Übersichten** mit Zeitdaten mehrerer Personen erzeugen einen Eintrag je Person. Eine reine Namensliste ohne Zeitdaten nicht.
 - **Anzeige:** Gleiche Zugriffe eines Tages werden zusammengefasst, gespeichert bleibt jeder einzelne.
 - **Ebenfalls sichtbar:** Ernennung und Entzug von Administratoren, Moduswechsel sowie Sperren, Abmelden und Rollenänderungen am eigenen Konto.

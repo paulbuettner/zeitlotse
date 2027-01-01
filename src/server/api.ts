@@ -158,6 +158,10 @@ export function readRoute(failed: string, handler: ReadHandler) {
   return Object.assign(route, { failed, handler });
 }
 
+/** The employer never sees a private text, so the log has to say when a change of theirs removed one. It must not repeat the text. */
+export const lostPrivateText = (employer: EmployerView | undefined, row: { description: string | null; description_private: boolean }) =>
+  employer && row.description_private && row.description ? { privateTextRemoved: true } : {};
+
 type AuditEvent = { action: string; entityType: string; entityId?: string | null; reason?: string; details?: Record<string, unknown> };
 
 /** Writes the audit entry in the same transaction as the change itself. */

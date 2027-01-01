@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { calendarDateSchema } from "@/lib/date-validation";
-import { ApiError, audit, writeRoute } from "@/server/api";
+import { ApiError, audit, lostPrivateText, writeRoute } from "@/server/api";
 import { assertDaysOpen, ensureWorkday, removeEmptyWorkdays, reopenWorkdays } from "@/server/workdays";
 
 export const runtime = "nodejs";
@@ -33,15 +33,15 @@ export const PATCH = writeRoute({ schema: updateSchema, invalid: "Ungültige Ber
   await removeEmptyWorkdays(client, userId, current.local_date, current.local_date);
   const { id, ...details } = value;
   const previous = { localDate: current.local_date, durationMinutes: current.duration_minutes, creditMinutes: current.credit_minutes };
-  await audit(client, userId, { action: "standby.updated", entityType: "standby_day", entityId: id, details: { previous, ...details } });
+  await audit(client, userId, { action: "standby.updated", entityType: "standby_day", entityId: id, details: { previous, ...details, ...(!keepText && lostPrivateText(employer, current)) } });
   return { body: { success: true } };
 });
 
-export const DELETE = writeRoute({ schema: z.object({ id: z.string().uuid() }), invalid: "Ungültige Bereitschaft.", failed: "Bereitschaft konnte nicht gelöscht werden." }, async ({ client, userId, value: { id } }) => {
-  const removed = (await client.query("DELETE FROM standby_days WHERE id = $1 AND user_id = $2 RETURNING local_date, duration_minutes, credit_minutes", [id, userId])).rows[0];
+export const DELETE = writeRoute({ schema: z.object({ id: z.string().uuid() }), invalid: "Ungültige Bereitschaft.", failed: "Bereitschaft konnte nicht gelöscht werden." }, async ({ client, userId, value: { id }, employer }) => {
+  const removed = (await client.query("DELETE FROM standby_days WHERE id = $1 AND user_id = $2 RETURNING local_date, duration_minutes, credit_minutes, description, description_private", [id, userId])).rows[0];
   if (!removed) throw new ApiError("Bereitschaft nicht gefunden.", 404);
   const reopenedDates = removed.credit_minutes ? await reopenWorkdays(client, userId, removed.local_date, removed.local_date, "Bereitschaft gelöscht") : [];
   await removeEmptyWorkdays(client, userId, removed.local_date, removed.local_date);
-  await audit(client, userId, { action: "standby.deleted", entityType: "standby_day", entityId: id, details: { localDate: removed.local_date, durationMinutes: removed.duration_minutes, creditMinutes: removed.credit_minutes } });
+  await audit(client, userId, { action: "standby.deleted", entityType: "standby_day", entityId: id, details: { localDate: removed.local_date, durationMinutes: removed.duration_minutes, creditMinutes: removed.credit_minutes, ...lostPrivateText(employer, removed) } });
   return { body: { success: true, reopenedDates } };
 });

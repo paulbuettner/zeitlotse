@@ -96,6 +96,8 @@ new_sql >/dev/null <<'SQL'
 DELETE FROM "session";
 DELETE FROM verification;
 DO $$ BEGIN IF to_regclass('account_invitations') IS NOT NULL THEN DELETE FROM account_invitations; END IF; END $$;
+-- Otherwise a lost device that was signed out since then would receive messages again.
+DO $$ BEGIN IF to_regclass('push_subscriptions') IS NOT NULL THEN DELETE FROM push_subscriptions; END IF; END $$;
 SQL
 LOCKS_KNOWN=1
 LOCKED=""
@@ -150,10 +152,10 @@ printf 'REVOKE CONNECT ON DATABASE "%s" FROM PUBLIC;\n' "$OLD_DB" | admin_sql >/
 printf 'SELECT format($$REVOKE CONNECT ON DATABASE %%I FROM zeitlotse_app$$, $$%s$$) WHERE EXISTS (SELECT 1 FROM pg_roles WHERE rolname = $$zeitlotse_app$$) \\gexec\n' "$OLD_DB" | admin_sql >/dev/null || true
 
 echo "Wiederherstellung abgeschlossen."
-echo "Alle Personen müssen sich neu anmelden."
+echo "Alle Personen müssen sich neu anmelden und Push-Nachrichten auf ihren Geräten neu einschalten."
 if [[ "$LOCKS_KNOWN" -eq 1 ]]; then echo "Heute gesperrte Konten bleiben gesperrt."
 else echo "ACHTUNG: Welche Konten heute gesperrt sind, war aus der bisherigen Datenbank nicht lesbar. Prüfe die Sperren unter Administration → Nutzerverwaltung." >&2; fi
 echo "Einladungen aus dem Backup sind ungültig. Sende offene Einladungen unter Mitarbeitende erneut."
-echo "Bitte prüfen: Es gelten wieder Passwörter, Passkeys und Administratorrechte vom Zeitpunkt des Backups, und seitdem gelöschte Konten sind wieder da."
+echo "Bitte prüfen: Es gelten wieder Passwörter, Passkeys, ntfy-Adressen und Administratorrechte vom Zeitpunkt des Backups, und seitdem gelöschte Konten sind wieder da."
 echo "Der vorherige Stand liegt noch in der Datenbank \"$OLD_DB\". Nach deiner Prüfung kannst du ihn löschen:"
 echo "docker compose exec db sh -c 'dropdb -U \"\$POSTGRES_USER\" \"$OLD_DB\"'"

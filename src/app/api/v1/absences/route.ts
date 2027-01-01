@@ -3,7 +3,7 @@ import { z } from "zod";
 import { absenceKinds, type AbsenceKind } from "@/domain/calendar/entries";
 import { addDays, daysBetween } from "@/domain/time/calendar";
 import { calendarDateSchema } from "@/lib/date-validation";
-import { ApiError, audit, writeRoute } from "@/server/api";
+import { ApiError, audit, lostPrivateText, writeRoute } from "@/server/api";
 import { assertDaysOpen, assertNoDayConflict, calculateDays, ensureWorkday, removeEmptyWorkdays, reopenWorkdays } from "@/server/workdays";
 
 export const runtime = "nodejs";
@@ -67,11 +67,11 @@ export const PATCH = writeRoute({ schema: updateSchema, invalid: "Ungültige Abw
   )).rows[0];
   await ensureWorkdays(client, userId, next);
   await removeEmptyWorkdays(client, userId, previous.startsOn, previous.endsOn);
-  await audit(client, userId, { action: "absence.updated", entityType: "absence", entityId: value.id, details: { previous, ...next } });
+  await audit(client, userId, { action: "absence.updated", entityType: "absence", entityId: value.id, details: { previous, ...next, ...(!keepText && lostPrivateText(employer, absence)) } });
   return { body: updated };
 });
 
-export const DELETE = writeRoute({ schema: idSchema, invalid: "Ungültige Abwesenheits-ID.", failed: "Abwesenheit konnte nicht gelöscht werden." }, async ({ client, userId, value }) => {
+export const DELETE = writeRoute({ schema: idSchema, invalid: "Ungültige Abwesenheits-ID.", failed: "Abwesenheit konnte nicht gelöscht werden." }, async ({ client, userId, value, employer }) => {
   const absence = (await client.query("SELECT * FROM absences WHERE user_id = $1 AND id = $2 FOR UPDATE", [userId, value.id])).rows[0];
   if (!absence) throw new ApiError("Abwesenheit nicht gefunden.", 404);
   const reopenedDates = absence.status === "cancelled" ? [] : await reopenWorkdays(client, userId, absence.starts_on, absence.ends_on, "Abwesenheit gelöscht");
@@ -79,7 +79,7 @@ export const DELETE = writeRoute({ schema: idSchema, invalid: "Ungültige Abwese
   await removeEmptyWorkdays(client, userId, absence.starts_on, absence.ends_on);
   await audit(client, userId, {
     action: "absence.deleted", entityType: "absence", entityId: value.id,
-    details: { absenceType: absence.absence_type, startsOn: absence.starts_on, endsOn: absence.ends_on, status: absence.status, halfDay: absence.half_day, partialCreditMinutes: absence.partial_credit_minutes },
+    details: { absenceType: absence.absence_type, startsOn: absence.starts_on, endsOn: absence.ends_on, status: absence.status, halfDay: absence.half_day, partialCreditMinutes: absence.partial_credit_minutes, ...lostPrivateText(employer, absence) },
   });
   return { body: { success: true, reopenedDates } };
 });

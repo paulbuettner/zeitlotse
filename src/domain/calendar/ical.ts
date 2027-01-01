@@ -8,6 +8,8 @@ const MAX_EVENTS = 400;
 const MAX_STEPS = 20_000;
 /** Dates tried while looking for the next one of a series. */
 const MAX_SEARCH = 200_000;
+/** Some rules cost far more per date than others, and reading happens while the page waits. */
+const MAX_MILLISECONDS = 3_000;
 /** One entry covers at most this many days. Longer events cannot be imported and could stretch over thousands of years. */
 const MAX_DAYS = 367;
 
@@ -28,10 +30,11 @@ export type ImportedEvent = {
  */
 class SearchLimit extends Error {}
 let searched = 0;
+let deadline = 0;
 const iteratorType = ICAL.RecurIterator.prototype as unknown as { check_contracting_rules(): boolean };
 const checkRules = iteratorType.check_contracting_rules;
 iteratorType.check_contracting_rules = function () {
-  if (++searched > MAX_SEARCH) throw new SearchLimit();
+  if (++searched > MAX_SEARCH || Date.now() > deadline) throw new SearchLimit();
   return checkRules.call(this);
 };
 
@@ -69,6 +72,7 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
   const events: ImportedEvent[] = [];
   let steps = 0;
   searched = 0;
+  deadline = Date.now() + MAX_MILLISECONDS;
   let truncated = false;
 
   const add = (event: ICAL.Event, start: ICAL.Time, end: ICAL.Time) => {
@@ -86,7 +90,7 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
       const own = exceptions.get(component.getFirstPropertyValue("uid")) ?? [];
       // Many events with the same id and many exceptions would multiply.
       steps += own.length;
-      if (steps > MAX_STEPS) { truncated = true; break; }
+      if (steps > MAX_STEPS || Date.now() > deadline) { truncated = true; break; }
       const event = new ICAL.Event(component, { exceptions: own, strictExceptions: false });
       if (!event.startDate) continue;
       if (!event.isRecurring()) { add(event, event.startDate, event.endDate); continue; }

@@ -73,7 +73,7 @@ Versionierter Präfix: /api/v1. Schreiboperationen erhalten Idempotency Keys, we
 - Backups verwaltet ebenfalls ein Dienst auf dem Host. Die App liest nur Namen, Zeit und Größe und legt Aufträge zum Erstellen oder Löschen ab. Der Dienst nimmt nur einfache Dateinamen aus `backups/` an und löscht nie das neueste Backup.
 - Push-Adressen kommen vom Browser und werden wie iCal-Links nur über `src/server/public-fetch.ts` angesprochen. Der Inhalt ist Ende-zu-Ende für das Gerät verschlüsselt. Für ntfy gilt derselbe Weg, dort ist der Text für den Betreiber des ntfy-Servers lesbar; Server, Thema und Token liegen verschlüsselt in der Datenbank, das Einrichten verlangt das Passwort.
 - Benachrichtigungen laufen über eine Outbox und einen Worker im App-Prozess ([Details](notifications.md)). Abmeldelinks sind signiert und können nur Benachrichtigungen abschalten; `POST /api/v1/notifications/unsubscribe` ist die einzige schreibende Route unter `/api/v1` ohne Sitzung.
-- Container laufen ohne Linux-Capabilities und mit schreibgeschütztem Dateisystem.
+- App und Migration laufen ohne Linux-Capabilities und mit schreibgeschütztem Dateisystem. Die Datenbank braucht beides zum Start; sie ist nur im internen Docker-Netz erreichbar und darf keine weiteren Rechte erlangen.
 - Serverseitige Zod-Validierung; Clientdaten gelten nie als vertrauenswürdig.
 - Audit Events für relevante Änderungen.
 - Secrets ausschließlich über Umgebungsvariablen oder Secret Stores.

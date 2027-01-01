@@ -313,6 +313,12 @@ describe("what the employer changes", () => {
     expect(edited.status).toBe(200);
     expect(JSON.stringify(edited.body)).not.toContain("privat");
     expect((await pool.query("SELECT description, description_private FROM absences WHERE id = $1", [id])).rows).toEqual([{ description: "privat", description_private: true }]);
+    // Replacing it is possible, but leaves a trace without repeating the text.
+    expect((await employer("absences", "PATCH", { id, description: "Büro" })).status).toBe(200);
+    const [kept, replaced] = (await events(person, "absence.updated")).slice(-2).map((event) => event.details);
+    expect(kept.privateTextRemoved).toBeUndefined();
+    expect(replaced.privateTextRemoved).toBe(true);
+    expect(JSON.stringify(replaced)).not.toContain("privat\"");
   });
 
   it("closes a whole period and names the days it had to skip", async () => {
@@ -346,9 +352,14 @@ describe("what the employer changes", () => {
     expect((await employer("profile", "PATCH", { email })).status).toBe(400);
     expect((await employer("profile", "PATCH", { email, currentPassword: "falsch-falsch" })).status).toBe(403);
     expect((await employer("profile", "PATCH", { name: "Neuer Name", email: person.email })).status).toBe(200);
+    // A link already sent to the old mailbox must not work any longer.
+    const pending = () => pool.query("SELECT 1 FROM verification WHERE value = $1", [person.id]).then((result) => result.rowCount);
+    await authRequest("/request-password-reset", { email: person.email });
+    await expect.poll(pending).toBe(1);
     expect((await employer("profile", "PATCH", { name: "Neuer Name", email, personnelNumber: "4711", currentPassword: PASSWORD })).status).toBe(200);
     expect((await employer("profile")).body).toMatchObject({ name: "Neuer Name", email, personnel_number: "4711" });
     await expect.poll(() => mails.map((mail) => mail.to)).toContain(person.email);
+    expect(await pending()).toBe(0);
     expect((await pool.query("SELECT email_verified FROM app_users WHERE id = $1", [person.id])).rows[0].email_verified).toBe(false);
     expect((await employer("profile", "PATCH", { email: admin.email, currentPassword: PASSWORD })).status).toBe(409);
   });
