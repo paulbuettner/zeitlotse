@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHours, useTimeFormat } from "@/components/time-format";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -55,6 +55,8 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const [message, setMessage] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const latestLoad = useRef(0);
   const [busy, setBusy] = useState(false);
   /** The app shortcut this page was opened with, until it is confirmed or dismissed. */
   const [shortcut, setShortcut] = useState(opened);
@@ -65,24 +67,35 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
   const [closing, setClosing] = useState(false);
   const [queue, setQueue] = useState<PendingClockAction[]>([]);
 
-  const refresh = useCallback(async () => {
+  /** False when the current state could not be loaded. */
+  const refresh = useCallback(async (): Promise<boolean> => {
     // Offline, the last known state plus the local queue is all there is; that is not an error.
-    if (!navigator.onLine) { setLoading(false); return; }
+    if (!navigator.onLine) { setLoading(false); return true; }
+    // A slow answer from before a booking must not bring back the old state.
+    const request = ++latestLoad.current;
     try {
       const response = await fetch("/api/v1/clock", { cache: "no-store" });
-      if (response.status === 401) { router.replace(withShortcut("/login", readShortcut(new URLSearchParams(window.location.search).get("stempeln")))); return; }
-      if (!response.ok) throw new Error("Dein Überblick konnte nicht geladen werden.");
+      if (response.status === 401) { router.replace(withShortcut("/login", readShortcut(new URLSearchParams(window.location.search).get("stempeln")))); return true; }
+      if (!response.ok) throw new Error();
       const data = (await response.json()) as Snapshot;
+      if (request !== latestLoad.current) return true;
       // Someone else signed in in another tab: this page would show and book for the wrong person.
-      if (data.account_id !== userId) { window.location.reload(); return; }
+      if (data.account_id !== userId) { window.location.reload(); return true; }
       setClockOffset(Math.round((Date.now() - new Date(data.server_time).getTime()) / 60_000));
       setSnapshot(data);
-      const today = new Intl.DateTimeFormat("en-CA", { timeZone: data.timezone || "Europe/Berlin" }).format(new Date());
-      const from = today.slice(0, 7) + "-01";
-      const overview = await fetch("/api/v1/summary?from=" + from + "&to=" + today, { cache: "no-store" });
-      if (overview.ok) setSummary((await overview.json()) as Summary);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Verbindung fehlgeschlagen.");
+      // Clocking in need not wait for the figures of the month.
+      setLoading(false);
+      const from = data.today.slice(0, 7) + "-01";
+      const overview = await fetch("/api/v1/summary?from=" + from + "&to=" + data.today, { cache: "no-store" });
+      const loaded = overview.ok ? (await overview.json()) as Summary : null;
+      if (request !== latestLoad.current) return true;
+      if (loaded) setSummary(loaded);
+      setLoadError("");
+      return true;
+    } catch {
+      if (request !== latestLoad.current) return true;
+      setLoadError("Die Anzeige konnte nicht aktualisiert werden. Zeitlotse versucht es gleich noch einmal.");
+      return false;
     } finally {
       setLoading(false);
     }
@@ -98,7 +111,14 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
 
   useEffect(() => {
     const retry = () => { if (navigator.onLine) void synchronize().catch(() => setMessage("Offline-Buchungen konnten nicht gelesen werden.")); };
-    void Promise.resolve().then(async () => { await refresh(); setQueue(await listPendingClockActions(userId)); retry(); }).catch(() => undefined);
+    void Promise.resolve().then(async () => {
+      // The queue first: a tap right after loading must join the bookings that already wait.
+      const waiting = await listPendingClockActions(userId).catch(() => []);
+      setQueue(waiting);
+      await refresh();
+      // Not for a booking made meanwhile: that one is already on its way.
+      if (waiting.length) retry();
+    }).catch(() => undefined);
     const onServiceWorkerMessage = (event: MessageEvent<{ type?: string; synced?: number }>) => {
       if (event.data?.type !== "ZEITLOTSE_SYNC_COMPLETE") return;
       if (event.data.synced) setMessage(event.data.synced + " Offline-Buchung(en) im Hintergrund synchronisiert.");
@@ -142,7 +162,7 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
         return;
       }
       const { outcome, error, status } = await bookClockAction(event, userId);
-      if (outcome === "booked") { await refresh(); return; }
+      if (outcome === "booked") { if (!await refresh()) setMessage("Deine Buchung ist gespeichert."); return; }
       if (outcome === "waiting") {
         setQueue(await listPendingClockActions(userId));
         setMessage(!status ? "Verbindung unterbrochen. Buchung wurde lokal gespeichert."
@@ -173,7 +193,8 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
 
   async function closeDay() {
     const timezone = snapshot?.timezone || "Europe/Berlin";
-    const localDate = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date());
+    // By the clock of the server, in case the one of this device is wrong.
+    const localDate = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date(Date.now() - clockOffset * 60_000));
     if (!window.confirm("Möchtest du den heutigen Arbeitstag wirklich abschließen? Danach sind normale Zeitbuchungen für diesen Tag gesperrt.")) return;
     setClosing(true);
     setMessage("");
@@ -261,6 +282,7 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
           {snapshot && <div className="mt-4"><DayNote localDate={snapshot.today} note={snapshot.note} onSaved={(date, note) => setSnapshot((current) => current?.today === date ? { ...current, note } : current)} /></div>}
           {limitWarning && <p role="status" className="zeit-feedback">{limitWarning}</p>}
           {message && <p role="status" className="zeit-feedback">{message}</p>}
+          {loadError && <p role="status" className="zeit-feedback">{loadError}</p>}
           {Math.abs(clockOffset) >= 3 && <p role="status" className="zeit-feedback">Die Uhr dieses Geräts geht {Math.abs(clockOffset)} Minuten {clockOffset > 0 ? "vor" : "nach"}. Buchungen ohne Verbindung hätten dadurch eine falsche Zeit. Stelle die Uhr bitte richtig.</p>}
           {waiting.length > 0 && <p role="status" className="zeit-feedback">{waiting.length} Buchung(en) warten auf die Übertragung.</p>}
           {refused.length > 0 && <div role="alert" className="zeit-feedback">
@@ -275,7 +297,7 @@ export function Dashboard({ userId, shortcut: opened }: { userId: string; shortc
           <div className="zeit-entry-list">
             {snapshot?.recent_entries?.length ? snapshot.recent_entries.slice(0, 6).map((entry) => <div key={entry.id} className="zeit-entry"><span className={"zeit-entry-marker " + (entry.entry_type === "work" ? "work" : "break")} /><div className="zeit-entry-main"><strong>{entry.entry_type === "work" ? "Arbeitszeit" : "Pause"}</strong><small>{formatDay(entry.starts_at, snapshot.timezone)}</small></div><div className="zeit-entry-time"><strong>{formatTime(entry.starts_at, snapshot.timezone)} – {entry.ends_at ? formatTime(entry.ends_at, snapshot.timezone) : "läuft"}</strong><small>{entry.ends_at ? "Erfasst" : "Offener Eintrag"}</small></div></div>) : <div className="zeit-empty"><span><Icon name="calendar" size={22} /></span><strong>Noch ist es ruhig.</strong><p>Deine Buchungen erscheinen hier, sobald du startest.</p></div>}
           </div>
-          <a href="/reports" className="zeit-text-link">Zum vollständigen Journal <Icon name="arrow" size={15} /></a>
+          <Link href="/reports" prefetch={false} className="zeit-text-link">Zum vollständigen Journal <Icon name="arrow" size={15} /></Link>
         </section>
       </div>
 

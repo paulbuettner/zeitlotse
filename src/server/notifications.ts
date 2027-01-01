@@ -1,6 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import { addDays } from "@/domain/time/calendar";
-import { balanceZone, entersZone, isOpenTooLong, localClock, missingDays, MISSING_DAY_LOOKBACK, type BalanceZone, type NotificationEvent } from "@/domain/notification/rules";
+import { MISSING_DAY_HOUR, balanceZone, entersZone, isOpenTooLong, localClock, missingDays, MISSING_DAY_LOOKBACK, type BalanceZone, type NotificationEvent } from "@/domain/notification/rules";
 import { pool } from "@/lib/db-pool";
 import { withUserTransaction } from "@/server/api";
 import { calculateDays, loadTodayProgress, type TodayProgress } from "@/server/workdays";
@@ -65,7 +65,9 @@ export async function enqueueNotification(client: PoolClient, userId: string, ev
   const result = await client.query(
     `INSERT INTO notification_outbox AS o (user_id, event, local_date, subscription_id)
      SELECT s.user_id, $2, $3::date, target.id FROM notification_settings s
-     CROSS JOIN LATERAL (SELECT NULL::uuid AS id WHERE s.email AND $4::boolean UNION ALL SELECT id FROM push_subscriptions p WHERE p.user_id = s.user_id) target
+     CROSS JOIN LATERAL (SELECT NULL::uuid AS id WHERE s.email AND $4::boolean UNION ALL SELECT id FROM push_subscriptions p WHERE p.user_id = s.user_id
+       -- Missing days are looked for a week back, also those from before the device was added.
+       AND ($2 <> 'missing_day' OR p.created_at < ($3::date + 1 + make_interval(hours => ${MISSING_DAY_HOUR})) AT TIME ZONE (SELECT timezone FROM app_users WHERE id = $1))) target
      WHERE s.user_id = $1 AND s.${switches[event]}
        AND NOT EXISTS (SELECT 1 FROM notification_outbox x WHERE x.user_id = $1 AND x.event = $2 AND x.local_date = $3::date AND x.status <> 'cancelled')
      ON CONFLICT (user_id, event, local_date, subscription_id, message_id) DO UPDATE

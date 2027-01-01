@@ -31,6 +31,8 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
   const [timeFormat, setTimeFormat] = useState<TimeFormat>(settings.defaultTimeFormat);
   const [decor, setDecor] = useState({ seasonDecor: settings.seasonDecor, holidayDecor: settings.holidayDecor });
   const [usage, setUsage] = useState(settings.operationMode);
+  /** What the server has stored. Saving twice must not ask for the same change again. */
+  const [mode, setMode] = useState(settings.operationMode);
   const [privacy, setPrivacy] = useState(settings.privacy);
   const [registration, setRegistration] = useState(settings.allowRegistration);
   const [currentPassword, setCurrentPassword] = useState("");
@@ -55,7 +57,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
   const managed = usage === "employer";
   const opens = registration && mail && !managed;
   // The same rule as on the server: only the mail server and the mode need the password.
-  const critical = (managed && settings.operationMode === "single") || (mail && (Boolean(smtpPassword) || smtp.host.trim() !== settings.smtpHost || Number(smtp.port) !== settings.smtpPort
+  const critical = (managed && mode === "single") || (mail && (Boolean(smtpPassword) || smtp.host.trim() !== settings.smtpHost || Number(smtp.port) !== settings.smtpPort
     || smtp.secure !== settings.smtpSecure || smtp.user.trim() !== settings.smtpUser || smtp.from.trim() !== settings.smtpFrom));
   const change = (value: Partial<typeof smtp>) => setSmtp({ ...smtp, ...value });
 
@@ -68,7 +70,7 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
       if (!/^[^<>]*<?[^\s@<>]+@[^\s@<>]+>?$/.test(smtp.from.trim())) return "Bitte gib eine Absenderadresse an, zum Beispiel Zeitlotse <zeit@beispiel.de>.";
     }
     if (step === 3 && (!weekMinutes || weekMinutes < 60)) return "Bitte gib die Wochenstunden zum Beispiel als 39 oder 38,5 ein.";
-    if (step === 4 && managed && !secured && settings.operationMode === "single") return "Der Arbeitgebermodus verlangt einen zweiten Faktor. Wähle hier zuerst die Einzelnutzung, richte ihn danach unter „Sicherheit“ ein und wechsle dann unter Administration → Nutzung.";
+    if (step === 4 && managed && !secured && mode === "single") return "Der Arbeitgebermodus verlangt einen zweiten Faktor. Wähle hier zuerst die Einzelnutzung, richte ihn danach unter „Sicherheit“ ein und wechsle dann unter Administration → Nutzung.";
     if (step === 4 && managed && !mail) return "Für den Arbeitgebermodus ist der E-Mail-Versand nötig. Richte ihn in Schritt 2 ein.";
     if (step === 4 && managed && missingPrivacyDetails(privacy).length) return "Bitte ergänze: " + missingPrivacyDetails(privacy).join(", ") + ".";
     if (step === 4 && (managed || opens) && privacy.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(privacy.email.trim())) return "Bitte gib eine gültige E-Mail-Adresse für die Datenschutzseite an.";
@@ -95,7 +97,10 @@ export function SetupAssistant({ settings, email, secured }: { settings: AdminSe
       completeSetup: true, ...(critical ? { currentPassword } : {}),
     } });
     // Choosing it here and confirming with the password is enough; a later change asks for a typed word as well.
-    if (managed && settings.operationMode === "single") await apiFetch("/api/v1/admin/mode", { method: "POST", body: { mode: usage, confirmation: MODE_WORDS[usage], currentPassword } });
+    if (managed && mode === "single") {
+      await apiFetch("/api/v1/admin/mode", { method: "POST", body: { mode: usage, confirmation: MODE_WORDS[usage], currentPassword } });
+      setMode(usage);
+    }
     if (mail) setPasswordStored(true);
     setTestResult("");
     setStep(6);

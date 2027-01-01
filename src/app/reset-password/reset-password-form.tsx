@@ -10,7 +10,8 @@ export function ResetPasswordForm() {
   const token = params.get("token");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
+  // Better Auth leads here with an error instead of a token when the link has expired.
+  const [message, setMessage] = useState(params.has("error") ? "Der Link ist ungültig oder abgelaufen. Fordere einen neuen an." : "");
   const [busy, setBusy] = useState(false);
 
   async function request(event: React.FormEvent<HTMLFormElement>) {

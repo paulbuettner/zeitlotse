@@ -179,7 +179,7 @@ Unter **Einstellungen → Arbeitszeitmodelle** legst du fest, wie viele Stunden 
 
 Bei einem neuen Konto wird automatisch ein Standardmodell mit 8 Stunden von Montag bis Freitag angelegt; Samstag und Sonntag haben zunächst keine Sollzeit.
 
-Arbeitszeitmodelle sind historisch. Lege für eine Änderung ein neues Modell mit einem passenden Gültigkeitsbeginn an, statt alte Zeiträume nachträglich umzuschreiben. Überlappende Gültigkeitszeiträume werden abgelehnt. Abgeschlossene Tage behalten ihre Sollzeit. Für offene Tage zählt das Modell, das beim Abschluss gilt. Nach einem befristeten Modell gilt automatisch wieder das vorherige.
+Arbeitszeitmodelle sind historisch. Lege für eine Änderung ein neues Modell mit einem passenden Gültigkeitsbeginn an, statt alte Zeiträume nachträglich umzuschreiben. Überlappende Gültigkeitszeiträume werden abgelehnt. Abgeschlossene Tage behalten ihre Sollzeit. Für offene Tage zählt das Modell, das beim Abschluss gilt. Nach einem befristeten Modell gilt automatisch wieder das vorherige. Verkürzt du ein Modell, rücken angrenzende Modelle nach, damit kein Tag ohne Sollzeit bleibt.
 
 ## Manuelle Zeitbuchungen
 

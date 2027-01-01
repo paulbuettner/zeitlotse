@@ -24,6 +24,8 @@ test("password reset page asks for an email address without disclosing account e
   await expect(page.getByRole("heading", { name: "Passwort zurücksetzen" })).toBeVisible();
   await expect(page.getByLabel("E-Mail-Adresse")).toBeVisible();
   await expect(page.getByRole("button", { name: "Reset-Link anfordern" })).toBeVisible();
+  await page.goto("/reset-password?error=INVALID_TOKEN");
+  await expect(page.getByText("Der Link ist ungültig oder abgelaufen. Fordere einen neuen an.")).toBeVisible();
 });
 
 test("first setup allows the initial admin to be created before SMTP is configured", async ({ page }) => {
@@ -37,6 +39,13 @@ test("first setup allows the initial admin to be created before SMTP is configur
   await expect(page.getByText(/SMTP richtest du anschließend in der Administration ein/)).toBeVisible();
   await expect(page.getByLabel("Einmaliger Installationscode")).toBeVisible();
   await expect(page.getByRole("button", { name: "Konto erstellen" })).toBeVisible();
+
+  // An error page of the reverse proxy must not leave the form locked.
+  await page.route("**/api/setup", (route) => route.fulfill({ status: 502, contentType: "text/html", body: "<html>Bad Gateway</html>" }));
+  for (const [label, value] of [["Name", "Test"], ["E-Mail-Adresse", "a@example.test"], ["Passwort (mindestens 12 Zeichen)", "Ein-Testpasswort-1"], ["Einmaliger Installationscode", "x"]]) await page.getByLabel(label, { exact: true }).fill(value);
+  await page.getByRole("button", { name: "Konto erstellen" }).click();
+  await expect(page.getByText(/HTTP 502/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Konto erstellen" })).toBeEnabled();
 });
 
 for (const [method, expected] of [["otp", 1], ["totp", 0]] as const) {

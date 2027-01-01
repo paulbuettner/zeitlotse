@@ -137,6 +137,17 @@ describe("target and schedules", () => {
     expect((await call(schedules.DELETE, user, "DELETE", { id: list[1].id })).status).toBe(409);
   });
 
+  it("leaves no day without a model when a period is shortened", async () => {
+    const later = await call(schedules.POST, user, "POST", schedule("Teilzeit", day(-10), day(-2), 60));
+    const change = { ...schedule("Teilzeit", day(-6), day(-4), 60), id: later.body.id };
+    expect((await call(schedules.PATCH, user, "PATCH", change)).status).toBe(200);
+    expect((await call(schedules.GET, user, "GET")).body.map((item: Record<string, unknown>) => [item.name, item.valid_from, item.valid_until])).toEqual([
+      ["Standard", day(-4), null], ["Teilzeit", day(-6), day(-4)], ["Standard", "2020-01-01", day(-6)],
+    ]);
+    expect((await closeDay(-8)).body.targetMinutes).toBe(480);
+    expect((await closeDay(-3)).body.targetMinutes).toBe(480);
+  });
+
   it("closes the gap when an unused model is deleted", async () => {
     const created = await call(schedules.POST, user, "POST", schedule("Neu", day(-3), null, 60));
     expect((await call(schedules.DELETE, user, "DELETE", { id: created.body.id })).status).toBe(200);

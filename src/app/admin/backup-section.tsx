@@ -12,15 +12,15 @@ const jobTexts: Record<BackupJob, string> = {
   unresponsive: "Der Backup-Dienst auf dem Server reagiert nicht. Prüfe ihn mit: systemctl status zeitlotse-backup-request.path",
 };
 const active = (job?: BackupJob) => job === "requested" || job === "running";
-const when = (value: string) => new Date(value).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }) + " Uhr";
 const size = (bytes: number) => bytes < 1_000_000 ? Math.max(1, Math.round(bytes / 1000)).toLocaleString("de-DE") + " KB" : (bytes / 1_000_000).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " MB";
 
-export function BackupSection() {
+export function BackupSection({ timezone }: { timezone: string }) {
   const [data, setData] = useState<BackupOverview | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const when = (value: string) => new Date(value).toLocaleString("de-DE", { timeZone: timezone, dateStyle: "medium", timeStyle: "short" }) + " Uhr";
   const job = data?.job;
   const backups = data?.backups;
   const lastBackup = data?.lastAt ? "Letztes Backup: " + when(data.lastAt) + "." : "";

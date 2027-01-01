@@ -64,8 +64,8 @@ export function EmployerClient({ timezone }: { timezone: string }) {
           if (result.skipped.length) problems.push(name + " (offen: " + result.skipped.map((day) => formatCalendarDate(day.date)).join(", ") + ")");
         } catch (error) { problems.push(name + " (" + errorText(error) + ")"); }
       }
-      if (figures) await show();
-      return closed + (closed === 1 ? " Tag" : " Tage") + " abgeschlossen." + (problems.length ? " Bitte prüfen: " + problems.join("; ") : "");
+      const note = figures ? await refreshed(show()) : "";
+      return closed + (closed === 1 ? " Tag" : " Tage") + " abgeschlossen." + (problems.length ? " Bitte prüfen: " + problems.join("; ") : "") + note;
     });
   };
 
@@ -77,8 +77,8 @@ export function EmployerClient({ timezone }: { timezone: string }) {
 
       <Section title={"Übersicht" + (staff ? " (" + staff.employees.length + ")" : "")}>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Field label="Von" type="date" value={period.from} onChange={(event) => { setPeriod({ ...period, from: event.target.value }); setFigures(null); }} />
-          <Field label="Bis" type="date" value={period.to} onChange={(event) => { setPeriod({ ...period, to: event.target.value }); setFigures(null); }} />
+          <Field label="Von" type="date" disabled={busy} value={period.from} onChange={(event) => { setPeriod({ ...period, from: event.target.value }); setFigures(null); }} />
+          <Field label="Bis" type="date" disabled={busy} value={period.to} onChange={(event) => { setPeriod({ ...period, to: event.target.value }); setFigures(null); }} />
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <button disabled={busy || !period.from || !period.to} onClick={() => void run(show)} className={secondaryButton}>Zeiten anzeigen</button>

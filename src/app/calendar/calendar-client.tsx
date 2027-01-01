@@ -26,7 +26,8 @@ const navButton = "rounded-lg border border-[var(--line)] px-3 py-2 font-semibol
 export function CalendarClient({ timezone, federalState, offered }: { timezone: string; federalState: string | null; offered: EntryKind[] }) {
   const hours = useHours();
   const { api, employer, managedBy } = useAccount();
-  const [today] = useState(() => todayIn(timezone));
+  // Read anew each time, because the app may stay open past midnight.
+  const today = todayIn(timezone);
   const [month, setMonth] = useState(today.slice(0, 7));
   const [data, setData] = useState<CalendarData>({ entries: [], days: [] });
   const [period, setPeriod] = useState<Period>({ startsOn: today, endsOn: today });

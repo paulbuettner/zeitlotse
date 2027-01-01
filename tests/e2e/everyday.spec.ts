@@ -75,6 +75,8 @@ test("correcting a day starts with its balance, and a captive portal loses no bo
   await post("/api/v1/time-entries/manual", { entryType: "work", startsAt: localDate + "T07:00:00Z", endsAt: localDate + "T07:45:00Z", reason: "E2E-Test", idempotencyKey: crypto.randomUUID() });
   expect((await post("/api/v1/workdays/close", { localDate })).status()).toBe(200);
   await page.goto("/reports");
+  // Typing before the page is ready would be undone.
+  await expect(page.getByRole("heading", { name: "Tagesjournal" })).toBeVisible();
   await page.getByLabel("Von", { exact: true }).fill(localDate);
   const balance = (await (await page.request.get("/api/v1/summary?from=" + localDate + "&to=" + localDate)).json()).days[0].ledgerMinutes as number;
   const text = (balance < 0 ? "-" : "") + Math.floor(Math.abs(balance) / 60) + ":" + String(Math.abs(balance) % 60).padStart(2, "0");

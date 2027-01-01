@@ -12,7 +12,7 @@ const toggle = <T,>(list: T[], item: T, on: boolean) => on ? [...list, item] : l
 const emptyMessage = () => ({ id: crypto.randomUUID() as string, title: "", body: "" });
 const choice = "flex min-h-11 items-center gap-2 text-sm";
 
-export function MessageSection() {
+export function MessageSection({ timezone }: { timezone: string }) {
   const [data, setData] = useState<Data | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [message, setMessage] = useState(emptyMessage);
@@ -88,7 +88,7 @@ export function MessageSection() {
           {data.messages.map((sent) => <li key={sent.id} className="py-3">
             <strong className="break-words">{sent.title}</strong>
             <span className="mt-1 block text-xs text-[var(--muted)]">
-              {new Date(sent.createdAt).toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" })} Uhr · {sent.recipients === 1 ? "1 Konto" : sent.recipients + " Konten"} · {sent.channels.map((channel) => channelNames[channel]).join(", ")}
+              {new Date(sent.createdAt).toLocaleString("de-DE", { timeZone: timezone, dateStyle: "medium", timeStyle: "short" })} Uhr · {sent.recipients === 1 ? "1 Konto" : sent.recipients + " Konten"} · {sent.channels.map((channel) => channelNames[channel]).join(", ")}
               <span className="block">{sent.sent} zugestellt{sent.waiting > 0 && ", " + sent.waiting + " unterwegs"}{sent.failed > 0 && <strong className="text-red-600">, {sent.failed} fehlgeschlagen</strong>}</span>
             </span>
           </li>)}

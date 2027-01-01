@@ -28,3 +28,14 @@ test("a stamp survives closing the app before the server has answered", async ({
   await page.reload();
   await expect(page.getByText("1 Buchung(en) warten auf die Übertragung.")).toBeVisible();
 });
+
+test("a stamp that arrived does not look lost when the page cannot be updated", async ({ page }) => {
+  await page.goto("/");
+  const button = page.getByRole("button", { name: /^(Kommen|Gehen)/ }).first();
+  await expect(button).toBeEnabled();
+  await page.route("**/api/v1/clock", (route) => route.request().method() === "POST" ? route.fulfill({ json: { success: true } }) : route.abort());
+  await button.click();
+  await expect(page.getByText("Deine Buchung ist gespeichert.")).toBeVisible();
+  await expect(page.getByText(/^Die Anzeige konnte nicht aktualisiert werden/)).toBeVisible();
+  await expect(page.getByText(/fetch/i)).toHaveCount(0);
+});

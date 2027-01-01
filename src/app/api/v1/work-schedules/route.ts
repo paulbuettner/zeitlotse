@@ -30,6 +30,9 @@ export const PATCH = writeRoute({ schema: updateSchema, invalid: "Ungültige Mod
      WHERE id = $1 AND user_id = $2 RETURNING *`,
     [id, userId, ...values(value)],
   )).rows[0];
+  // As when adding and deleting: no day may be left without a model, because it could not be closed. So the neighbours follow a shortened period.
+  await client.query("UPDATE work_schedules SET valid_until = $3 WHERE user_id = $1 AND valid_until = $2 AND $2::date < $3::date AND id <> $4", [userId, previous.valid_from, value.validFrom, id]);
+  if (value.validUntil) await client.query("UPDATE work_schedules SET valid_from = $3 WHERE user_id = $1 AND valid_from = $2 AND $3::date < $2::date AND id <> $4", [userId, previous.valid_until, value.validUntil, id]);
   await audit(client, userId, { action: "work_schedule.updated", entityType: "work_schedule", entityId: id, details: { previous, ...value } });
   return { body: updated };
 });

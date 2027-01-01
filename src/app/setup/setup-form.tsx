@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { apiFetch, errorText } from "@/lib/api-client";
 
 export function SetupForm() {
   const router = useRouter();
@@ -13,40 +14,24 @@ export function SetupForm() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void fetch("/api/setup/status", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Datenbank ist noch nicht bereit.");
-        const data = (await response.json()) as { setupAvailable: boolean };
-        setAvailable(data.setupAvailable);
-      })
-      .catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Einrichtung nicht verfügbar."));
+    void apiFetch<{ setupAvailable: boolean }>("/api/setup/status").then((data) => setAvailable(data.setupAvailable))
+      .catch((error: unknown) => setMessage(errorText(error) + " Bitte lade die Seite neu."));
   }, []);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setMessage("");
-    let response: Response;
     try {
-      response = await fetch("/api/setup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, setupKey: token }),
-      });
-    } catch {
+      const result = await apiFetch<{ message?: string }>("/api/setup", { method: "POST", body: { name, email, password, setupKey: token } });
+      setMessage(result.message || "Admin-Konto angelegt. Du kannst dich jetzt anmelden.");
+      setToken("");
+      setAvailable(false);
+    } catch (error) {
+      setMessage(errorText(error));
+    } finally {
       setBusy(false);
-      setMessage("Verbindung fehlgeschlagen. Bitte versuche es erneut.");
-      return;
     }
-    const result = await response.json() as { error?: string; message?: string };
-    setBusy(false);
-    if (!response.ok) {
-      setMessage(result.error || "Admin-Konto konnte nicht angelegt werden.");
-      return;
-    }
-    setMessage(result.message || "Admin-Konto angelegt. Du kannst dich jetzt anmelden.");
-    setToken("");
-    setAvailable(false);
   }
 
   return (

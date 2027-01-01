@@ -14,7 +14,8 @@ import { LabourHints } from "@/components/labour-hints";
 import { useHours, useTimeFormat } from "@/components/time-format";
 import type { Day, Summary } from "./types";
 
-const MAX_BALANCE = 599_999;
+/** The same limit as in the corrections route. */
+const MAX_BALANCE = 100_000;
 
 const statusClasses: Record<Day["status"], string> = {
   closed: "bg-emerald-50 text-emerald-700",
@@ -38,6 +39,7 @@ export function ReportsClient({ timezone }: { timezone: string }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const latestLoad = useRef(0);
+  const balanceLabel = employer ? "Gleitzeitkonto seit Zuordnung" : "Gleitzeitkonto gesamt";
   const correctedMinutes = parseSignedHours(correctedBalance, MAX_BALANCE);
   const correctionValid = correctedMinutes !== null && reason.trim().length >= 5;
 
@@ -53,7 +55,7 @@ export function ReportsClient({ timezone }: { timezone: string }) {
   }, [api, from, to]);
 
   const reload = useCallback(() => load().catch((error: unknown) => setMessage(errorText(error))), [load]);
-  useEffect(() => { void Promise.resolve().then(reload); }, [reload]);
+  useEffect(() => { void Promise.resolve().then(() => { setMessage(""); return reload(); }); }, [reload]);
 
   async function run(task: () => Promise<string>) {
     setBusy(true);
@@ -98,7 +100,7 @@ export function ReportsClient({ timezone }: { timezone: string }) {
 
   function exportCsv() {
     if (!data) return;
-    saveFile(new Blob([buildCsv(data, timeFormat)], { type: "text/csv;charset=utf-8" }), "zeitlotse-auswertung-" + data.from + "-bis-" + data.to + ".csv");
+    saveFile(new Blob([buildCsv(data, timeFormat, balanceLabel)], { type: "text/csv;charset=utf-8" }), "zeitlotse-auswertung-" + data.from + "-bis-" + data.to + ".csv");
   }
 
   async function exportPdf() {
@@ -142,7 +144,7 @@ export function ReportsClient({ timezone }: { timezone: string }) {
           <section className="mt-5 grid gap-3 sm:grid-cols-3">
             <article className="rounded-2xl border border-[var(--line)] bg-white p-5"><p className="text-xs font-medium text-slate-500">Erfasste Ist-Zeit</p><p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">{hours(data.totals.actualMinutes)} <span className="text-sm font-medium text-slate-400">h</span></p><p className="mt-1 text-xs text-slate-400">Im ausgewählten Zeitraum</p></article>
             <article className="rounded-2xl border border-[var(--line)] bg-white p-5"><p className="text-xs font-medium text-slate-500">Vorgesehene Soll-Zeit</p><p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">{hours(data.totals.targetMinutes)} <span className="text-sm font-medium text-slate-400">h</span></p><p className="mt-1 text-xs text-slate-400">Aus den gültigen Arbeitszeitmodellen</p></article>
-            <article className="rounded-2xl border border-transparent bg-linear-135 from-[#0f2f57] to-[#1763ae] p-5 text-white"><p className="text-xs font-medium text-blue-200">{employer ? "Gleitzeitkonto seit Zuordnung" : "Gleitzeitkonto gesamt"}</p><p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">{hours(data.lifetimeBalanceMinutes)} <span className="text-sm font-medium text-blue-200">h</span></p><p className="mt-1 text-xs text-blue-200">Fortlaufender Journal-Saldo</p></article>
+            <article className="rounded-2xl border border-transparent bg-linear-135 from-[#0f2f57] to-[#1763ae] p-5 text-white"><p className="text-xs font-medium text-blue-200">{balanceLabel}</p><p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">{hours(data.lifetimeBalanceMinutes)} <span className="text-sm font-medium text-blue-200">h</span></p><p className="mt-1 text-xs text-blue-200">Fortlaufender Journal-Saldo</p></article>
           </section>
 
           <LabourHints hints={data.hints} />

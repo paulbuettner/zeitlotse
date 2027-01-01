@@ -70,6 +70,29 @@ describe("iCal import", () => {
     expect(standbyDays(weekend)).toEqual([{ date: "2027-01-15", minutes: 1440 }, { date: "2027-01-16", minutes: 1440 }, { date: "2027-01-17", minutes: 900 }]);
   });
 
+  it("keeps a shift on its days when the clocks change", () => {
+    const [spring, week, autumn] = read(calendar("SUMMARY:A\nDTSTART:20271025T080000\nDTEND:20271101T080000", "SUMMARY:B\nDTSTART:20271030T090000\nDTEND:20271031T090000", "SUMMARY:C\nDTSTART:20270327T080000\nDTEND:20270328T080100"));
+    expect(standbyDays(week).map((item) => item.date)).toEqual(["2027-10-25", "2027-10-26", "2027-10-27", "2027-10-28", "2027-10-29", "2027-10-30", "2027-10-31"]);
+    expect(standbyDays(autumn)).toEqual([{ date: "2027-10-30", minutes: 1440 }]);
+    expect(standbyDays(spring)).toEqual([{ date: "2027-03-27", minutes: 1381 }]);
+  });
+
+  it("continues a series whose end falls into the skipped hour in spring", () => {
+    const events = read(calendar("SUMMARY:Nacht\nDTSTART;TZID=Europe/Berlin:20270102T180000\nDTEND;TZID=Europe/Berlin:20270103T020000\nRRULE:FREQ=WEEKLY;COUNT=30"));
+    expect(events).toHaveLength(30);
+    expect(events.find((event) => event.startsOn === "2027-03-27")).toMatchObject({ time: { from: "18:00", to: "03:00" }, minutes: 480 });
+  });
+
+  it("reads single dates of a series, also those moved from after the period", () => {
+    expect(read(calendar("UID:a\nSUMMARY:Einzeln\nRECURRENCE-ID:20270510T080000Z\nDTSTART:20270511T080000Z\nDTEND:20270511T090000Z")).map((event) => event.startsOn)).toEqual(["2027-05-11"]);
+    const moved = read(calendar("UID:b\nSUMMARY:Serie\nDTSTART:20271110T080000Z\nRRULE:FREQ=MONTHLY", "UID:b\nSUMMARY:Vorgezogen\nRECURRENCE-ID:20280110T080000Z\nDTSTART:20271220T080000Z"));
+    expect(moved.map((event) => event.startsOn)).toEqual(["2027-11-10", "2027-12-10", "2027-12-20"]);
+  });
+
+  it("reads the end in its own time zone", () => {
+    expect(read(calendar("SUMMARY:Flug\nDTSTART;TZID=Europe/Berlin:20270510T080000\nDTEND;TZID=America/New_York:20270510T080000"))[0].minutes).toBe(360);
+  });
+
   it("suggests a kind from the title", () => {
     expect(["Rufbereitschaft KW 3", "Sommerurlaub", "Sonderurlaub Umzug", "Karfreitag", "Berufsschule", "Unbezahlter Urlaub", "Freistellung Prüfung", "Zahnarzt"].map(guessKind)).toEqual(["standby", "vacation", "day_off", "public_holiday", "school", "leave_unpaid", "leave_paid", null]);
   });

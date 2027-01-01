@@ -42,7 +42,8 @@ export function AccountAccess({ timezone, onMessage }: { timezone: string; onMes
     try {
       const { error } = await action();
       onMessage(error ? authErrorText(error, failure) : success);
-      if (!error) await load();
+      // The change itself is done; a failed reload must not say otherwise.
+      if (!error) await load().catch(() => undefined);
       return !error;
     } catch {
       onMessage("Keine Verbindung zum Server. " + failure);

@@ -61,14 +61,17 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
   if (root.name !== "vcalendar") throw new Error("Die Datei ist kein lesbarer iCal-Kalender.");
 
   const components = root.getAllSubcomponents("vevent");
-  const masters = components.filter((component) => !component.hasProperty("recurrence-id"));
   const exceptions = new Map<unknown, ICAL.Component[]>();
   for (const component of components) {
     if (!component.hasProperty("recurrence-id")) continue;
     const uid = component.getFirstPropertyValue("uid");
-    const known = exceptions.get(uid);
-    if (known) known.push(component); else exceptions.set(uid, [component]);
+    const others = exceptions.get(uid);
+    if (others) others.push(component); else exceptions.set(uid, [component]);
   }
+  const series = components.filter((component) => !component.hasProperty("recurrence-id"));
+  const known = new Set(series.map((component) => component.getFirstPropertyValue("uid")));
+  // Whoever is invited to one date of a series only gets that date, without the series it belongs to.
+  const masters = [...series, ...components.filter((component) => component.hasProperty("recurrence-id") && !known.has(component.getFirstPropertyValue("uid")))];
   const events: ImportedEvent[] = [];
   let steps = 0;
   searched = 0;
@@ -87,7 +90,7 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
 
   for (const component of masters) {
     try {
-      const own = exceptions.get(component.getFirstPropertyValue("uid")) ?? [];
+      const own = component.hasProperty("recurrence-id") ? [] : exceptions.get(component.getFirstPropertyValue("uid")) ?? [];
       // Many events with the same id and many exceptions would multiply.
       steps += own.length;
       if (steps > MAX_STEPS || Date.now() > deadline) { truncated = true; break; }
@@ -102,6 +105,13 @@ export function parseCalendar(content: string, timeZone: string, from: string, t
         if (dateText(next) > addDays(to, 1)) break;
         const occurrence = event.getOccurrenceDetails(next);
         add(occurrence.item, occurrence.startDate, occurrence.endDate);
+      }
+      // Dates after the period that were moved into it.
+      for (const moved of own) {
+        const original = moved.getFirstPropertyValue("recurrence-id");
+        if (!(original instanceof ICAL.Time) || dateText(original) <= addDays(to, 1)) continue;
+        const item = new ICAL.Event(moved);
+        add(item, item.startDate, item.endDate);
       }
     } catch (error) {
       // One broken event must not hide all others.
@@ -132,9 +142,10 @@ function toEvent(event: ICAL.Event, start: ICAL.Time, end: ICAL.Time, timeZone: 
     const endsOn = last > startsOn ? last : startsOn;
     return { id: event.uid + "|" + startsOn, title, startsOn, endsOn, time: null, minutes: 1440 * (Math.round((Date.parse(endsOn) - Date.parse(startsOn)) / 864e5) + 1) };
   }
-  const zone = String(event.component.getFirstProperty("dtstart")?.getParameter("tzid") ?? "");
+  const zoneOf = (name: string) => event.component.getFirstProperty(name)?.getParameter("tzid");
+  const zone = String(zoneOf("dtstart") ?? "");
   const startsAt = instant(start, zone, timeZone);
-  const endsAt = Math.max(startsAt, end ? instant(end, zone, timeZone) : startsAt);
+  const endsAt = Math.max(startsAt, end ? instant(end, String(zoneOf("dtend") ?? zone), timeZone) : startsAt);
   const local = (value: number) => {
     const parts = Object.fromEntries(formatterFor(timeZone).formatToParts(value).map((part) => [part.type, part.value]));
     return { date: parts.year + "-" + parts.month + "-" + parts.day, time: parts.hour + ":" + parts.minute };
@@ -152,16 +163,22 @@ function instant(time: ICAL.Time, zone: string, timeZone: string): number {
   if (time.zone && time.zone !== ICAL.Timezone.localTimezone) return time.toUnixTime() * 1000;
   let name = timeZone;
   if (zone) try { new Intl.DateTimeFormat("en", { timeZone: zone }); name = zone; } catch { /* Unknown name. */ }
-  return Date.parse(zonedDateTimeToIso(dateText(time) + "T" + pad(time.hour) + ":" + pad(time.minute), name));
+  const at = (hour: number) => Date.parse(zonedDateTimeToIso(dateText(time) + "T" + pad(hour) + ":" + pad(time.minute), name));
+  // The hour skipped in spring means the one after it (RFC 5545). Failing would end the whole series.
+  try { return at(time.hour); } catch { return at(time.hour + 1); }
 }
 
 /**
  * Hours of standby per day. A shift belongs to the day it starts on, so 16:00 to 07:00 stays one
- * entry and does not collide with the next evening. Longer periods are cut every 24 hours.
+ * entry and does not collide with the next evening. Longer periods are cut every 24 hours by the clock
+ * on the wall, so the extra hour in autumn does not start another day.
  */
 export function standbyDays(event: ImportedEvent): Array<{ date: string; minutes: number }> {
   if (!event.time) return eachDay(event.startsOn, event.endsOn).map((date) => ({ date, minutes: 1440 }));
   const days: Array<{ date: string; minutes: number }> = [];
-  for (let rest = event.minutes, date = event.startsOn; rest > 0; rest -= 1440, date = addDays(date, 1)) days.push({ date, minutes: Math.min(rest, 1440) });
+  const ofDay = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  const onTheWall = daysBetween(event.startsOn, event.endsOn) * 1440 + (ofDay(event.time.to) || 1440) - ofDay(event.time.from);
+  const last = addDays(event.startsOn, Math.max(0, Math.ceil(onTheWall / 1440) - 1));
+  for (let rest = event.minutes, date = event.startsOn; rest > 0 && date <= last; rest -= 1440, date = addDays(date, 1)) days.push({ date, minutes: Math.min(rest, 1440) });
   return days;
 }

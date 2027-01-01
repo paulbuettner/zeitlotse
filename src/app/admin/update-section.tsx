@@ -16,7 +16,7 @@ const stateTexts: Record<UpdateState, string> = {
 };
 const active = (state?: UpdateState) => state === "requested" || state === "running";
 
-export function UpdateSection() {
+export function UpdateSection({ timezone }: { timezone: string }) {
   const [data, setData] = useState<Version | null>(null);
   const [check, setCheck] = useState<UpdateCheck | null>(null);
   const [password, setPassword] = useState("");
@@ -61,7 +61,7 @@ export function UpdateSection() {
       {data && state && stateTexts[state] && (
         <div role="status" className="mt-4 rounded-xl border border-[var(--line)] p-4 text-sm">
           <p className="font-semibold">{stateTexts[state]}</p>
-          {data.update.changedAt && <p className="mt-1 text-xs text-[var(--muted)]">{new Date(data.update.changedAt).toLocaleString("de-DE")}</p>}
+          {data.update.changedAt && <p className="mt-1 text-xs text-[var(--muted)]">{new Date(data.update.changedAt).toLocaleString("de-DE", { timeZone: timezone })}</p>}
           {(active(state) || state === "failed") && data.update.log.length > 0 && <ul className="mt-2 space-y-1 text-xs text-[var(--muted)]">{data.update.log.map((line, index) => <li key={index}>{line}</li>)}</ul>}
           {state === "success" && <button onClick={() => window.location.reload()} className={"mt-3 text-sm " + secondaryButton}>Seite neu laden</button>}
         </div>

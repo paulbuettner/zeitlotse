@@ -182,6 +182,11 @@ describe("sending", () => {
     await planNotifications(noon, false);
     expect(await rows(user)).toEqual([]);
     await add(user, device().data);
+    // A device is not told about days from before it was added.
+    await pool.query("UPDATE push_subscriptions SET created_at = $2 WHERE user_id = $1", [user.id, noon]);
+    await planNotifications(noon, false);
+    expect(await rows(user)).toEqual([]);
+    await pool.query("UPDATE push_subscriptions SET created_at = now() - interval '5 days' WHERE user_id = $1", [user.id]);
     await planNotifications(noon, false);
     const planned = await rows(user);
     expect(planned).toHaveLength(2);
